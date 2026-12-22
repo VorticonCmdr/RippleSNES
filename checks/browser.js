@@ -29,28 +29,11 @@ try {
       if (!req.url().startsWith(url) || req.method() !== 'GET')
         errors.push('Unexpected request ' + req.url())
     })
-    // Count frames coalesced by the live player separately from uncapped timings.
-    await page.addInitScript(() => {
-      const proto = CanvasRenderingContext2D.prototype
-      const put = proto.putImageData
-      proto.putImageData = function (...args) {
-        if (this.canvas.id !== 'screen') return put.apply(this, args)
-        const previous = Number(this.canvas.dataset.frame)
-        const start = performance.now()
-        put.apply(this, args)
-        const elapsed = performance.now() - start
-        queueMicrotask(() => {
-          const frame = Number(this.canvas.dataset.frame)
-          if (!previous) window.draws = { count: 0, skipped: 0, ms: 0 }
-          else {
-            window.draws.count++
-            window.draws.skipped += frame - previous - 1
-            window.draws.ms += elapsed
-          }
-        })
-      }
-    })
-    await page.goto(mobile ? url : url + '?record')
+    const location = new URL(url)
+    if (!mobile) location.searchParams.set('record', '')
+    if (process.env.RIPPLE_SCHEDULE)
+      location.searchParams.set('schedule', process.env.RIPPLE_SCHEDULE)
+    await page.goto(location.href)
     await page.waitForSelector('#choose:enabled')
     if (process.env.RIPPLE_EXPECT_MODULE)
       assert.deepEqual(modules, [process.env.RIPPLE_EXPECT_MODULE])
@@ -65,10 +48,9 @@ try {
     const color = async (red) =>
       page.waitForFunction((r) => {
         const screen = document.querySelector('#screen')
-        return (
-          screen.getContext('2d').getImageData(screen.width / 2, screen.height / 2, 1, 1)
-            .data[0] === r
-        )
+        const ctx = document.createElement('canvas').getContext('2d')
+        ctx.drawImage(screen, 0, 0, 1, 1)
+        return ctx.getImageData(0, 0, 1, 1).data[0] === r
       }, red)
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#choose')])
     await chooser.setFiles({
@@ -121,9 +103,14 @@ try {
     assert.ok(ntsc >= 56 && ntsc <= 64, 'NTSC rate ' + ntsc)
     assert.equal(await page.isVisible('#error'), false)
     console.log(label, 'passed', fps, 'PAL fps,', ntsc, 'NTSC fps')
-    const presentation = await page.evaluate(() => ({
-      ...window.draws,
-      underruns: Number(document.getElementById('screen').dataset.underruns),
+    const presentation = await page.locator('#screen').evaluate(({ dataset: d }) => ({
+      thread: d.thread,
+      video: d.video,
+      audio: d.audio,
+      count: +d.draws,
+      skipped: +d.coalesced,
+      ms: +d.drawMs,
+      underruns: +d.underruns,
     }))
     assert.ok(presentation.count > 0 && presentation.skipped >= 0)
     console.log('ExHiROM after priming', presentation)

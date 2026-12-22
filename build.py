@@ -152,6 +152,7 @@ if __name__ == '__main__':
     parser.add_argument('--g7', action='store_true', help='build the Wasm SIMD matrix')
     parser.add_argument('--simd', choices=bus.INTRINSICS, help='build a G6 hybrid site with SIMD and scalar fallback')
     parser.add_argument('--g8', action='store_true', help='build the time and audio matrix')
+    parser.add_argument('--g10', action='store_true', help='build the G9 batch pair with worker scheduling')
     parser.add_argument('--g9', action='store_true', help='build the interpreter comparison matrix')
     parser.add_argument('--timing', choices=('sound', 'fast'), help='SPC/DSP only or include event clock and WAI')
     parser.add_argument('--interpreter', choices=('loop', 'batch'),
@@ -166,14 +167,19 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    if len(stages) + args.lab > 1:
+    if len(stages) + args.lab + args.g10 > 1:
         parser.error('choose one matrix')
-    if args.lab or stages:
+    if args.lab or stages or args.g10:
         if (options or ppu or args.variant or args.video or args.mode1 or args.scanlines
                 or args.events or args.simd or args.timing or args.interpreter):
             parser.error('matrix builds select their own options')
     timing = bus.TIMING[args.timing][1] if args.timing else ()
-    if args.g2:
+    if args.g10:
+        site = ROOT / 'build/site'
+        simd_site(site, 'full', bus.FAST, 'batch')
+        index = site / 'index.html'
+        index.write_text(index.read_text().replace('<html ', '<html data-worker ', 1))
+    elif args.g2:
         experiments.matrix(build)
     elif stages:
         bus.matrix(build, stages[0])

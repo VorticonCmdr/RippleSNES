@@ -1,4 +1,6 @@
-import { loadCore } from './loader.js'
+import { client } from './client.js'
+import { policy } from './scheduling.js'
+import { loadCore, loadedModule, supportsSimd } from './loader.js'
 import { presenter } from './video.js'
 import { recorder } from './recorder.js'
 import { touchInput } from './touch.js'
@@ -42,8 +44,16 @@ if (capture) $('restart').title = 'New recording from power-on (clears cartridge
 const touchMode = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches
 document.documentElement.classList.toggle('touch-mode', touchMode)
 landscape($('scene'))
-const screen = $('screen'),
-  drawing = presenter(screen)
+const params = new URLSearchParams(location.search)
+const config = policy(
+  params.get('schedule') ??
+    (document.documentElement.hasAttribute('data-worker') ? 'poll' : 'main'),
+)
+let screen = $('screen'),
+  drawing,
+  worker,
+  capacity
+let lastSent = -1
 const pressed = new Set(),
   pointers = new Map()
 let lastTouch = [0, 0],
@@ -78,6 +88,11 @@ const touch = touchInput(
   $('touchPad'),
   () => selected,
   () => running,
+  (action) => {
+    if (!worker) return false
+    worker.send('touch', { action })
+    return true
+  },
 )
 $('touchPlayer').onclick = () => {
   touch.reset()
@@ -97,6 +112,17 @@ function readPads() {
   )
   for (const [p, bit] of pointers.values()) pads[p] |= 1 << bit
 }
+function sample() {
+  readPads()
+  const combined = pads[0] | (pads[1] << 12)
+  if (worker && running && combined !== lastSent) {
+    lastSent = combined
+    worker.send('input', { pads })
+  }
+}
+function lateInput() {
+  if (worker && running && config.late) sample()
+}
 function highlight() {
   const mask = pads[selected] | lastTouch[selected]
   if (shown === mask) return
@@ -109,8 +135,12 @@ $('pad').onpointerdown = (e) => {
   if (bit == null) return
   $('pad').setPointerCapture(e.pointerId)
   pointers.set(e.pointerId, [selected, +bit])
+  lateInput()
 }
-$('pad').onlostpointercapture = (e) => pointers.delete(e.pointerId)
+$('pad').onlostpointercapture = (e) => {
+  pointers.delete(e.pointerId)
+  lateInput()
+}
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return
   if (e.code === 'Space' && loaded) {
@@ -125,16 +155,23 @@ window.addEventListener('keydown', (e) => {
     if (e.target.type === 'range' && e.code.startsWith('Arrow')) return
     e.preventDefault()
     pressed.add(e.code)
+    lateInput()
   }
 })
-window.addEventListener('keyup', (e) => pressed.delete(e.code))
+window.addEventListener('keyup', (e) => {
+  if (pressed.delete(e.code)) lateInput()
+})
 function release() {
+  lastSent = -1
+  worker?.send('release')
   pressed.clear()
   pointers.clear()
   touch.reset()
   lastTouch = [0, 0]
 }
 window.addEventListener('blur', release)
+document.addEventListener('freeze', pause)
+window.addEventListener('pagehide', pause)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && running) pause()
 })
@@ -160,8 +197,82 @@ function error(err) {
   $('error').hidden = !err
 }
 
+function workerFrame(data) {
+  if (data.generation !== generation) return
+  if (data.fallback) {
+    screen.dataset.audio = 'messages'
+    screen.dataset.feedback = 'port'
+    return
+  }
+  if (data.sample) return lateInput()
+  if (data.produced) {
+    frame = data.produced
+    if (!startFrame) {
+      startFrame = frame
+      mark = performance.now()
+    }
+    lastTouch = data.touches
+    for (const [p1, p2] of data.masks) capture.frame(p1, p2)
+    for (const key of ['peak', 'underruns', 'queued', 'target', 'produced'])
+      screen.dataset[key] = data[key]
+  } else {
+    let ms = data.drawMs
+    if (data.rgba) {
+      const start = performance.now()
+      drawing.blit(new ImageData(data.rgba, data.width, data.height))
+      ms = performance.now() - start
+      worker.send('ack', { generation })
+    }
+    displayed(data.frame, ms)
+  }
+}
+
 async function prepare() {
-  core = await loadCore(document.documentElement.hasAttribute('data-simd'))
+  const simd = document.documentElement.hasAttribute('data-simd')
+  if (config.worker) {
+    let candidate,
+      transferred = false
+    try {
+      candidate = client(workerFrame, (err) => {
+        if (worker) {
+          pause()
+          error(err)
+        }
+      })
+      const ready = await candidate.call('init', {
+        simd: simd && supportsSimd(),
+        config: { ...config, record: !!capture },
+      })
+      capacity = ready.capacity
+      screen.dataset.module = ready.module
+      if (ready.offscreen) {
+        const canvas = screen.transferControlToOffscreen()
+        transferred = true
+        await candidate.call('canvas', { canvas }, [canvas])
+      }
+      worker = candidate
+    } catch (err) {
+      candidate?.stop(err)
+      console.warn('Worker unavailable. Using the main thread.', err)
+      if (transferred) {
+        const replacement = screen.cloneNode()
+        screen.replaceWith(replacement)
+        screen = replacement
+        transferred = false
+      }
+    }
+    config.offscreen = transferred
+  }
+  if (!worker) {
+    core = await loadCore(simd)
+    capacity = core.rom_capacity()
+    screen.dataset.module = loadedModule
+  }
+  if (!worker || !config.offscreen) drawing = presenter(screen)
+  screen.dataset.thread = worker ? 'worker' : 'main'
+  screen.dataset.video = drawing ? 'canvas' : 'offscreen'
+  screen.dataset.audio = worker && config.shared ? 'ring' : 'messages'
+  screen.dataset.feedback = worker && config.shared && config.poll ? 'poll' : 'port'
   $('choose').disabled = false
 }
 function volume() {
@@ -193,14 +304,20 @@ async function audio() {
         outputChannelCount: [2],
       })
       node.connect(gain)
-      node.port.onmessage = ({ data }) => {
-        if (data.generation !== generation) return
-        consumed = data.consumed
-        screen.dataset.peak = data.peak
-        screen.dataset.underruns = data.underruns
-        // Refill even when the display is slower than the console.
-        if (running && sent - consumed < lowSamples) pump()
-      }
+      if (worker) {
+        const { port1, port2 } = new MessageChannel()
+        node.port.postMessage({ connect: port1 }, [port1])
+        worker.send('connect', { port: port2 }, [port2])
+      } else
+        node.port.onmessage = ({ data }) => {
+          if (data.generation !== generation) return
+          consumed = data.consumed
+          screen.dataset.queued = sent - consumed
+          screen.dataset.peak = data.peak
+          screen.dataset.underruns = data.underruns
+          // Refill even when the display is slower than the console.
+          if (running && sent - consumed < lowSamples) pump()
+        }
       node.onprocessorerror = () => {
         pause()
         error(Error('Audio processor stopped. Reload the player.'))
@@ -225,7 +342,8 @@ function status() {
 function pause() {
   running = false
   release()
-  node?.port.postMessage({ paused: true })
+  if (worker) worker.send('pause')
+  else node?.port.postMessage({ paused: true })
   status()
 }
 async function play() {
@@ -238,11 +356,14 @@ async function play() {
   }
   if (document.hidden || $('about').open) return
   running = true
-  node.port.postMessage({ paused: false })
+  if (worker) {
+    sample()
+    worker.send('play')
+  } else node.port.postMessage({ paused: false })
   screen.tabIndex = -1
   screen.focus({ preventScroll: true })
   status()
-  pump()
+  if (!worker) pump()
   // Exclude the initial audio reservoir from the steady-state frame rate.
   mark = performance.now()
   startFrame = frame
@@ -256,21 +377,41 @@ $('pause').onclick = $('resume').onclick = toggle
 
 async function start() {
   pause()
-  frame = sent = consumed = 0
+  frame = sent = consumed = startFrame = 0
+  generation++
   dirty = false
   $('metrics').textContent = ''
   screen.dataset.frame = 0
   screen.dataset.peak = screen.dataset.underruns = 0
-  drawing.clear()
+  screen.dataset.draws = screen.dataset.coalesced = screen.dataset.drawMs = 0
+  screen.dataset.queued = screen.dataset.produced = 0
+  screen.dataset.target = targetSamples
+  drawing?.clear()
   error(null)
   await audio()
-  node.port.postMessage({ reset: ++generation })
+  if (worker) await worker.call('reset', { generation })
+  else node.port.postMessage({ reset: generation })
   await play()
 }
-$('restart').onclick = () => {
-  if (capture) capture.restart(core)
-  else core.reset()
-  start().catch(error)
+$('restart').onclick = async () => {
+  if (busy) return
+  busy = true
+  pause()
+  try {
+    // Flush frame notifications before clearing a worker recording.
+    if (worker && capture) await worker.call('pause')
+    if (capture) {
+      const bytes = capture.restart(core)
+      if (worker) await worker.call('load', { bytes })
+    } else if (worker) await worker.call('restart')
+    else core.reset()
+    await start()
+  } catch (err) {
+    error(err)
+  } finally {
+    busy = false
+    status()
+  }
 }
 
 function pump() {
@@ -294,48 +435,63 @@ function pump() {
     error(err)
   }
 }
+function displayed(number, ms) {
+  const previous = Number(screen.dataset.frame)
+  if (previous) {
+    screen.dataset.draws = +screen.dataset.draws + 1
+    screen.dataset.coalesced = +screen.dataset.coalesced + number - previous - 1
+    screen.dataset.drawMs = +screen.dataset.drawMs + ms
+  }
+  screen.dataset.frame = number
+}
 function paint(now) {
-  if (running) pump()
-  else readPads()
+  if (running && !worker) pump()
+  else sample()
   highlight()
   if (dirty) {
+    const start = performance.now()
     drawing.paint(core)
+    displayed(frame, performance.now() - start)
+    screen.dataset.produced = frame
     dirty = false
-    screen.dataset.frame = frame
-    if (now - mark >= 1000) {
-      $('metrics').textContent = (((frame - startFrame) * 1000) / (now - mark)).toFixed(1) + ' fps'
-      mark = now
-      startFrame = frame
-    }
+  }
+  if (running && now - mark >= 1000) {
+    $('metrics').textContent = (((frame - startFrame) * 1000) / (now - mark)).toFixed(1) + ' fps'
+    mark = now
+    startFrame = frame
   }
   requestAnimationFrame(paint)
 }
 
 async function load(file) {
-  if (!file || busy || !core) return
+  if (!file || busy || !capacity) return
   busy = true
   try {
-    if (
-      file.size < 32768 ||
-      file.size > core.rom_capacity() ||
-      ![0, 512].includes(file.size % 32768)
-    )
+    if (file.size < 32768 || file.size > capacity || ![0, 512].includes(file.size % 32768))
       throw Error(
         'Choose a raw .sfc or .smc file from 32 KiB to 8 MiB, optionally with a 512-byte header.',
       )
     const bytes = new Uint8Array(await file.arrayBuffer())
     const digest = await capture?.identify(bytes)
-    new Uint8Array(core.memory.buffer, core.rom_buffer(), bytes.length).set(bytes)
-    const mapper = core.load_rom(bytes.length)
+    let mapper, pal
+    if (worker) {
+      const info = await worker.call('load', { bytes }, capture ? [] : [bytes.buffer])
+      mapper = info.mapper
+      pal = info.pal
+    } else {
+      new Uint8Array(core.memory.buffer, core.rom_buffer(), bytes.length).set(bytes)
+      mapper = core.load_rom(bytes.length)
+      pal = !!core.is_pal()
+    }
     if (!mapper)
       throw Error(
         'Invalid header or unsupported cartridge. Use standard LoROM, HiROM or ExHiROM without expansion chips.',
       )
-    capture?.begin(file.name, digest, mapper, !!core.is_pal(), bytes)
+    capture?.begin(file.name, digest, mapper, pal, bytes)
     loaded = true
     $('session').textContent = file.name
     $('region').textContent =
-      ['', 'LoROM', 'HiROM', 'ExHiROM'][mapper] + (core.is_pal() ? ' · PAL' : ' · NTSC')
+      ['', 'LoROM', 'HiROM', 'ExHiROM'][mapper] + (pal ? ' · PAL' : ' · NTSC')
     await start()
   } catch (err) {
     error(err)

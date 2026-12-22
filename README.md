@@ -216,6 +216,28 @@ npm run g9:check -- --self-test
 npm run g9:bench
 ```
 
+## G10 Browser scheduling
+
+Build the G9 batch pair with worker scheduling and start a local
+cross-origin isolated server.
+
+```sh
+npm run g10:build
+npm run start:isolated
+```
+
+Open [the worker player](http://127.0.0.1:5197/). The worker reads
+shared audio counters when available and sends frames to the page for
+drawing. Ordinary static hosting uses transferred audio. For the lowest
+measured input latency, try [the same core on the main thread](http://127.0.0.1:5197/?schedule=main).
+See the [G10 guide](docs/g10.md) and [browser measurements](docs/g10-results.md)
+for OffscreenCanvas, buffering, isolation headers and fallbacks.
+
+```sh
+npm run g10:check
+npm run g10:bench
+```
+
 ## Sources and licenses
 
 - [LakeSnes](https://github.com/angelo-wf/LakeSnes/tree/9db90b86e46a377609305e298dd92d71cd1d4c8a)

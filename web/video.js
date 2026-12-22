@@ -2,6 +2,7 @@
 // A wide or interlaced frame can follow it without a cartridge change.
 export function presenter(canvas) {
   const ctx = canvas.getContext('2d', { alpha: false })
+  if (!ctx) throw Error('A 2D canvas is required.')
   const views = new Map()
   let memory
   return {
@@ -26,6 +27,10 @@ export function presenter(canvas) {
         )
         views.set(address, image)
       }
+      this.blit(image)
+    },
+    blit(image) {
+      const { width, height } = image
       // CSS keeps the viewport at 4:3 and uses pixelated scaling.
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height

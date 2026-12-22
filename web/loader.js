@@ -6,10 +6,13 @@ export function supportsSimd() {
   ))
 }
 
+export let loadedModule
+
 async function instantiate(file) {
   const response = await fetch(file)
   if (!response.ok) throw Error('Could not load ' + file + '. Rebuild the site.')
   const { instance } = await WebAssembly.instantiateStreaming(response)
+  loadedModule = file
   return instance.exports
 }
 

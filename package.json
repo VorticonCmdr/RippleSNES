@@ -5,7 +5,7 @@
   "scripts": {
     "build": "python3 build.py",
     "start": "python3 -m http.server 5196 --bind 127.0.0.1 --directory build/site",
-    "test": "node --test checks/player.js checks/lab.js",
+    "test": "node --test checks/player.js checks/lab.js checks/scheduling.js",
     "test:browser": "node checks/browser.js",
     "lab:build": "python3 build.py --lab",
     "lab:check": "node lab/check.js",
@@ -44,7 +44,11 @@
     "g9:build": "python3 build.py --g9",
     "g9:check": "node lab/check.js --g9",
     "g9:trace": "python3 checks/interpreter.py",
-    "g9:bench": "node lab/bench.js --g9"
+    "g9:bench": "node lab/bench.js --g9",
+    "g10:build": "python3 build.py --g10",
+    "g10:check": "node checks/scheduling-browser.js",
+    "g10:bench": "node lab/scheduling.js",
+    "start:isolated": "node lab/serve.js"
   },
   "devDependencies": {
     "playwright": "1.66.0"

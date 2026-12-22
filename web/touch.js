@@ -10,7 +10,8 @@ export function direction(event, rect) {
   return mask
 }
 
-export function touchInput(root, player, live) {
+// Keep minimum tap duration in emulated frames on whichever thread runs the CPU.
+export function touchState() {
   const held = new Map()
   const minimum = [new Uint8Array(12), new Uint8Array(12)]
 
@@ -21,40 +22,20 @@ export function touchInput(root, player, live) {
     }
   }
 
-  root.addEventListener('pointerdown', (event) => {
-    const control = event.target.closest('.dpad') || event.target.closest('button[data-bit]')
-    if (!control || !live() || event.button !== 0) return
-    event.preventDefault()
-    control.setPointerCapture(event.pointerId)
-    const p = player()
-    const cross = control.classList.contains('dpad')
-    const mask = cross
-      ? direction(event, control.getBoundingClientRect())
-      : 1 << control.dataset.bit
-    held.set(event.pointerId, { p, mask, cross, frames: 0 })
-  })
-  root.addEventListener('pointermove', (event) => {
-    const key = held.get(event.pointerId)
-    if (!key?.cross) return
-    key.mask = direction(event, event.target.getBoundingClientRect())
-  })
-  function end(event) {
-    const key = held.get(event.pointerId)
-    if (!key) return
-    if (event.type === 'pointerup' && key.frames < 4) press(key.p, key.mask, 4 - key.frames)
-    held.delete(event.pointerId)
-  }
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    root.addEventListener(type, end)
-  }
-  // Support keyboard and assistive activation of the labelled buttons.
-  root.addEventListener('click', (event) => {
-    const key = event.target.closest('button[data-bit]')
-    if (key && live() && event.detail === 0) press(player(), 1 << key.dataset.bit)
-  })
-  root.addEventListener('contextmenu', (event) => event.preventDefault())
-
   return {
+    update({ type, id, p, mask }) {
+      if (type === 'reset') return this.reset()
+      if (type === 'tap') return press(p, mask)
+      if (type === 'down') return held.set(id, { p, mask, frames: 0 })
+      const key = held.get(id)
+      if (!key) return
+      if (type === 'move') {
+        key.mask = mask
+        return
+      }
+      if (type === 'pointerup' && key.frames < 4) press(key.p, key.mask, 4 - key.frames)
+      held.delete(id)
+    },
     reset() {
       held.clear()
       for (const row of minimum) row.fill(0)
@@ -75,5 +56,56 @@ export function touchInput(root, player, live) {
       }
       return mask
     },
+  }
+}
+
+export function touchInput(root, player, live, relay) {
+  const local = touchState()
+  const crosses = new Set()
+  function update(action) {
+    if (!relay?.(action)) local.update(action)
+  }
+  root.addEventListener('pointerdown', (event) => {
+    const control = event.target.closest('.dpad') || event.target.closest('button[data-bit]')
+    if (!control || !live() || event.button !== 0) return
+    event.preventDefault()
+    control.setPointerCapture(event.pointerId)
+    const p = player()
+    const cross = control.classList.contains('dpad')
+    const mask = cross
+      ? direction(event, control.getBoundingClientRect())
+      : 1 << control.dataset.bit
+    if (cross) crosses.add(event.pointerId)
+    update({ type: 'down', id: event.pointerId, p, mask })
+  })
+  root.addEventListener('pointermove', (event) => {
+    if (!crosses.has(event.pointerId)) return
+    update({
+      type: 'move',
+      id: event.pointerId,
+      mask: direction(event, event.target.getBoundingClientRect()),
+    })
+  })
+  function end(event) {
+    crosses.delete(event.pointerId)
+    update({ type: event.type, id: event.pointerId })
+  }
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    root.addEventListener(type, end)
+  }
+  // Support keyboard and assistive activation of the labelled buttons.
+  root.addEventListener('click', (event) => {
+    const key = event.target.closest('button[data-bit]')
+    if (key && live() && event.detail === 0)
+      update({ type: 'tap', p: player(), mask: 1 << key.dataset.bit })
+  })
+  root.addEventListener('contextmenu', (event) => event.preventDefault())
+
+  return {
+    reset() {
+      crosses.clear()
+      update({ type: 'reset' })
+    },
+    frame: local.frame,
   }
 }

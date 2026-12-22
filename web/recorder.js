@@ -30,10 +30,13 @@ export function recorder(button) {
     },
     // Recordings always start from power-on with blank cartridge RAM.
     restart(core) {
-      new Uint8Array(core.memory.buffer, core.rom_buffer(), bytes.length).set(bytes)
-      if (!core.load_rom(bytes.length)) throw Error('Could not reload recording cartridge.')
+      if (core) {
+        new Uint8Array(core.memory.buffer, core.rom_buffer(), bytes.length).set(bytes)
+        if (!core.load_rom(bytes.length)) throw Error('Could not reload recording cartridge.')
+      }
       masks = []
       button.disabled = true
+      return bytes
     },
   }
 }
