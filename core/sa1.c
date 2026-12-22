@@ -2,7 +2,9 @@
 #include "sa1.h"
 #include <stddef.h>
 
-#ifdef SA1_DMA
+#ifdef SA1_CHARS
+#define SA1_VERSION 7
+#elif defined(SA1_DMA)
 #define SA1_VERSION 6
 #elif defined(SA1_MATH)
 #define SA1_VERSION 5
@@ -49,6 +51,9 @@ static void state(Cart *c, StateHandler *sh) {
 #endif
 #ifdef SA1_DMA
     sa1_dma_state(c, sh);
+#endif
+#ifdef SA1_CHARS
+    sa1_char_state(c, sh);
 #endif
     sh_handleByteArray(sh, d->iram, sizeof d->iram);
     sh_handleByteArray(sh, d->banks, sizeof d->banks);
@@ -138,7 +143,7 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
     }
     if (!system_bank(bank)) return;
 #ifdef SA1_DMA
-    if (a >= 0x2232 && a <= 0x2237) {
+    if (a >= 0x2231 && a <= 0x2237) {
         sa1_dma_write(c, a, v, true);
         return;
     }

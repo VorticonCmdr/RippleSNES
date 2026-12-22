@@ -50,6 +50,20 @@ typedef struct {
 } Sa1Dma;
 #endif
 
+#ifdef SA1_CHARS
+typedef struct {
+    uint64_t next;
+    uint32_t source, tile, consumed;
+    uint16_t base;
+    uint8_t config, depth, columns, row, phase, ready;
+    bool automatic;
+    uint8_t brf[16], pixels[8];
+    // Set for the current conversion slot only. The CPU may still use ROM.
+    uint64_t busyAt;
+    unsigned bus;
+} Sa1Chars;
+#endif
+
 // Mapper 7. Cart owns BW-RAM, so only the internal RAM belongs here.
 typedef struct {
     uint8_t iram[2048];
@@ -72,6 +86,9 @@ typedef struct {
 #endif
 #ifdef SA1_DMA
     Sa1Dma dma;
+#endif
+#ifdef SA1_CHARS
+    Sa1Chars chars;
 #endif
     // Scratch valid only inside one instruction attempt.
     bool resetting;
@@ -131,6 +148,13 @@ void sa1_dma_write(Cart *c, unsigned reg, uint8_t v, bool host);
 void sa1_dma_tick(Cart *c, uint64_t at);
 void sa1_dma_state(Cart *c, StateHandler *sh);
 bool sa1_dma_busy(const Sa1 *d, uint64_t at, unsigned bus);
+#endif
+
+#ifdef SA1_CHARS
+void sa1_char_write(Cart *c, unsigned reg, uint8_t v, bool host);
+bool sa1_char_read(Cart *c, uint32_t address, uint8_t *value);
+void sa1_char_tick(Cart *c, uint64_t at);
+void sa1_char_state(Cart *c, StateHandler *sh);
 #endif
 
 const CartDevice *sa1_board(const uint8_t *header, unsigned offset, unsigned length);

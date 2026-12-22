@@ -41,7 +41,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           gsu_timing=False, gsu_pixels=False, variants=False, gsu_batch=False, region_guard=False,
           dsp1=False, dsp1_protocol=False, dsp1_math=False, dsp1_transforms=False, dsp1_projection=False,
           dsp1_sync_row=False, dsp1_trace=False, dsp1_rom_pages=False, sa1=False, sa1_cpu=False, sa1_step=False,
-          sa1_timing=False, sa1_irq=False, sa1_math=False, sa1_dma=False,
+          sa1_timing=False, sa1_irq=False, sa1_math=False, sa1_dma=False, sa1_chars=False,
           line_probe=None, symbols=None,
           trials=(), prepare_sources=None):
     events = events or 'events' in timing
@@ -138,6 +138,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         if not sa1_timing:
             raise ValueError('SA-1 interrupts require the shared clock')
         patches.append('g46-vectors')
+    if sa1_chars:
+        if not sa1_dma:
+            raise ValueError('Character conversion requires SA-1 DMA')
+        patches.append('g49-characters')
     if sa1_dma and not sa1_math:
         raise ValueError('SA-1 DMA requires the G47 peripheral configuration')
     if sa1_math and not sa1_irq:
@@ -241,6 +245,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.extend(['-DSA1_MATH', ROOT / 'core/sa1_math.c'])
         if sa1_dma:
             sources.extend(['-DSA1_DMA', ROOT / 'core/sa1_dma.c'])
+        if sa1_chars:
+            sources.extend(['-DSA1_CHARS', ROOT / 'core/sa1_chars.c'])
         if sa1_step:
             sources.append('-DSA1_STEP_PROBE')
             exports += ('step_sa1',)
@@ -316,6 +322,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   dsp1_sync_row=version >= 40, dsp1_trace=version == 40, dsp1_rom_pages=version >= 42,
                   sa1=version >= 43, sa1_cpu=version >= 44, sa1_step=version == 44,
                   sa1_timing=version >= 45, sa1_irq=version >= 46, sa1_math=version >= 47, sa1_dma=version >= 48,
+                  sa1_chars=version >= 49,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -422,6 +429,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g49', action='store_true', help='build the SA-1 character conversion probe and G42 controls')
     parser.add_argument('--g48', action='store_true', help='build the SA-1 DMA probe and G42 controls')
     parser.add_argument('--g47', action='store_true', help='build the SA-1 arithmetic and bitstream probe and G42 controls')
     parser.add_argument('--g46', action='store_true', help='build the SA-1 interrupts and timer probe and G42 controls')
@@ -489,7 +497,7 @@ if __name__ == '__main__':
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
     players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42) if getattr(args, f'g{n}_pair')]
-    probes = [n for n in (35, 36, 37, 38, 39, 40, 43, 44, 45, 46, 47, 48) if getattr(args, f'g{n}')]
+    probes = [n for n in (35, 36, 37, 38, 39, 40, 43, 44, 45, 46, 47, 48, 49) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')

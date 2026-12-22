@@ -68,6 +68,12 @@ static void write_byte(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
             return;
         }
 #ifdef SA1_DMA
+#ifdef SA1_CHARS
+        if (a >= 0x2240 && a <= 0x224f) {
+            sa1_char_write(c, a, v, false);
+            return;
+        }
+#endif
         if (a >= 0x2230 && a <= 0x2239) {
             sa1_dma_write(c, a, v, false);
             return;

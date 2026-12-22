@@ -1,0 +1,26 @@
+Handle converted bytes only on general-purpose A-to-B DMA. HDMA,
+reverse transfers and ordinary CPU reads keep their usual bus paths.
+
+--- a/snes/dma.c
++++ b/snes/dma.c
+@@ -259,10 +259,16 @@
+       }
+ #endif
+       dma_waitCycle(dma, &dma->channel[i]);
+-      dma_transferByte(
+-        dma, dma->channel[i].aAdr, dma->channel[i].aBank,
+-        dma->channel[i].bAdr + bAdrOffsets[dma->channel[i].mode][offIndex++], dma->channel[i].fromB
+-      );
++      DmaChannel* channel = &dma->channel[i];
++      uint8_t bAdr = channel->bAdr + bAdrOffsets[channel->mode][offIndex++];
++      uint8_t value;
++      if(dma->snes->cart->type == 7 && !channel->fromB &&
++          sa1_char_read(dma->snes->cart, (channel->aBank << 16) | channel->aAdr, &value)) {
++        dma->snes->openBus = value;
++        snes_writeBBus(dma->snes, bAdr, value);
++      } else {
++        dma_transferByte(dma, channel->aAdr, channel->aBank, bAdr, channel->fromB);
++      }
+       offIndex &= 3;
+       if(!dma->channel[i].fixed) {
+         dma->channel[i].aAdr += dma->channel[i].decrement ? -1 : 1;

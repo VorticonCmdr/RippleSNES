@@ -248,6 +248,10 @@ static void drift(Snes *s, bool pal) {
 #include "sa1_dma_tests.h"
 #endif
 
+#ifdef SA1_CHARS
+#include "sa1_char_tests.h"
+#endif
+
 void check_sa1_timing(Snes *s) {
     collisions(s);
     transfers(s);
@@ -261,6 +265,9 @@ void check_sa1_timing(Snes *s) {
 #endif
 #ifdef SA1_DMA
     check_dma(s);
+#endif
+#ifdef SA1_CHARS
+    check_chars(s);
 #endif
     drift(s, false);
     drift(s, true);

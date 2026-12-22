@@ -24,11 +24,24 @@ void sa1_dma_write(Cart *c, unsigned reg, uint8_t v, bool host) {
         // Disable cancels an outstanding byte. Enabling initializes the
         // parameter registers before programming a fresh transfer.
         *x = (Sa1Dma){ .control = v & 0xf7 };
+#ifdef SA1_CHARS
+        d->chars = (Sa1Chars){0};
+#endif
         sa1_reschedule(c);
+#ifdef SA1_CHARS
+    } else if (reg == 0x2231) {
+        sa1_char_write(c, reg, v, host);
+#endif
     } else if (reg >= 0x2232 && reg <= 0x2234) {
         set_byte(&x->source, reg - 0x2232, v);
     } else if (reg >= 0x2235 && reg <= 0x2237) {
         set_byte(&x->destination, reg - 0x2235, v);
+#ifdef SA1_CHARS
+        if (reg == 0x2236 && (x->control & 0x20)) {
+            sa1_char_write(c, reg, v, host);
+            return;
+        }
+#endif
         if (host || x->next || !valid(x->control) || !x->count) return;
         if (reg != (x->control & 4 ? 0x2237 : 0x2236)) return;
         x->from = x->source;

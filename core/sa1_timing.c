@@ -66,6 +66,9 @@ static uint64_t grant(Sa1 *d, unsigned kind, uint32_t address) {
         bool busy = conflict(t, t->next, paired ? SA1_FREE : bus, false);
         uint64_t at = t->next;
         t->next += 2;
+#ifdef SA1_CHARS
+        if (d->chars.busyAt == at && d->chars.bus == bus) busy = true;
+#endif
         if (busy) continue;
 #ifdef SA1_DMA
         if (d->dma.next == at) d->dma.cpuBus = paired ? SA1_FREE : bus;
@@ -141,6 +144,9 @@ void sa1_control(Cart *c, uint8_t previous) {
 #ifdef SA1_DMA
         d->dma = (Sa1Dma){0};
 #endif
+#ifdef SA1_CHARS
+        d->chars = (Sa1Chars){0};
+#endif
     } else if (!running(d)) t->next = 0;
     else if (previous & 0x60) t->next = c->snes->cycles + 2;
     cart_schedule(c, t->next ? t->next : UINT64_MAX);
@@ -195,6 +201,9 @@ static uint64_t peripheral(const Sa1 *d) {
 #ifdef SA1_DMA
     if (d->dma.next && d->dma.next < next) next = d->dma.next;
 #endif
+#ifdef SA1_CHARS
+    if (d->chars.next && d->chars.next < next) next = d->chars.next;
+#endif
     return next;
 }
 
@@ -227,6 +236,9 @@ void sa1_sync(Cart *c, uint64_t now) {
             sa1_math_finish(c, event);
 #endif
 #ifdef SA1_DMA
+#ifdef SA1_CHARS
+            if (event == d->chars.next) sa1_char_tick(c, event);
+#endif
             if (event == d->dma.next) {
                 // In CPU-priority RAM transfers the CPU claims its slot
                 // first. A control write can cancel the transfer here.
