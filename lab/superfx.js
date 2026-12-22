@@ -1,0 +1,185 @@
+// Local ROMs travel to an isolated blank browser page in memory only.
+import assert from 'node:assert/strict'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { brotliCompressSync } from 'node:zlib'
+import { cpus } from 'node:os'
+import { parseArgs } from 'node:util'
+import { webview } from './superfx-webview.js'
+import { launch } from './engine.js'
+import { mouseInput, mouseWord } from '../web/mouse.js'
+import { playback } from '../web/playback.js'
+import { normalizedPixels } from './pixels.js'
+import { measure } from './measure.js'
+import * as flight from '../checks/flight-input.js'
+import * as doom from '../checks/doom-input.js'
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    webview: { type: 'string' },
+    profile: { type: 'string' },
+    engines: { type: 'string', default: 'chrome' },
+    scalar: { type: 'boolean' },
+  },
+})
+assert.equal(positionals.length, 2, 'Pass the Star Fox and Doom paths, in that order')
+if (values.profile) assert.ok(['g33', 'g34'].includes(values.profile))
+const root = 'build/g34'
+const games = [
+  ['doom', doom, 900, positionals[1]],
+  ['flight', flight, 5600, positionals[0]],
+]
+const suffix = values.scalar ? '.wasm' : '-simd.wasm'
+const mode = values.scalar ? 'scalar' : 'simd'
+function bytes(build, name = 'player') {
+  return readFileSync(root + '/' + (build === 'g33' ? 'g33' : 'site') + '/' + name + suffix)
+}
+const setup = [mouseWord, mouseInput, playback, normalizedPixels].join('\n')
+async function sample(page, build, data) {
+  const wasm = bytes(build, 'named')
+  assert.ok(wasm.subarray(0, bytes(build).length).equals(bytes(build)))
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Profiler.enable')
+  await cdp.send('Profiler.setSamplingInterval', { interval: 250 })
+  await page.evaluate(
+    async ({ wasm, rom, frames, start }) => {
+      const decode = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0))
+      const {
+        instance: { exports: c },
+      } = await WebAssembly.instantiate(decode(wasm))
+      const cart = decode(rom)
+      new Uint8Array(c.memory.buffer, c.rom_buffer(), cart.length).set(cart)
+      if (c.load_rom(cart.length) !== 5) throw Error('wrong board')
+      const t = window.playback(c)
+      let i = 0
+      window.run = (end) => {
+        const begin = performance.now()
+        while (i < end) {
+          t.run(...frames[i++])
+          t.changed()
+        }
+        return performance.now() - begin
+      }
+      window.run(start)
+    },
+    { ...data, wasm: wasm.toString('base64') },
+  )
+  await cdp.send('Profiler.start')
+  const ms = await page.evaluate((n) => window.run(n), data.frames.length)
+  const { profile } = await cdp.send('Profiler.stop')
+  const names = new Map(profile.nodes.map((n) => [n.id, n.callFrame.functionName || '(anonymous)']))
+  const hits = {}
+  for (const id of profile.samples) {
+    const k = names.get(id)
+    hits[k] = (hits[k] || 0) + 1
+  }
+  return {
+    ms,
+    samples: profile.samples.length,
+    hits: Object.fromEntries(Object.entries(hits).sort((a, b) => b[1] - a[1])),
+  }
+}
+const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length
+async function compare(page, data) {
+  const names = ['g33', 'g34']
+  const images = names.map((name) => [name, bytes(name).toString('base64')])
+  const runs = []
+  // Each pair starts at reset. Reverse first player for the second replay.
+  for (let i = 0; i < 2; i++) {
+    runs.push(
+      Object.fromEntries(
+        (
+          await page.evaluate(measure, {
+            images,
+            rom: data.rom,
+            frames: data.frames,
+            warmup: data.start,
+            span: 100,
+            round: 0,
+            mapper: 5,
+            pal: false,
+            comparePlayback: true,
+            splitCompile: true,
+          })
+        ).map((p) => [p.name, p]),
+      ),
+    )
+    images.reverse()
+  }
+  const times = names.map((name) => runs.flatMap((run) => run[name].times))
+  const summary = Object.fromEntries(
+    names.map((name, i) => {
+      const wasm = bytes(name)
+      return [
+        name,
+        {
+          sha256: flight.digest(wasm),
+          raw: wasm.length,
+          brotli: brotliCompressSync(wasm).length,
+          mean: mean(times[i]),
+          p95: [...times[i]].sort((a, b) => a - b)[Math.ceil(0.95 * times[i].length) - 1],
+        },
+      ]
+    }),
+  )
+  return {
+    summary,
+    speedup: summary.g33.mean / summary.g34.mean,
+    wins: times[1].filter((v, i) => v < times[0][i]).length,
+    pairs: times[1].length,
+    runs,
+  }
+}
+for (const engine of values.webview ? ['android'] : values.engines.split(',')) {
+  const browser = values.webview ? await webview(values.webview) : await launch(engine, root)
+  try {
+    const rows = []
+    for (const [id, game, start, path] of games) {
+      const rom = game.cartridge(path).toString('base64')
+      const frames = Array.from(game.route(), (p) => [p, 0])
+      const data = { rom, frames, start }
+      const page = await browser.newPage()
+      await page.addScriptTag({ content: setup })
+      const result = values.profile
+        ? {
+            sha256: flight.digest(bytes(values.profile)),
+            ...(await sample(page, values.profile, data)),
+          }
+        : await compare(page, data)
+      if (values.profile)
+        console.log(engine, id, result.samples, Object.entries(result.hits).slice(0, 16))
+      else {
+        console.log(engine, id, result.summary, result.speedup, result.wins, result.pairs)
+        rows.push(result)
+      }
+      const filename = [engine, values.profile || 'pair', mode, id].join('-')
+      writeFileSync(
+        root + '/' + filename + '.json',
+        JSON.stringify(
+          {
+            engine,
+            version: browser.version(),
+            cpu: cpus()[0].model,
+            start,
+            end: frames.length,
+            ...result,
+          },
+          null,
+          2,
+        ) + '\n',
+      )
+      await page.close()
+    }
+    if (rows.length)
+      console.log(
+        engine,
+        'equal-title ratio',
+        mean(rows.map((r) => r.speedup)),
+        'frame-weighted ratio',
+        mean(rows.map((r) => r.pairs * r.summary.g33.mean)) /
+          mean(rows.map((r) => r.pairs * r.summary.g34.mean)),
+      )
+  } finally {
+    await browser.close()
+  }
+}

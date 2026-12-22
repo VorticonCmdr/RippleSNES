@@ -5,6 +5,12 @@
 
 enum { FETCH, HIT, DIRECT, FILL, ISSUE, READ_LOW, READ_HIGH, RETIRE };
 
+#ifdef GSU_BATCH
+#define GSU_INLINE static inline __attribute__((always_inline))
+#else
+#define GSU_INLINE static
+#endif
+
 static unsigned tick(const Gsu *g) { return g->clsr ? 1 : 2; }
 static unsigned bus(const Gsu *g) { return g->clsr ? 5 : 6; }
 
@@ -26,7 +32,12 @@ static uint64_t next_event(const GsuTiming *t) {
 static void schedule(Cart *c) {
     Gsu *g = c->deviceState;
     uint64_t next = next_event(&g->timing);
+#ifdef GSU_BATCH
+    // The host horizon is independent of internal GSU deadlines.
+    c->snes->cartEvent = next;
+#else
     if (next != c->snes->cartEvent) cart_schedule(c, next);
+#endif
 }
 
 static bool uses_rom(unsigned op, unsigned alt) {
@@ -119,7 +130,7 @@ bool gsu_transfer(Cart *c, uint16_t address, bool store, bool byte, uint16_t *va
     return false;
 }
 
-static void fetch(Gsu *g, uint64_t now) {
+GSU_INLINE void fetch(Gsu *g, uint64_t now) {
     GsuTiming *t = &g->timing;
     uint16_t offset = g->r[15] + t->index - g->cbr;
     bool cached = offset < 512 && (g->valid & (UINT32_C(1) << (offset >> 4)));
@@ -151,7 +162,7 @@ static void fetch(Gsu *g, uint64_t now) {
     t->at = start + bus(g);
 }
 
-static void issue(Cart *c, Gsu *g, uint64_t now) {
+GSU_INLINE void issue(Cart *c, Gsu *g, uint64_t now) {
     GsuTiming *t = &g->timing;
     unsigned op = g->pipeline, alt = (g->sfr >> 8) & 3;
 #ifdef GSU_PIXELS
@@ -192,7 +203,7 @@ static void issue(Cart *c, Gsu *g, uint64_t now) {
 
 // Run zero-time transitions only. Every path either schedules a strictly
 // later clock or parks until an external event (grant or buffer completion).
-static void resume(Cart *c, Gsu *g, uint64_t now) {
+GSU_INLINE void resume(Cart *c, Gsu *g, uint64_t now) {
     GsuTiming *t = &g->timing;
     if (t->at || !(g->sfr & GSU_GO)) return;
     if (t->phase == ISSUE || t->phase == RETIRE) issue(c, g, now);
@@ -204,7 +215,7 @@ static void resume(Cart *c, Gsu *g, uint64_t now) {
 #endif
 }
 
-static void advance(Cart *c, Gsu *g, uint64_t now) {
+GSU_INLINE void advance(Cart *c, Gsu *g, uint64_t now) {
     GsuTiming *t = &g->timing;
     t->at = 0;
     if (t->phase == RETIRE || t->phase == ISSUE) return;
@@ -264,8 +275,8 @@ void gsu_sync(Cart *c, uint64_t now) {
     if (c->snes->cartEvent != UINT64_MAX) return;
     Gsu *g = c->deviceState;
     GsuTiming *t = &g->timing;
-    // The host ticks in pairs. Keep the actual deadline for every step
-    // so two one-clock hits can retire on a single host tick.
+    // Keep the actual deadline for every step. A host tick may retire
+    // two one-clock hits, and a quiet span can cover several ticks.
     uint64_t edge;
     while ((edge = next_event(t)) != UINT64_MAX && edge <= now) {
         // Complete data transfers before a coincident core or host access.
@@ -277,7 +288,11 @@ void gsu_sync(Cart *c, uint64_t now) {
         if (t->at == edge) advance(c, g, edge);
         resume(c, g, edge);
     }
+#ifdef GSU_BATCH
+    c->snes->cartEvent = edge;
+#else
     schedule(c);
+#endif
 }
 
 void gsu_port_changed(Cart *c, uint16_t a, bool running) {

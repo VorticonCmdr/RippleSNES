@@ -36,7 +36,9 @@ with Snes9x. [G32](g32.md) verifies persistence across builds and enables
 the original MARIO board in the local player. The launch timing difference
 remains open. [G33](g33.md) adds later Super FX boards and verifies
 the opening of Doom USA revision 0. GitHub Pages stays on G25 pending
-publication. G34 will measure Super FX performance on desktop and mobile.
+publication. [G34](g34.md) batches Super FX events between host accesses
+and measures desktop browsers and an Android WebView emulator. Physical
+phone performance and the ordinary-cartridge overhead remain open.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -175,7 +177,7 @@ pass. Generated programs exercise the hardware before private game tests.
 | [G31 · System integration](g31.md) | Run a local Star Fox cartridge through boot, menus and gameplay. | Record the tested revision, repeat a flight with deterministic inputs and compare video, audio and timing checkpoints against an independent emulator. |
 | [G32 · Persistence and compatibility](g32.md) | Validate region timing, input, sound, save states, rewind, prediction and cartridge changes. | Restore in-flight work across scalar and SIMD builds. Publish only verified board support and document remaining limits. |
 | [G33 · Super FX variants](g33.md) | Add later board layouts and Super FX 2 timing, RAM and clock options. | Test each variant independently and report per-revision results for additional locally supplied games. |
-| G34 · Profiling and optimization | Profile the new interpreter on desktop and mobile, then optimize measured bottlenecks. | Repeat correctness and ordinary-cartridge benchmarks. Report frame time, presentation, audio, download size and remaining device coverage. |
+| [G34 · Profiling and optimization](g34.md) | Profile the new interpreter on desktop and mobile, then optimize measured bottlenecks. | Repeat correctness and ordinary-cartridge benchmarks. Report frame time, presentation, audio, download size and remaining device coverage. |
 
 Use [the original cartridge layout](https://snescentral.com/pcbboards.php?chip=SHVC-1C0N5S-01),
 [ares](https://github.com/ares-emulator/ares/tree/master/ares/sfc/coprocessor/superfx)

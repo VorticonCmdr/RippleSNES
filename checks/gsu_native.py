@@ -7,10 +7,13 @@ from compatibility import ROOT, prepare
 REV = '99a40a48677075c4b6b120ef69c656fe48fbed98'
 
 
-def build_probe(work, ares, *, timed, pixels=False, variants=False):
-    core, flags = prepare(work, True, True, shortcuts=True, mapped_reads=True,
-                          extra_patches=['g20-pointing', 'g22-mouse', 'g14-snapshots',
-                                         'g26-devices', 'g27-board'])
+def build_probe(work, ares, *, timed, pixels=False, variants=False, batch=False):
+    patches = ['g20-pointing', 'g22-mouse', 'g14-snapshots', 'g26-devices', 'g27-board']
+    if batch:
+        patches.extend(['g34-wait', 'g32-region'])
+    core, flags = prepare(work, True, True, shortcuts=True, mapped_reads=True, extra_patches=patches)
+    if batch:
+        flags.append('-DGSU_BATCH')
     flags += ['-O2', '-I', ROOT / 'core', '-I', core, '-DCART_DEVICES', '-DGSU_BOARD', '-DGSU_CPU']
     if variants:
         flags.append('-DGSU_VARIANTS')

@@ -39,6 +39,7 @@ const { values } = parseArgs({
     g29: { type: 'boolean' },
     g30: { type: 'boolean' },
     g32: { type: 'boolean' },
+    g34: { type: 'boolean' },
     scalar: { type: 'boolean' },
     blank: { type: 'boolean' },
     original: { type: 'string' },
@@ -54,14 +55,14 @@ const { values } = parseArgs({
 const { original, trials, render, reads, scalar, release = 'g12' } = values
 if (values.release !== undefined && (!values.overall || !['g12', 'g18'].includes(release)))
   throw Error('--release requires --overall and takes g12 or g18')
-const pairs = ['g13', 'g14', 'g15', 'g16', 'g17', 'g18', 'g19', 'g26', 'g27', 'g28', 'g29', 'g30', 'g32'].filter((key) => values[key])
+const pairs = ['g13', 'g14', 'g15', 'g16', 'g17', 'g18', 'g19', 'g26', 'g27', 'g28', 'g29', 'g30', 'g32', 'g34'].filter((key) => values[key])
 const [pair] = pairs
-const previous = values.g32 ? 'g25' : reads ? 'g18' : render ? 'g15' : pair ? 'g' + (Number(pair.slice(1)) - 1) : 'g12'
+const previous = values.g34 || values.g32 ? 'g25' : reads ? 'g18' : render ? 'g15' : pair ? 'g' + (Number(pair.slice(1)) - 1) : 'g12'
 const comparePlayback = trials || render || reads || !!pair
 const overall = values.overall || comparePlayback
 if ([trials, render, reads, ...pairs, values.overall].filter(Boolean).length > 1)
   throw Error('Choose one comparison')
-if (scalar && !pair) throw Error('--scalar requires --g13, --g14, --g15, --g16, --g17, --g18, --g19, --g26, --g27, --g28, --g29, --g30 or --g32')
+if (scalar && !pair) throw Error('--scalar requires --g13, --g14, --g15, --g16, --g17, --g18, --g19, --g26, --g27, --g28, --g29, --g30, --g32 or --g34')
 if (values.tag !== undefined && (!pair || !/^[a-z0-9-]+$/.test(values.tag)))
   throw Error('--tag requires a paired benchmark and a lowercase filename label')
 if (values.blank && !trials) throw Error('--blank requires --trials')

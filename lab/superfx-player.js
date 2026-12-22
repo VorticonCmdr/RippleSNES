@@ -1,0 +1,100 @@
+// Exercise actual paced playback separately from core throughput.
+import assert from 'node:assert/strict'
+import { writeFileSync } from 'node:fs'
+import { launch } from './engine.js'
+import { serve } from './serve.js'
+import * as flight from '../checks/flight-input.js'
+import * as doom from '../checks/doom-input.js'
+
+const root = 'build/g34'
+const { server, url } = await serve(root + '/site')
+const file = (name, buffer) => ({ name, buffer, mimeType: 'application/octet-stream' })
+try {
+  for (const engine of (process.env.RIPPLE_ENGINES || 'chrome').split(',')) {
+    const browser = await launch(engine, root)
+    try {
+      for (const [id, game, path, start] of [
+        ['doom', doom, process.argv[3], 900],
+        ['flight', flight, process.argv[2], 5600],
+      ]) {
+        const rom = game.cartridge(path)
+        const movie = Buffer.from(flight.recording(rom, game.route()))
+        const page = await browser.newPage()
+        const errors = []
+        page.on('pageerror', (err) => errors.push(err.message))
+        await page.goto(url)
+        await page.waitForSelector('#choose:enabled')
+        await page.setInputFiles('#rom', file('local.sfc', rom))
+        await page.waitForSelector('#pause:enabled')
+        if (await page.isVisible('#resume')) await page.click('#resume')
+        await page.click('#tools')
+        await page.waitForSelector('#playback[open]')
+        await page.setInputFiles('#movieFile', file('local.json', movie))
+        const read = async (frame) => {
+          const handle = await page.waitForFunction(
+            (n) => {
+              const d = document.querySelector('#screen').dataset
+              if (+d.frame >= n) {
+                const {
+                  thread,
+                  video,
+                  audio,
+                  frame,
+                  produced,
+                  draws,
+                  drawMs,
+                  coalesced,
+                  underruns,
+                  peak,
+                } = d
+                return {
+                  thread,
+                  video,
+                  audio,
+                  frame: +frame,
+                  produced: +produced,
+                  draws: +draws,
+                  drawMs: +drawMs,
+                  coalesced: +coalesced,
+                  underruns: +underruns,
+                  peak: +peak,
+                  ms: performance.now(),
+                }
+              }
+            },
+            frame,
+            { timeout: 180000 },
+          )
+          return handle.jsonValue()
+        }
+        const begin = await read(start)
+        const end = await read(game.frames - 20)
+        const draws = end.draws - begin.draws
+        assert.equal(end.thread, 'worker')
+        assert.ok(draws > 0 && end.peak > 0 && end.frame < game.frames)
+        assert.deepEqual(errors, [])
+        const result = {
+          engine,
+          version: browser.version(),
+          begin,
+          end,
+          fps: ((end.produced - begin.produced) * 1000) / (end.ms - begin.ms),
+          drawMs: (end.drawMs - begin.drawMs) / draws,
+          draws,
+          coalesced: end.coalesced - begin.coalesced,
+          underruns: end.underruns - begin.underruns,
+        }
+        console.log(id, result)
+        writeFileSync(
+          root + '/' + engine + '-player-' + id + '.json',
+          JSON.stringify(result, null, 2) + '\n',
+        )
+        await page.close()
+      }
+    } finally {
+      await browser.close()
+    }
+  }
+} finally {
+  server.close()
+}

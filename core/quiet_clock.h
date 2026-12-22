@@ -1,5 +1,8 @@
 #ifndef QUIET_CLOCK_H
 #define QUIET_CLOCK_H
+#ifdef GSU_BATCH
+#include "gsu.h"
+#endif
 
 // Called after an original tick. Horizon is the first H position that must
 // run another original tick. A zero horizon also invalidates the cache.
@@ -16,7 +19,7 @@ static inline unsigned clock_horizon(const Snes *snes) {
         unsigned match = snes->hTimer * 4u;
         if (match >= h && match < next) next = match;
     }
-#ifdef CART_DEVICES
+#if defined(CART_DEVICES) && !defined(GSU_BATCH)
     // snes_runCycle advances two clocks before checking the cartridge.
     // Leave the tick reaching the deadline to that handler.
     if (snes->cartEvent <= snes->cycles + (next - h)) {
@@ -44,6 +47,14 @@ static inline void clock_span(Snes *snes, unsigned cycles) {
     snes->apuCatchupCycles = apu;
     snes->cycles += cycles;
     snes->hPos += cycles;
+#ifdef GSU_BATCH
+    // Within a quiet span no host bus access or interrupt poll can
+    // observe the GSU. Retire its events in order before returning.
+    if (snes->cartEvent <= snes->cycles) {
+        snes->cartEvent = UINT64_MAX;
+        gsu_sync(snes->cart, snes->cycles);
+    }
+#endif
     // The timer is observed on register reads and only starts on a tick
     // entering VBlank. It may expire inside an otherwise quiet span.
     if (snes->autoJoyTimer)

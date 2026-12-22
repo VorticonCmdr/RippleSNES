@@ -85,6 +85,35 @@ void replay(Snes *s, unsigned clocks) {
     free(again);
 }
 
+#ifdef GSU_BATCH
+// A masked IRQ still wakes WAI. Have the first instruction after the wait
+// latch the beam, then compare frame batching with individual CPU calls.
+static void wake(Snes *s) {
+    for (unsigned fast = 0; fast < 2; ++fast) {
+        for (unsigned length = 1; length <= 14; ++length) {
+            uint8_t kernel[16] = {0};
+            memset(kernel, 1, length); // NOPs followed by STOP
+            unsigned expected = 0;
+            for (unsigned batch = 0; batch < 2; ++batch) {
+                reset(s, fast);
+                cpu_runOpcode(s->cpu); // reset vector
+                assert(s->cpu->i && s->clockEvent > s->hPos + 60);
+                s->cpu->waiting = true;
+                s->cpu->pc = 0x1000;
+                memcpy(s->ram + 0x1000, (uint8_t[]){0xad, 0x37, 0x21, 0xdb}, 4);
+                cached(s, kernel, 0);
+                if (batch) snes_runFrame(s);
+                else while (!s->cpu->stopped && s->cycles < 512) cpu_runOpcode(s->cpu);
+                assert(s->cpu->stopped && s->cart->irq && s->ppu->countersLatched);
+                if (batch) assert(s->ppu->hCount == expected && !s->ppu->vCount);
+                else expected = s->ppu->hCount;
+            }
+        }
+    }
+    puts("PASS WAI wake on Super FX STOP against six-clock idle steps at both speeds");
+}
+#endif
+
 static void clocks(Snes *s) {
     Gsu *g = s->cart->deviceState;
     for (unsigned fast = 0; fast < 2; ++fast) {
@@ -358,6 +387,9 @@ int main(int argc, char **argv) {
 #ifdef GSU_VARIANTS
         extern void variant_tests(void);
         variant_tests();
+#endif
+#ifdef GSU_BATCH
+        wake(s);
 #endif
         clocks(s);
         arbitration(s);

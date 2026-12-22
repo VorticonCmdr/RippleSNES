@@ -1,0 +1,17 @@
+A waiting CPU can wake on a Super FX STOP. Limit the idle batch to
+complete six-clock waits strictly before the next cartridge event.
+
+--- a/snes/snes.c
++++ b/snes/snes.c
+@@ -132,6 +132,11 @@
+     int end = snes->clockEvent;
+     if(snes->hPos < 536 && end >= 536) end = 534;
+     int count = (end - snes->hPos) / 6;
++    if(count > 1 && snes->cartEvent <= snes->cycles + count * 6) {
++      count = snes->cartEvent > snes->cycles
++        ? (int)(snes->cartEvent - snes->cycles - 1) / 6
++        : 0;
++    }
+     if(count > 1) {
+       snes_runCycles(snes, count * 6);
+       return;
