@@ -40,7 +40,11 @@
     "g8:build": "python3 build.py --g8",
     "g8:check": "node lab/check.js --g8",
     "g8:trace": "python3 checks/timing.py",
-    "g8:bench": "node lab/bench.js --g8"
+    "g8:bench": "node lab/bench.js --g8",
+    "g9:build": "python3 build.py --g9",
+    "g9:check": "node lab/check.js --g9",
+    "g9:trace": "python3 checks/interpreter.py",
+    "g9:bench": "node lab/bench.js --g9"
   },
   "devDependencies": {
     "playwright": "1.66.0"

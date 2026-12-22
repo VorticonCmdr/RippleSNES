@@ -16,6 +16,7 @@ const { values } = parseArgs({
     g6: { type: 'boolean' },
     g7: { type: 'boolean' },
     g8: { type: 'boolean' },
+    g9: { type: 'boolean' },
     variants: { type: 'string' },
     manifest: { type: 'string' },
     cases: { type: 'string' },
@@ -221,6 +222,14 @@ function evidence(item, ref, modes, i) {
     )
   if (item.kind === 'sound' && item.id === 'brr' && i + 1 === item.check)
     assert.deepEqual([...ram.subarray(0, 3)], [1, 1, 1], 'SPC timer port activity')
+  if (item.kind === 'cpu-loop' && i >= 2)
+    assert.deepEqual([...ram.subarray(0x40, 0x45)], [0, 1, 0x5a, 0xcd, 0xab])
+  if (item.kind === 'ram-code' && i >= 2) {
+    assert.equal(ram[0x14], 1, 'alternating INC/DEC')
+    assert.equal(ram[0x15], 255, 'wrapped immediate')
+    assert.equal(ram[0x19], i & 255, 'NMI count')
+    assert.deepEqual([...ram.subarray(0x20, 0x23)], [0x34, 0x12, 0x67])
+  }
   if (item.kind === 'bus-copy' && i + 1 === item.check) {
     assert.equal(h.sram, 8192)
     assert.equal(ram[0], 17)

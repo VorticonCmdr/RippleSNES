@@ -100,6 +100,15 @@ test('G8 adds a looping BRR instrument and preserves all G7 inputs', () => {
   assert.throws(() => matrix({ g7: true, g8: true }), /one matrix/)
 })
 
+test('G9 appends two distinct interpreter programs to the G8 corpus', () => {
+  const cases = suite(null, { g9: true })
+  const inputs = (items) => items.map(({ id, rom }) => [id, sha(rom)])
+  assert.deepEqual(inputs(cases.slice(0, -2)), inputs(suite(null, { g8: true })))
+  assert.deepEqual(cases.slice(-2).map(({ id }) => id), ['cpu-loop', 'ram-code'])
+  assert.equal(new Set(cases.map(({ rom }) => sha(rom))).size, cases.length)
+  assert.throws(() => matrix({ g8: true, g9: true }), /one matrix/)
+})
+
 test('the SIMD loader requests only supported modules and recovers from missing or invalid builds', async (t) => {
   const { loadCore, supportsSimd } = await import('../web/loader.js')
   const empty = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0)

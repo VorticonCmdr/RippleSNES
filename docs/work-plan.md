@@ -10,7 +10,8 @@ translated game code or assets belong in the core.
 [G0 player](g0.md), [G1 verification](g1.md), [G2 compiler experiments](g2.md),
 [G3 bus and DMA](g3.md), [G4 frame output](g4.md),
 [G5 tiles and composition](g5.md), [G6 scanlines](g6.md),
-[G7 SIMD](g7.md) and [G8 time and audio](g8.md) are complete.
+[G7 SIMD](g7.md), [G8 time and audio](g8.md) and
+[G9 interpreter](g9.md) are complete.
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -20,9 +21,10 @@ active layer lists, sprite lists and brightness lookup.
 [G6](g6-results.md) extended scanlines to all modes.
 [G7](g7-results.md) found the largest SIMD gains in tile processing and
 color math. [G8](g8-results.md) combined the G1 clock with bounded WAI
-advancement, scheduled SPC timers and DSP optimizations. Carry the
-`fast` and `scalar-fast` builds into G9. Include CPU-heavy workloads
-alongside the WAI tests to isolate interpreter costs. Preserve the
+advancement, scheduled SPC timers and DSP optimizations.
+[G9](g9-results.md) favored short instruction groups with the existing
+CPU switch. Use `batch` and `scalar-batch` for the G10 browser scheduling
+experiments. Compare the same core on and off the main thread. Preserve the
 reference clock arithmetic until G12 has independent timing evidence.
 Keep the original callback interpreter as the default reference.
 

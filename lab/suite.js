@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
+import { cpuLoop, ramCode } from './cpu.js'
 import { copyLoop, dmaStream } from './traffic.js'
 import { cartridge } from '../checks/cartridge.js'
 
@@ -266,7 +267,8 @@ export function parsePads(text) {
     })
 }
 
-export function suite(manifest, { g3, g4, g5, g6, g7, g8 } = {}) {
+export function suite(manifest, { g3, g4, g5, g6, g7, g8, g9 } = {}) {
+  g8 ||= g9
   const cases = []
   const frames = Array.from({ length: 1000 }, (_, i) => [(i * 23) & 4095, (i * 17 + 1) & 4095])
   for (const mapper of [1, 2, 3])
@@ -349,6 +351,13 @@ export function suite(manifest, { g3, g4, g5, g6, g7, g8 } = {}) {
       ['dma-stream', dmaStream()],
     ])
       cases.push({ id, mapper: 1, pal: false, rom, frames, kind: id, check: 24 })
+  }
+  if (g9) {
+    for (const [id, rom] of [
+      ['cpu-loop', cpuLoop()],
+      ['ram-code', ramCode()],
+    ])
+      cases.push({ id, mapper: 1, pal: false, rom, frames, kind: id, check: 48 })
   }
   if (manifest)
     for (const entry of JSON.parse(readFileSync(manifest, 'utf8'))) {

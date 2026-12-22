@@ -1,5 +1,7 @@
 // Runs on a blank page. No web server or file URLs for private inputs.
-export async function measure({ images, rom, frames, warmup, span, round, mapper, pal, profile }) {
+export async function measure({
+  images, rom, frames, warmup, span, round, mapper, pal, profile, splitCompile,
+}) {
   const decode = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0))
   const cart = decode(rom)
   const players = []
@@ -7,9 +9,13 @@ export async function measure({ images, rom, frames, warmup, span, round, mapper
   for (const [name, b64] of images) {
     const bytes = decode(b64)
     const begin = now()
-    const {
-      instance: { exports: c },
-    } = await WebAssembly.instantiate(bytes, { lab: { now } })
+    const imports = { lab: { now } }
+    let compiled = begin, c
+    if (splitCompile) {
+      const module = await WebAssembly.compile(bytes)
+      compiled = now()
+      c = (await WebAssembly.instantiate(module, imports)).exports
+    } else c = (await WebAssembly.instantiate(bytes, imports)).instance.exports
     const ready = now()
     new Uint8Array(c.memory.buffer, c.rom_buffer(), cart.length).set(cart)
     if (c.load_rom(cart.length) !== mapper || !!c.is_pal() !== pal)
@@ -27,7 +33,8 @@ export async function measure({ images, rom, frames, warmup, span, round, mapper
       pcm,
       stats: {
         name,
-        instantiate: ready - begin,
+        ...(splitCompile && { compile: compiled - begin }),
+        instantiate: ready - compiled,
         load: loaded - ready,
         memory: memory.byteLength,
         times: [],
@@ -63,6 +70,8 @@ export async function measure({ images, rom, frames, warmup, span, round, mapper
     }
     order.push(order.shift())
   }
+  if (splitCompile)
+    for (const p of players) p.stats.endMemory = p.c.memory.buffer.byteLength
   if (profile) {
     const p = players[0]
     const n = p.stats.times.length

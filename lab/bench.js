@@ -17,6 +17,7 @@ const { values } = parseArgs({
     g6: { type: 'boolean' },
     g7: { type: 'boolean' },
     g8: { type: 'boolean' },
+    g9: { type: 'boolean' },
     variants: { type: 'string' },
     engines: { type: 'string', default: 'chrome' },
     cases: { type: 'string' },
@@ -34,6 +35,7 @@ const warmup = 600,
   end = warmup + span * blocks
 const { root: out, variants, toolchain, stage } = matrix(values)
 const defaults = {
+  g9: ['cpu-loop', 'bus-copy', 'ram-code', 'lo-tiles-ntsc'],
   g8: ['lo-tiles-ntsc', 'bus-copy', 'echo', 'brr'],
   g7: ['layer-mix', 'raster-mix', 'video-switch', 'echo'],
   g6: ['hi-modes-pal', 'raster-mix', 'video-switch'],
@@ -126,6 +128,7 @@ for (const engine of values.engines.split(',')) {
           span,
           round,
           profile,
+          splitCompile: stage === 'g9',
         })
         await page.close()
         if (profile) row.profile = result[0]

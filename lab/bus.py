@@ -1,6 +1,7 @@
-"""G3 through G8 hardware experiment configurations."""
+"""G3 through G9 hardware experiment configurations."""
 import json
 import subprocess
+from . import dispatch
 from .compiler import inspect, ROOT
 
 FLAGS = {'bus': 'BUS_MAP', 'guard': 'DMA_GUARD', 'masks': 'DMA_MASK', 'span': 'DMA_SPAN'}
@@ -80,16 +81,24 @@ TIMING = {
 }
 
 
+INTERPRETERS = {
+    'stock': (None, None), 'fast': ('full', None), 'scalar-fast': (None, None),
+    **{key: ('full', key) for key in dispatch.VARIANTS},
+    **{'scalar-' + key: (None, key) for key in ('unity', 'batch', 'loop')},
+}
+
+
 def matrix(build, stage):
     out = ROOT / 'build' / stage
     out.mkdir(parents=True, exist_ok=True)
     manifest = out / 'matrix.json'
     manifest.unlink(missing_ok=True)
     rows = {}
-    if stage in ('g5', 'g6', 'g7', 'g8'):
+    costs = {}
+    if stage in ('g5', 'g6', 'g7', 'g8', 'g9'):
         names = {'g5': COMPOSITION, 'g6': RENDERERS,
                  'g7': ('stock', 'hybrid', *SIMD),
-                 'g8': TIMING}[stage]
+                 'g8': TIMING, 'g9': INTERPRETERS}[stage]
         configs = {k: VIDEO['stock' if k == 'stock' else 'burst-compact'] for k in names}
     elif stage == 'g4':
         configs = VIDEO
@@ -100,7 +109,12 @@ def matrix(build, stage):
         scanlines = None
         guarded = False
         simd, timing = TIMING[name] if stage == 'g8' else (None, ())
-        if stage in ('g7', 'g8') and name != 'stock':
+        interpreter = None
+        if stage == 'g9':
+            simd, interpreter = INTERPRETERS[name]
+            timing = FAST if name != 'stock' else ()
+            costs[name] = {'generateMs': 0}
+        if stage in ('g7', 'g8', 'g9') and name != 'stock':
             ppu = COMPOSITION['compose']
             scanlines = 'hybrid'
             if stage == 'g7' and name in SIMD:
@@ -114,21 +128,26 @@ def matrix(build, stage):
                 scanlines = 'all'
         compiler, _ = build(out / name, lab=True, variant=variant, matrix=True,
                             options=options, video=output, ppu=ppu,
-                            mode1=guarded, scanlines=scanlines, simd=simd, timing=timing)
+                            mode1=guarded, scanlines=scanlines, simd=simd, timing=timing,
+                            interpreter=interpreter, costs=costs.get(name))
         rows[name] = dict(inspect(compiler, out / name / 'player.wasm'),
                           variant=variant, options=options)
         if stage != 'g3':
             rows[name]['video'] = output
-        if stage in ('g5', 'g6', 'g7', 'g8'):
+        if stage in ('g5', 'g6', 'g7', 'g8', 'g9'):
             rows[name]['ppu'] = ppu
-        if stage in ('g6', 'g7', 'g8'):
+        if stage in ('g6', 'g7', 'g8', 'g9'):
             rows[name].update(mode1=guarded, scanlines=scanlines)
-        if stage == 'g8':
+        if stage == 'g9':
+            rows[name]['interpreter'] = interpreter
+        if stage in ('g8', 'g9'):
             rows[name]['timing'] = timing
-        if stage in ('g7', 'g8'):
+        if stage in ('g7', 'g8', 'g9'):
             rows[name]['simd'] = simd
             rows[name]['intrinsics'] = INTRINSICS[simd] if simd else ()
             if bool(rows[name]['vectorOps']) != bool(simd):
                 raise RuntimeError(f'{name} produced unexpected SIMD instruction count')
     version = subprocess.check_output([compiler, '--version'], text=True).splitlines()[0]
+    if costs:
+        (out / 'costs.json').write_text(json.dumps(costs, indent=2) + '\n')
     manifest.write_text(json.dumps(dict(clang=version, variants=rows), indent=2) + '\n')

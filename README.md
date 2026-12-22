@@ -200,6 +200,22 @@ npm run g8:check -- --self-test
 npm run g8:bench
 ```
 
+## G9 CPU interpreter
+
+Build both SIMD and scalar paths with `python3 build.py --interpreter batch`.
+This uses the G8 fast configuration and groups up to eight 65C816
+instructions between returns to the frame loop. The
+[G9 guide](docs/g9.md) covers the alternative loop, dispatch tables,
+mode specialization and predecoding. The [results](docs/g9-results.md)
+include startup, memory and throughput.
+
+```sh
+npm run g9:build
+npm run g9:trace
+npm run g9:check -- --self-test
+npm run g9:bench
+```
+
 ## Sources and licenses
 
 - [LakeSnes](https://github.com/angelo-wf/LakeSnes/tree/9db90b86e46a377609305e298dd92d71cd1d4c8a)

@@ -5,9 +5,10 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+from time import perf_counter
 from tempfile import TemporaryDirectory
 
-from lab import bus, compiler as experiments
+from lab import bus, dispatch, compiler as experiments
 
 ROOT = Path(__file__).resolve().parent
 VENDOR = ROOT / 'vendor/lakesnes'
@@ -30,7 +31,8 @@ def wasi_tools():
 
 
 def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix=False, options=(),
-          video='stock', ppu=(), scanlines=None, simd=None, timing=()):
+          video='stock', ppu=(), scanlines=None, simd=None, timing=(),
+          interpreter=None, costs=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
     config = experiments.MATRIX[variant]
@@ -55,6 +57,11 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         for name in patches:
             subprocess.run(['patch', '-s', '-p1', '-i', ROOT / f'patches/{name}.patch'],
                            cwd=tmp, check=True)
+        if interpreter:
+            started = perf_counter()
+            dispatch.apply(core, interpreter)
+            if costs is not None:
+                costs['generateMs'] = round((perf_counter() - started) * 1000, 3)
         site.mkdir(parents=True, exist_ok=True)
         defines = ['-D' + bus.FLAGS[k] for k in options]
         defines.extend('-D' + bus.PPU_FLAGS[k] for k in ppu)
@@ -78,7 +85,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
                   *(f'-Wl,--export={name}' for name in exports)]
         player = ROOT / 'core/player.c'
         wasm = Path(tmp) / 'player.wasm'
+        started = perf_counter()
         subprocess.run([*target, player, *sources, '-lc', '-o', wasm], check=True)
+        if costs is not None:
+            costs['compileLinkMs'] = round((perf_counter() - started) * 1000, 3)
         if config.optimize:
             experiments.postprocess(wasm)
         if lab:
@@ -109,9 +119,9 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         print(f'{site}  {wasm.stat().st_size:,} bytes  {", ".join(patches + defines)}')
 
 
-def simd_site(site, simd, timing=()):
+def simd_site(site, simd, timing=(), interpreter=None):
     config = dict(variant='direct', options=bus.ALL, ppu=bus.COMPOSITION['compose'],
-                  video='compact', scanlines='hybrid', timing=timing)
+                  video='compact', scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
         build(Path(tmp), simd=simd, **config)
         build(site, **config)
@@ -142,7 +152,10 @@ if __name__ == '__main__':
     parser.add_argument('--g7', action='store_true', help='build the Wasm SIMD matrix')
     parser.add_argument('--simd', choices=bus.INTRINSICS, help='build a G6 hybrid site with SIMD and scalar fallback')
     parser.add_argument('--g8', action='store_true', help='build the time and audio matrix')
+    parser.add_argument('--g9', action='store_true', help='build the interpreter comparison matrix')
     parser.add_argument('--timing', choices=('sound', 'fast'), help='SPC/DSP only or include event clock and WAI')
+    parser.add_argument('--interpreter', choices=('loop', 'batch'),
+                        help='build a paired G8 fast site with the selected CPU loop')
     for key in bus.PPU_FLAGS:
         parser.add_argument('--' + key, action='store_true', help='enable ' + bus.PPU_FLAGS[key])
     args = parser.parse_args()
@@ -152,18 +165,23 @@ if __name__ == '__main__':
     options = tuple(key for key in bus.FLAGS if getattr(args, key))
     if args.span and not args.bus:
         parser.error('--span requires --bus')
-    stages = [f'g{n}' for n in range(2, 9) if getattr(args, f'g{n}')]
+    stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
     if len(stages) + args.lab > 1:
         parser.error('choose one matrix')
     if args.lab or stages:
         if (options or ppu or args.variant or args.video or args.mode1 or args.scanlines
-                or args.events or args.simd or args.timing):
+                or args.events or args.simd or args.timing or args.interpreter):
             parser.error('matrix builds select their own options')
     timing = bus.TIMING[args.timing][1] if args.timing else ()
     if args.g2:
         experiments.matrix(build)
     elif stages:
         bus.matrix(build, stages[0])
+    elif args.interpreter:
+        if (options or ppu or args.variant or args.video or args.mode1 or args.scanlines
+                or args.events or args.simd or args.timing):
+            parser.error('--interpreter includes --simd full --timing fast')
+        simd_site(ROOT / 'build/site', 'full', bus.FAST, args.interpreter)
     elif args.simd:
         if options or ppu or args.variant or args.video or args.mode1 or args.scanlines or args.events:
             parser.error('--simd selects its own G6 hybrid configuration')
