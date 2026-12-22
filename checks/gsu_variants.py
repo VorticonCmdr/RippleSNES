@@ -58,11 +58,13 @@ def compare(model, pixels, output):
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--batch', action='store_true')
+parser.add_argument('--dsp1', action='store_true', help='exercise G36 mixed-device dispatch')
 parser.add_argument('--speed', type=Path, help='local paulb-nl/sfx_speed_test/SuperFX.sfc')
 args = parser.parse_args()
 with TemporaryDirectory() as tmp:
     work = Path(tmp)
-    binary = build_probe(work, None, timed=True, pixels=True, variants=True, batch=args.batch)
+    binary = build_probe(work, None, timed=True, pixels=True, variants=True,
+                         batch=args.batch or args.dsp1, dsp1=args.dsp1)
     subprocess.run([binary], check=True, timeout=60)
     if args.speed:
         rom = args.speed.read_bytes()

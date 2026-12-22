@@ -41,7 +41,10 @@ and measures desktop browsers and an Android WebView emulator. Physical
 phone performance and the ordinary-cartridge overhead remain open.
 [G35](g35.md) starts the [DSP-1 roadmap](#dsp-1-roadmap) with an
 isolated board probe. Super Mario Kart reached its first projection
-request on frame 87. G36 will implement the command protocol and timing.
+request on frame 87. [G36](g36.md) accepts all 14 parameter bytes
+and verifies timed transfers for multiplication and radius. Hardware
+timing remains unverified. G37 adds fixed-point arithmetic and G39
+will supply the projection result.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -216,7 +219,7 @@ must never decide the hardware model.
 | Step | Work | Evidence to advance |
 | --- | --- | --- |
 | [G35 · Boards and ports](g35.md) | Select conventional HiROM and both LoROM layouts in an isolated probe. Map ROM, SRAM, status and data. Capture the first command and stop there. | Exercise both regions, CPU and DMA mirrors, reset, invalid headers, battery RAM, state interchange and device replacement. Check which port the supplied cartridge reaches. Keep the player on G34. |
-| G36 · Command protocol and timing | Implement byte and word transfer phases, ready and busy transitions, command lengths, result draining, aliases, aborts and repeated requests. Begin with signed multiply. | Compare timed bus traces against an independent reference. Cover low and high bytes, premature accesses, partial saves, invalid commands and DMA. Prove Super FX timing still works. |
+| [G36 · Command protocol and timing](g36.md) | Implement byte and word transfer phases, ready and busy transitions, command lengths, result draining, aliases, aborts and repeated requests. Begin with signed multiply. | Compare timed bus traces against an independent reference. Cover low and high bytes, premature accesses, partial saves, invalid commands and DMA. Prove Super FX timing still works. |
 | G37 · Fixed-point arithmetic | Implement division by reciprocal, trigonometry, vector lengths, ranges and rotations. Specify signed shifts, intermediate widths, normalization, clipping and rounding. | Check boundary and randomized vectors, including zero, signed extrema, angle wrap, command aliases and known revision differences. Record error counts against independent results. |
 | G38 · Coordinate transforms | Add the three attitude matrices, objective and subjective transforms, scalar products and rotations in 3D. | Verify interleaved matrix updates, identity transforms, orientation, overflow, reset and restoration mid-command. |
 | G39 · Projection and raster output | Implement camera parameters, object projection, target coordinates and repeating raster coefficients. | Compare full scanline streams, horizon limits, stop and restart behavior, HDMA and mid-stream restoration. Account for remaining memory and diagnostic commands explicitly. |

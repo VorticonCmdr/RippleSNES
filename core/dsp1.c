@@ -27,18 +27,42 @@ static enum Window window(const Cart *c, uint8_t bank, uint16_t a) {
     return OPEN;
 }
 
-static void reset(Cart *c) {
+#ifndef DSP1_PROTOCOL
+static void dsp1_reset(Cart *c) {
     *(Dsp1 *)c->deviceState = (Dsp1){0};
 }
 
-static void sync_board(Cart *c, uint64_t now) {
+static void dsp1_sync(Cart *c, uint64_t now) {
     // G35 stops on the first command. No completion or IRQ is scheduled.
     (void)c;
     (void)now;
 }
 
+static void dsp1_state(Cart *c, StateHandler *sh) {
+    Dsp1 *d = c->deviceState;
+    sh_handleBytes(sh, &d->command, NULL);
+    sh_handleBools(sh, &d->pending, NULL);
+}
+
+static uint8_t dsp1_status(const Dsp1 *d) {
+    return d->pending ? 0x04 : 0x84;
+}
+
+static uint8_t dsp1_transfer(Cart *c, bool write, uint8_t value) {
+    Dsp1 *d = c->deviceState;
+    if (write && !d->pending && value != 0x80) {
+        d->command = value;
+        d->pending = true;
+    }
+    return d->pending ? d->command : 0x80;
+}
+
+#define DSP1_VERSION 1
+#else
+#define DSP1_VERSION 2
+#endif
+
 static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
-    const Dsp1 *d = c->deviceState;
     switch (window(c, bank, a)) {
         case ROM: {
             unsigned index = c->device->model == DSP1_HI
@@ -50,44 +74,32 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
             // Supported SRAM chips fit in one window and repeat in each bank.
             return c->ram[a & (c->ramSize - 1)];
         case STATUS:
-            // Eight-bit command phase (DRC). RQM drops on the first write.
-            return d->pending ? 0x04 : 0x84;
+            return dsp1_status(c->deviceState);
         case DATA:
-            return d->pending ? d->command : 0x80;
+            return dsp1_transfer(c, false, 0);
         default:
             return c->snes->openBus;
     }
 }
 
 static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t value) {
-    Dsp1 *d = c->deviceState;
     switch (window(c, bank, a)) {
         case SRAM:
             c->ram[a & (c->ramSize - 1)] = value;
             break;
         case DATA:
-            // The idle value is harmless when echoed back in command mode.
-            if (!d->pending && value != 0x80) {
-                d->command = value;
-                d->pending = true;
-            }
+            dsp1_transfer(c, true, value);
             break;
         default:
             break;
     }
 }
 
-static void state(Cart *c, StateHandler *sh) {
-    Dsp1 *d = c->deviceState;
-    sh_handleBytes(sh, &d->command, NULL);
-    sh_handleBools(sh, &d->pending, NULL);
-}
-
 const CartDevice *dsp1_board(const uint8_t *h, unsigned offset, unsigned length) {
-#define BOARD(layout, kib) { .mapper = 6, .model = layout, .version = 1, \
+#define BOARD(layout, kib) { .mapper = 6, .model = layout, .version = DSP1_VERSION, \
     .bytes = sizeof(Dsp1), .ramBytes = (kib) * 1024, .battery = (kib) != 0, \
-    .reset = reset, .sync = sync_board, .read = read_board, \
-    .write = write_board, .state = state }
+    .reset = dsp1_reset, .sync = dsp1_sync, .read = read_board, \
+    .write = write_board, .state = dsp1_state }
     static const CartDevice small = BOARD(DSP1_LO_SMALL, 0), large = BOARD(DSP1_LO_LARGE, 8);
     static const CartDevice hi = BOARD(DSP1_HI, 0), hi2 = BOARD(DSP1_HI, 2);
 #undef BOARD

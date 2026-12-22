@@ -39,7 +39,14 @@ static void ports(Snes *s, unsigned data, unsigned status, unsigned last) {
     assert(read_bus(s, last | 0x800000) == 0x84);
     snes_cpuWrite(s, (status - 1) | 0x800000, 0x28);
     snes_cpuWrite(s, data, 0x33);
+#ifdef DSP1_PROTOCOL
+    // The premature write occurs 8 clocks into the 6 DSP-clock decode.
+    snes_runCycles(s, 12);
+    assert(read_bus(s, status) == 0x80 && read_bus(s, data) == 0x28);
+    assert(read_bus(s, status) == 0x90);
+#else
     assert(read_bus(s, status) == 4 && read_bus(s, data) == 0x28);
+#endif
     assert(!s->cart->irq && s->cartEvent == UINT64_MAX);
     snes_reset(s, true);
     assert(read_bus(s, status) == 0x84 && read_bus(s, data) == 0x80);
@@ -80,7 +87,7 @@ static void maps(void) {
 }
 
 // Exercise G34's quiet-span path with a different device callback. This is
-// a synthetic deadline, independent of the still-unimplemented DSP timing.
+// a synthetic deadline, independent of the DSP command timing.
 static unsigned events;
 static void test_sync(Cart *c, uint64_t now) {
     assert(c->type == 6 && c->snes->cartEvent == UINT64_MAX && now == 72);
@@ -103,12 +110,23 @@ static void dispatch(void) {
 // Wrap just the native test instance to identify the first data write.
 static const CartDevice *original;
 static unsigned first, polls, idle, frame;
+#ifdef DSP1_PROTOCOL
+static unsigned accepted, early;
+#endif
 static uint8_t trace_read(Cart *c, uint8_t bank, uint16_t a) {
     if ((bank & 0x7f) < 0x20 && a >= 0x7000 && a < 0x8000 && !first) ++polls;
     return original->read(c, bank, a);
 }
 static void trace_write(Cart *c, uint8_t bank, uint16_t a, uint8_t value) {
-    if ((bank & 0x7f) < 0x20 && a >= 0x6000 && a < 0x7000 && !first) {
+    bool data = (bank & 0x7f) < 0x20 && a >= 0x6000 && a < 0x7000;
+#ifdef DSP1_PROTOCOL
+    if (data && first && accepted < 14) {
+        const Dsp1 *d = c->deviceState;
+        if (d->stage == DSP1_INPUT) ++accepted;
+        else ++early;
+    }
+#endif
+    if (data && !first) {
         unsigned address = ((unsigned)bank << 16) | a;
         if (value == 0x80) {
             if (!idle++) printf("Idle write at $%06X, frame %u\n", address, frame);
@@ -141,13 +159,27 @@ static void probe(const char *path) {
     }
     const Dsp1 *d = s->cart->deviceState;
     assert(first == 0x006000 && frame == 87 && polls == 0 && idle == 128);
+#ifdef DSP1_PROTOCOL
+    printf("Projection request received %u parameter bytes with %u early writes\n", accepted, early);
+    assert(accepted == 14 && !early);
+    assert(d->command == 2 && d->index == 7 && d->stage == DSP1_UNIMPLEMENTED);
+#else
     assert(d->pending && d->command == 0x02);
+#endif
     printf("First command $%02X at $%06X, frame %u, %u prior status reads and %u idle writes\n",
            d->command, first, frame, polls, idle);
     snes_free(s);
 }
 
 int main(int argc, char **argv) {
+#ifdef DSP1_PROTOCOL
+    extern void protocol_tests(Snes *s, bool trace);
+    Snes *s = board(DSP1_HI, true);
+    bool trace = argc == 2 && !strcmp(argv[1], "--trace");
+    protocol_tests(s, trace);
+    snes_free(s);
+    if (trace) return 0;
+#endif
     maps();
     dispatch();
     if (argc == 2) probe(argv[1]);

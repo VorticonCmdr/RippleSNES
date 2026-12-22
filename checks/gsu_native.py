@@ -7,7 +7,7 @@ from compatibility import ROOT, prepare
 REV = '99a40a48677075c4b6b120ef69c656fe48fbed98'
 
 
-def build_probe(work, ares, *, timed, pixels=False, variants=False, batch=False):
+def build_probe(work, ares, *, timed, pixels=False, variants=False, batch=False, dsp1=False):
     patches = ['g20-pointing', 'g22-mouse', 'g14-snapshots', 'g26-devices', 'g27-board']
     if batch:
         patches.extend(['g34-wait', 'g32-region'])
@@ -23,6 +23,9 @@ def build_probe(work, ares, *, timed, pixels=False, variants=False, batch=False)
     probe = 'gsu_timing.c' if timed else 'gsu_cpu.c'
     sources = [ROOT / 'checks' / probe, ROOT / 'core/expansion.c',
                ROOT / 'core/gsu_cpu.c', *sorted(core.glob('*.c'))]
+    if dsp1:
+        flags.extend(['-DDSP1_BOARD', '-DDSP1_PROTOCOL'])
+        sources.extend([ROOT / 'core/dsp1.c', ROOT / 'core/dsp1_protocol.c'])
     if variants:
         sources.append(ROOT / 'checks/gsu_variants.c')
     if pixels:

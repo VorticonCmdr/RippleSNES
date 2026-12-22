@@ -6,18 +6,22 @@ import { boardName } from '../web/loader.js'
 import { cartridge } from './cartridge.js'
 import { session, files, sameState } from './gsu-session.js'
 
-const [path] = process.argv.slice(2)
+const protocol = process.argv.includes('--protocol')
+const root = protocol ? 'build/g36' : 'build/g35'
+const [path] = process.argv.slice(2).filter((arg) => arg !== '--protocol')
 if (!path) throw Error('Pass the local Super Mario Kart USA revision 0 cartridge.')
 const bytes = readFileSync(path)
 const rom = bytes.length === 0x80200 ? bytes.subarray(512) : bytes
 assert.equal(rom.length, 0x80000)
 assert.deepEqual([...rom.subarray(0xffd5, 0xffdc)], [0x31, 5, 9, 1, 1, 1, 0])
-execFileSync('python3', ['checks/dsp1.py', path], { stdio: 'inherit' })
+execFileSync('python3', ['checks/dsp1.py', ...(protocol ? ['--protocol'] : []), path], {
+  stdio: 'inherit',
+})
 const players = files.map((file) => {
-  const control = session(file, cartridge(), 'build/g35/g34', 1)
+  const control = session(file, cartridge(), root + '/g34', 1)
   assert.equal(control.load(bytes), 0)
   assert.equal(boardName(control.c.cartridge_board()), 'DSP-1')
-  const p = session(file, bytes, 'build/g35/probe', 6)
+  const p = session(file, bytes, root + '/probe', 6)
   assert.equal(p.c.is_pal(), 0)
   assert.equal(p.c.cartridge_model(), 3)
   assert.equal(p.c.battery_size(), 2048)
@@ -29,10 +33,17 @@ for (let frame = 1; frame <= 87; ++frame) {
   assert.ok(a.video().equals(b.video()))
   const state = a.save()
   sameState(state, b.save())
-  // The G35 latch is last in the LakeSnes section, before player extensions.
+  // The DSP-1 latch is last in the LakeSnes section, before player extensions.
   const end = Buffer.from(state.bytes).readUInt32LE(8)
-  assert.deepEqual([...state.bytes.subarray(end - 2, end)], frame === 87 ? [2, 1] : [0, 0])
+  if (protocol) {
+    // Command, stage, completed input words and byte phase.
+    assert.deepEqual(
+      [...state.bytes.subarray(end - 4, end)],
+      frame === 87 ? [2, 9, 7, 0] : [0, 0, 0, 0],
+    )
+  } else assert.deepEqual([...state.bytes.subarray(end - 2, end)], frame === 87 ? [2, 1] : [0, 0])
 }
 console.log(
-  'PASS matching scalar/SIMD video, PCM and full state through frame 87. Projection is pending.',
+  'PASS matching scalar/SIMD video, PCM and full state through frame 87.',
+  protocol ? 'Projection is unimplemented.' : 'Projection is pending.',
 )

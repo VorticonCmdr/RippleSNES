@@ -5,8 +5,10 @@ import { concurrent, variant } from './gsu-compat-rom.js'
 import { files, session, sameState } from './gsu-session.js'
 import { boardName } from '../web/loader.js'
 
-const probe = 'build/g35/probe',
-  control = 'build/g35/g34'
+const protocol = process.env.RIPPLE_DSP1_PROTOCOL === '1'
+const root = protocol ? 'build/g36' : 'build/g35'
+const probe = root + '/probe',
+  control = root + '/g34'
 const small = { mode: 0x20, model: 1, size: 10, ram: 0, data: 0x308000, status: 0x30c000 }
 const large = { mode: 0x30, model: 2, size: 11, ram: 3, data: 0x600000, status: 0x604000 }
 const hi = { mode: 0x31, model: 3, size: 9, ram: 1, data: 0x006000, status: 0x007000 }
@@ -22,17 +24,17 @@ function image({ mode, model, size, ram }, pal = false) {
 }
 
 // Execute from bank zero. DMA transfers use the WRAM port as their B bus.
-function program(layout, pal) {
+function program(layout, pal, split = false) {
   const rom = image(layout, pal)
   const code = [0x78]
   const addr = (a) => [a & 255, (a >> 8) & 255, a >> 16]
   const write = (a, v) => code.push(0xa9, v, 0x8f, ...addr(a))
   const read = (a, slot) => code.push(0xaf, ...addr(a), 0x85, slot)
-  function dma(address, slot, reverse = false) {
+  function dma(address, slot, reverse = false, count = 1) {
     write(0x2181, slot)
     write(0x2182, 0)
     write(0x2183, 0)
-    const fields = [reverse ? 0x80 : 0, 0x80, ...addr(address), 1, 0]
+    const fields = [reverse ? 0x80 : 0, 0x80, ...addr(address), count, 0]
     fields.forEach((v, i) => write(0x4300 + i, v))
     write(0x420b, 1)
   }
@@ -42,13 +44,49 @@ function program(layout, pal) {
   read(status, 0)
   read(data, 1)
   dma(status | 0x800000, 2)
-  write(0x20, 0x02)
-  dma(data | 0x800000, 0x20, true)
-  read(status, 3)
-  write(data, 0x28)
-  read(data, 4)
-  dma(status, 5)
-  dma(data, 6)
+  if (protocol) {
+    // Feed the two halves of $4080 by reverse DMA. Transfer $c000 by
+    // CPU writes, then read the result in one two-byte DMA operation.
+    write(0x20, 0x80)
+    write(0x21, 0x40)
+    // A second DMA byte eight clocks after the command is too early.
+    write(0x24, 0)
+    write(0x25, 0x77)
+    dma(data, 0x24, true, 2)
+    read(status, 3)
+    dma(data | 0x800000, 0x20, true, 2)
+    write(data, 0)
+    read(status, 4)
+    if (split) {
+      // Wait for entry to VBlank. The console yields with an input half-word.
+      code.push(0xad, 0x12, 0x42, 0x10, 0xfb)
+    }
+    write(data + 1, 0xc0)
+    dma(data, 5, false, 2)
+    read(status, 9)
+    // An alias, a repeated command and a low byte equal to the idle value.
+    write(data, 0x27)
+    write(data, 0x80)
+    write(data, 0)
+    read(data, 10)
+    read(status, 11)
+    read(data, 12)
+    write(data, 0x20)
+    write(data, 0)
+    write(data, 0x80)
+    write(data, 0)
+    write(data, 0x80)
+    read(data, 13)
+    read(data, 14)
+  } else {
+    write(0x20, 0x02)
+    dma(data | 0x800000, 0x20, true)
+    read(status, 3)
+    write(data, 0x28)
+    read(data, 4)
+    dma(status, 5)
+    dma(data, 6)
+  }
   if (layout.ram) {
     const ram = layout.model === 2 ? 0x700000 : 0x206000
     read(ram, 7)
@@ -82,7 +120,7 @@ for (const file of files) {
   })
 
   test(file + ' unsupported DSP families and broken headers leave pending work intact', () => {
-    const p = session(file, program(hi), probe, 6)
+    const p = session(file, program(hi, false, protocol), probe, 6)
     p.t.run(0, 0)
     const before = p.save()
     for (const [layout, offset, value, expected] of [
@@ -120,9 +158,21 @@ for (const file of files) {
     for (const layout of layouts) {
       const p = session(file, program(layout), probe, 6)
       const ram = () => [...new Uint8Array(p.c.memory.buffer, p.c.wram(), 9)]
-      const expected = [0x84, 0x80, 0x84, 4, 2, 4, 2, 0, layout.ram ? 0x5a : 0]
+      const expected = [
+        0x84,
+        0x80,
+        0x84,
+        ...(protocol ? [0x80, 0x90, 0xc0, 0xdf] : [4, 2, 4, 2]),
+        0,
+        layout.ram ? 0x5a : 0,
+      ]
       p.t.run(0, 0)
       assert.deepEqual(ram(), expected)
+      if (protocol)
+        assert.deepEqual(
+          [...new Uint8Array(p.c.memory.buffer, p.c.wram() + 9, 6)],
+          [0x84, 1, 0x90, 1, 1, 0x80],
+        )
       p.c.reset()
       p.c.run_frame(0, 0)
       assert.deepEqual(ram(), expected.with(7, expected[8]))
@@ -147,10 +197,14 @@ for (const file of files) {
 
 for (const pal of [false, true])
   test((pal ? 'PAL' : 'NTSC') + ' latch restore, prediction and rewind', () => {
-    const rom = program(hi, pal)
+    const rom = program(hi, pal, protocol)
     const [a, b] = files.map((file) => session(file, rom, probe, 6))
     a.t.run(0, 0)
     const first = a.save()
+    if (protocol) {
+      const end = Buffer.from(first.bytes).readUInt32LE(8)
+      assert.equal(first.bytes[end - 1], 1, 'high byte pending')
+    }
     b.restore(first)
     sameState(first, b.save())
     b.t.action('ahead', true)
@@ -158,6 +212,8 @@ for (const pal of [false, true])
       assert.deepEqual(a.t.run(i, 0), b.t.run(i, 0))
       sameState(a.save(), b.save())
     }
+    if (protocol)
+      assert.deepEqual([...new Uint8Array(a.c.memory.buffer, a.c.wram() + 5, 2)], [0xc0, 0xdf])
     a.t.action('rewind')
     sameState(first, a.save())
     const incompatible = session(files[0], program(hi, !pal), probe, 6)

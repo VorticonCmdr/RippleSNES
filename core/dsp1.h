@@ -7,10 +7,29 @@
 // These IDs describe wiring only. The header does not identify firmware.
 enum { DSP1_LO_SMALL = 1, DSP1_LO_LARGE, DSP1_HI };
 
+#ifdef DSP1_PROTOCOL
+enum Dsp1Stage {
+    DSP1_IDLE, DSP1_DECODE, DSP1_INPUT, DSP1_NEXT_INPUT, DSP1_EXECUTE,
+    DSP1_OUTPUT, DSP1_NEXT_OUTPUT, DSP1_FINISH, DSP1_FROZEN, DSP1_UNIMPLEMENTED
+};
+
+typedef struct {
+    uint16_t dr, input[7], output[4];
+    uint8_t command, stage, index;
+    bool high;
+} Dsp1;
+
+void dsp1_reset(Cart *c);
+void dsp1_sync(Cart *c, uint64_t now);
+void dsp1_state(Cart *c, StateHandler *sh);
+uint8_t dsp1_status(const Dsp1 *d);
+uint8_t dsp1_transfer(Cart *c, bool write, uint8_t value);
+#else
 typedef struct {
     uint8_t command;
     bool pending;
 } Dsp1;
+#endif
 
 const CartDevice *dsp1_board(const uint8_t *header, unsigned offset, unsigned length);
 

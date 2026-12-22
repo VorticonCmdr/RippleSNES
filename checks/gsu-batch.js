@@ -6,8 +6,12 @@ import { concurrent, variant } from './gsu-compat-rom.js'
 import * as flight from './flight-input.js'
 import * as doom from './doom-input.js'
 
+const roots = process.env.RIPPLE_DSP1_PROTOCOL === '1'
+  ? ['build/g36/g34', 'build/g36/probe']
+  : ['build/g34/g33', 'build/g34/site']
+
 function compare(name, rom, pads, file) {
-  const [a, b] = ['g33', 'site'].map((root) => session(file, rom, 'build/g34/' + root))
+  const [a, b] = roots.map((root) => session(file, rom, root))
   const ram = ({ c }) => Buffer.from(c.memory.buffer, c.wram(), 131072)
   const pcm = (p) => Buffer.from(p.buffer, p.byteOffset, p.byteLength)
   for (const [index, pad] of pads.entries()) {
