@@ -7,23 +7,29 @@ import { compare, timeline } from './flight-metrics.js'
 
 export const revision = 'e466fef5b122825090097eb78370638d554fd492'
 const lib = resolve('build/g31/snes9x/libretro')
-const adapter = resolve('build/g31/flight-reference')
+const frontend = (kart) => resolve(kart ? 'build/g40/kart-reference' : 'build/g31/flight-reference')
 
-export function buildAdapter() {
+export function buildAdapter(kart = false) {
   assert.equal(endianness(), 'LE')
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: lib, encoding: 'utf8' }).trim()
   assert.equal(head, revision, 'See docs/g31.md for the pinned Snes9x revision')
   const ext = process.platform === 'darwin' ? 'dylib' : 'so'
-  execFileSync(process.env.CC || 'cc', ['-O2', '-I', lib, 'checks/flight-reference.c',
-    resolve(lib, 'snes9x_libretro.' + ext), '-o', adapter], { stdio: 'inherit' })
+  const cc = process.env.CC || 'cc'
+  const source = ['-O2', '-I', lib, 'checks/flight-reference.c']
+  const link = [resolve(lib, 'snes9x_libretro.' + ext), '-o', frontend(kart)]
+  if (kart) {
+    const obj = 'build/g40/frontend.o'
+    execFileSync(cc, [...source, '-DKART', '-c', '-o', obj], { stdio: 'inherit' })
+    execFileSync(process.env.CXX || 'c++', ['-std=c++17', '-O2', '-I', resolve(lib, '..'),
+      'checks/kart-reference.cpp', obj, ...link], { stdio: 'inherit' })
+  } else execFileSync(cc, [...source, ...link], { stdio: 'inherit' })
 }
 
 // Consume the reference stream one picture at a time. Never write game
 // images, audio, states or cartridge bytes to disk or the player directory.
-export async function independent(rom, pads, ripple, images) {
-  const reference = timeline()
-  const match = compare(images, reference)
-  const child = spawn(adapter, [String(rom.length)], {
+export async function replay(rom, pads, onFrame, kart = false) {
+  const prefix = kart ? 72 * 4 : 0
+  const child = spawn(frontend(kart), [String(rom.length)], {
     stdio: ['pipe', 'ignore', 'inherit', 'pipe'],
     env: { ...process.env, DYLD_LIBRARY_PATH: lib, LD_LIBRARY_PATH: lib },
   })
@@ -35,21 +41,30 @@ export async function independent(rom, pads, ripple, images) {
   const area = 256 * 224
   for await (const chunk of child.stdio[3]) {
     buffer = Buffer.concat([buffer, chunk])
-    while (buffer.length >= 2) {
-      const n = buffer.readUInt16LE()
-      const size = 2 + area * 2 + n * 4
+    while (buffer.length >= prefix + 2) {
+      const n = buffer.readUInt16LE(prefix)
+      const size = prefix + 2 + area * 2 + n * 4
       if (buffer.length < size) break
-      const start = buffer.byteOffset + 2
+      const start = buffer.byteOffset + prefix + 2
       const pixels = new Uint16Array(buffer.buffer, start, area)
       const pcm = new Int16Array(buffer.buffer, start + area * 2, n * 2)
-      reference.add(pixels.some((p) => p & 0xffdf), pcm, () => pixels)
-      match.add(++index, pixels)
+      const trace = kart ? new Uint32Array(buffer.buffer.slice(buffer.byteOffset, start - 2)) : null
+      onFrame(++index, pixels, pcm, trace)
       buffer = buffer.subarray(size)
     }
   }
   assert.equal((await exit)[0], 0, 'reference exited unsuccessfully')
   assert.equal(buffer.length, 0)
-  assert.equal(index, pads.length)
+  assert.equal(index, pads.length / (kart ? 2 : 1))
+}
+
+export async function independent(rom, pads, ripple, images) {
+  const reference = timeline()
+  const match = compare(images, reference)
+  await replay(rom, pads, (index, pixels, pcm) => {
+    reference.add(pixels.some((p) => p & 0xffdf), pcm, () => pixels)
+    match.add(index, pixels)
+  })
   const launch = {
     ripple: ripple.sequence(), snes9x: reference.sequence(), matched: ripple.matches(reference),
   }

@@ -1,12 +1,18 @@
 // Private test frontend. Link only with the independent Snes9x checkout.
-// stdin: a 512 KiB, 1 or 2 MiB image followed by one little-endian pad mask per frame.
-// fd 3: sample count, cropped RGB565 picture and interleaved stereo PCM.
+// stdin: a 512 KiB, 1 or 2 MiB image followed by one or two little-endian pad masks per frame.
+// fd 3: optional KartTrace, sample count, cropped RGB565 picture and interleaved stereo PCM.
 #include <libretro.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-static unsigned pad, samples, pictures;
+#ifdef KART
+#include "kart-trace.h"
+bool observe_dsp(void);
+void collect_dsp(KartTrace *);
+#endif
+
+static unsigned pad[2], samples, pictures;
 static uint16_t screen[224][256];
 static int16_t pcm[4096];
 static bool rgb565, clock_set;
@@ -57,7 +63,7 @@ static void sample(int16_t l, int16_t r) {
 
 static void poll(void) {}
 static int16_t input(unsigned port, unsigned device, unsigned index, unsigned id) {
-    return !port && device == RETRO_DEVICE_JOYPAD && !index && id < 12 && (pad & (1u << id));
+    return port < 2 && device == RETRO_DEVICE_JOYPAD && !index && id < 12 && (pad[port] & (1u << id));
 }
 
 int main(int argc, char **argv) {
@@ -76,6 +82,16 @@ int main(int argc, char **argv) {
     const struct retro_game_info game = { "local.sfc", rom, size, NULL };
     require(retro_load_game(&game), "load");
     retro_set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
+#ifdef KART
+    retro_set_controller_port_device(1, RETRO_DEVICE_JOYPAD);
+    require(observe_dsp(), "expected DSP-1 HiROM callbacks");
+    // Match the zeroed cold-start memory in LakeSnes. Snes9x normally
+    // fills WRAM with $55, which changes the initial player selection.
+    require(retro_get_memory_size(RETRO_MEMORY_SAVE_RAM) == 2048, "expected 2 KiB battery");
+    memset(retro_get_memory_data(RETRO_MEMORY_SAVE_RAM), 0, 2048);
+    require(retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM) == 131072, "expected 128 KiB WRAM");
+    memset(retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM), 0, 131072);
+#endif
     struct retro_system_av_info info;
     retro_get_system_av_info(&info);
     require(rgb565 && clock_set && retro_get_region() == RETRO_REGION_NTSC &&
@@ -84,10 +100,21 @@ int main(int argc, char **argv) {
     while ((lo = getchar()) != EOF) {
         int hi = getchar();
         require(hi != EOF, "pad input");
-        pad = lo | (hi << 8);
+        pad[0] = lo | (hi << 8);
+#ifdef KART
+        lo = getchar();
+        hi = getchar();
+        require(lo != EOF && hi != EOF, "second pad input");
+        pad[1] = lo | (hi << 8);
+#endif
         samples = pictures = 0;
         retro_run();
         require(pictures == 1, "expected one callback per frame");
+#ifdef KART
+        KartTrace trace;
+        collect_dsp(&trace);
+        require(fwrite(&trace, sizeof trace, 1, out) == 1, "DSP trace");
+#endif
         require(fputc(samples & 255, out) != EOF && fputc(samples >> 8, out) != EOF &&
                 fwrite(screen, sizeof screen, 1, out) == 1 &&
                 fwrite(pcm, 4, samples, out) == samples, "frame output");

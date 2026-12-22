@@ -32,6 +32,9 @@ typedef struct {
 #ifdef DSP1_TRANSFORMS
     uint16_t matrix[3][9];
 #endif
+#ifdef DSP1_SYNC_ROW
+    bool syncRow;
+#endif
     uint16_t dr, input[7], output[4];
     uint8_t command, stage, index;
     bool high;

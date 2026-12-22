@@ -23,8 +23,10 @@ arithmetic](g37.md) covers reciprocals, trigonometry, 2D rotation,
 range and distance. [G38 coordinate transforms](g38.md) adds persistent
 attitude matrices, scalar products and 3D rotations. [G39 projection
 and raster output](g39.md) advances the separate probe through the
-first 600 frames of Super Mario Kart. Race entry and steering remain
-untested. DSP-1 games are still unsupported in the player.
+first 600 frames of Super Mario Kart. [G40 system integration](g40.md)
+verifies steering in solo and split-screen races. Split-screen timing
+differs from Snes9x after acceleration. DSP-1 games are still unsupported
+in the player.
 
 ## Touch and mouse pointing
 
@@ -492,7 +494,7 @@ To serve the isolated comparison build, also set
   provided the GSU behavior reference and optional comparison core for G28 through G30.
   Super FX builds include the [ares notice](../core/ares.license.txt).
 - [Snes9x](https://github.com/snes9xgit/snes9x/tree/e466fef5b122825090097eb78370638d554fd492)
-  is the optional external reference for G31–G34 and G36–G39. It has its own
+  is the optional external reference for G31–G34 and G36–G40. It has its own
   [license](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/LICENSE)
   and is built separately for local tests. No Snes9x code ships in the player.
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their

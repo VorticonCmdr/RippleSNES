@@ -5,11 +5,13 @@ import { concurrent, variant } from './gsu-compat-rom.js'
 import { files, session, sameState } from './gsu-session.js'
 import { boardName } from '../web/loader.js'
 
-const projection = process.env.RIPPLE_DSP1_PROJECTION === '1'
+const integration = process.env.RIPPLE_DSP1_INTEGRATION === '1'
+const projection = integration || process.env.RIPPLE_DSP1_PROJECTION === '1'
 const transforms = projection || process.env.RIPPLE_DSP1_TRANSFORMS === '1'
 const math = transforms || process.env.RIPPLE_DSP1_MATH === '1'
 const protocol = math || process.env.RIPPLE_DSP1_PROTOCOL === '1'
-const root = projection ? 'build/g39' : transforms ? 'build/g38' : math ? 'build/g37' : protocol ? 'build/g36' : 'build/g35'
+const version = integration ? 40 : projection ? 39 : transforms ? 38 : math ? 37 : protocol ? 36 : 35
+const root = 'build/g' + version
 const probe = root + '/probe',
   control = root + '/g34'
 const small = { mode: 0x20, model: 1, size: 10, ram: 0, data: 0x308000, status: 0x30c000 }
@@ -336,7 +338,17 @@ if (math) {
           if (split) code.push(0xad, 0x12, 0x42, 0x10, 0xfb)
         }
       }
-      if (command === 10) {
+      if (integration && command === 10 && inputs[0] === 32767) {
+        // Discard D without terminating, then synchronize on a whole row.
+        ready()
+        write(0x80)
+        write(0x80)
+        for (let word = 0; word < 4; ++word) {
+          ready()
+          write(0x80)
+          write(0x80)
+        }
+      } else if (command === 10) {
         ready()
         write(0)
         write(0x80)
@@ -357,7 +369,7 @@ if (math) {
         const half = a.save()
         const end = Buffer.from(half.bytes).readUInt32LE(8)
         assert.deepEqual([...half.bytes.slice(end - 4, end)], projection ? [10, 5, 3, 1] : [0x10, 5, 0, 1])
-        assert.equal(half.bytes[25], projection ? 5 : transforms ? 4 : 3)
+        assert.equal(half.bytes[25], version - 34)
         const old = { ...half, bytes: half.bytes.slice() }
         old.bytes[25]--
         assert.throws(() => b.restore(old), /Incompatible/)

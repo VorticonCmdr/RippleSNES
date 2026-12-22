@@ -172,6 +172,15 @@ uint8_t dsp1_transfer(Cart *c, bool write, uint8_t value) {
     }
     if (d->stage != DSP1_INPUT && d->stage != DSP1_OUTPUT) return byte;
 
+#ifdef DSP1_SYNC_ROW
+    // Also recognize an entire raster row discarded with eight $80 writes.
+    // A read, or any other byte, rules out this synchronization sequence.
+    // See docs/g40.md for the evidence and limits of this compatibility rule.
+    if (d->stage == DSP1_OUTPUT && d->command == 0x0a) {
+        bool first = !d->index && !d->high;
+        d->syncRow = (first || d->syncRow) && write && value == 0x80;
+    }
+#endif
     // Reads and writes share the same parallel data register and byte phase.
     // Writing during output drains that byte. Reading during input clocks
     // the existing byte back in. $80 is a legal parameter byte.
@@ -189,7 +198,12 @@ uint8_t dsp1_transfer(Cart *c, bool write, uint8_t value) {
         wait_clocks(c, DSP1_NEXT_OUTPUT, spec->afterOutput[i]);
     } else if (d->command == 0x0a) {
         // Replace the final raster word with $8000 to end the stream.
-        if (write && d->dr == 0x8000) wait_clocks(c, DSP1_FINISH, 7);
+        bool stop = write && d->dr == 0x8000;
+#ifdef DSP1_SYNC_ROW
+        stop |= d->syncRow;
+        d->syncRow = false;
+#endif
+        if (stop) wait_clocks(c, DSP1_FINISH, 7);
         else {
             ++d->input[0];
             wait_clocks(c, DSP1_EXECUTE, spec->afterOutput[i]);
@@ -209,6 +223,9 @@ void dsp1_state(Cart *c, StateHandler *sh) {
 #endif
 #ifdef DSP1_TRANSFORMS
     for (unsigned i = 0; i < 3; ++i) sh_handleWordArray(sh, d->matrix[i], 9);
+#endif
+#ifdef DSP1_SYNC_ROW
+    sh_handleBools(sh, &d->syncRow, NULL);
 #endif
     sh_handleWords(sh, &d->dr, NULL);
     sh_handleWordArray(sh, d->input, 7);

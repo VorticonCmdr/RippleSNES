@@ -208,8 +208,12 @@ static void probe(const char *path) {
            frame, returned, issued[10], rows, stops, discarded, premature);
     assert(returned == 129 && issued[2] == returned && issued[10] == 129);
     assert(rows == 12400 && stops == 128 && discarded == 1 && !premature);
+#ifdef DSP1_SYNC_ROW
+    assert(d->configured && d->stage == DSP1_IDLE);
+#else
     // The last $8080 write differs from the documented $8000 terminator.
     assert(d->configured && d->stage == DSP1_OUTPUT && d->command == 10 && d->index == 0);
+#endif
 #endif
     snes_free(s);
 }

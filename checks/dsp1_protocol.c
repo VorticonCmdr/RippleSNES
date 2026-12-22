@@ -329,6 +329,38 @@ static void camera_state(Snes *s) {
     assert(get(s) == (uint16_t)-7 && get(s) == 4 && get(s) == (uint16_t)-3);
     put(s, 0x8000);
     assert(status(s) == 0x84);
+#ifdef DSP1_SYNC_ROW
+    begin_command(s, 10);
+    put(s, 1);
+    // A lone $8080 in D, a partial row and mixed reads/writes must continue.
+    for (unsigned i = 0; i < 3; ++i) get(s);
+    put(s, 0x8080);
+    assert(status(s) == 0x80);
+    for (unsigned i = 0; i < 4; ++i) put(s, i == 1 ? 0x8081 : 0x8080);
+    assert(status(s) == 0x80);
+    put(s, 0x8080);
+    get(s);
+    put(s, 0x8080);
+    put(s, 0x8080);
+    assert(status(s) == 0x80);
+    // Save after the third accepted byte of a complete sync row.
+    put(s, 0x8080);
+    snes_write(s, DATA, 0x80);
+    save_restore(s);
+    snes_write(s, DATA, 0x80);
+    wait_ready(s);
+    put(s, 0x8080);
+    put(s, 0x8080);
+    assert(status(s) == 0x84);
+    begin_command(s, 10);
+    put(s, -20);
+    assert(get(s) == 1202);
+    get(s);
+    get(s);
+    put(s, 0x8000);
+    assert(status(s) == 0x84);
+    puts("PASS complete raster sync, partial writes, mixed transfers, save and restart");
+#endif
     puts("PASS camera deadline, half D, next-row deadline, restart and signed wrap");
 }
 
