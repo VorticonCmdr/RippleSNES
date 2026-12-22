@@ -12,8 +12,9 @@ translated game code or assets belong in the core.
 [G5 tiles and composition](g5.md), [G6 scanlines](g6.md),
 [G7 SIMD](g7.md), [G8 time and audio](g8.md),
 [G9 interpreter](g9.md), [G10 browser scheduling](g10.md),
-[G11 saves and playback](g11.md) and the first
-[G12 compatibility pass](g12.md) are complete.
+[G11 saves and playback](g11.md), the first
+[G12 compatibility pass](g12.md) and [G13 CPU access shortcuts](g13-results.md)
+are complete.
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -37,16 +38,17 @@ effects, CPU/APU synchronization and expansion chips remain open.
 Preserve the reference clock arithmetic pending independent timing traces.
 Keep the original callback interpreter as the default reference.
 
-The [final benchmark](overall-results.md) reruns the original archived
+The [G12 benchmark](overall-results.md) reruns the original archived
 LakeSnes Wasm alongside G12, then compares the G0 and G12 builds on a
 broader suite. The two comparisons use different workloads and report
 their results separately.
 
-The [G12 profile](profile-results.md) identifies the next performance
-priorities. Validate short clock advances and mapped reads against
-timing traces, then check bulk snapshot writes across save sizes.
-Measure active rendering separately from forced blank. The experimental
-builds live under `build/profile/` and leave the player unchanged.
+The [G12 profile](profile-results.md) identified short clock advances
+and mapped reads as the highest priority. [G13](g13-results.md) ships
+both in the optimized pair after CPU bus and clock trace comparisons.
+It preserves the G12 save format and default reference build. Bulk
+snapshot writes and forced blank remain experiments. Check snapshot
+writes across save sizes and profile active rendering separately.
 
 ## Starting evidence and goals
 

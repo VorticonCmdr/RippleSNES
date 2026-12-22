@@ -41,7 +41,7 @@ function options({ rom, mapper, pal, frames }) {
     warmup: 8,
     span: 4,
     round: 0,
-    trials: true,
+    comparePlayback: true,
     overall: true,
     splitCompile: true,
   }

@@ -31,12 +31,18 @@ def capture(folder, variant, programs):
             flags.append('-DCACHED')
         if variant in dispatch.GROUPED:
             flags.append('-DGROUPED')
+    return trace_cpu(core, flags, programs)
+
+
+def trace_cpu(core, flags, programs, shortcuts=False, extra=()):
+    work = core.parent
     path = core / 'snes.c'
     before, calls = path.read_text().split('void snes_cpuIdle(void* mem, bool waiting) {')
-    calls = calls.replace('  snes_runCycles(snes, 6);',
-                          '  snes_runCycles(snes, 6);\n  observe(snes, 0, 0, waiting);', 1)
-    calls = calls.replace('  return snes_read(snes, adr);',
-                          '  uint8_t val = snes_read(snes, adr);\n  observe(snes, 1, adr, val);\n  return val;', 1)
+    idle = 'snes_cpuCycles(snes, 6);' if shortcuts else 'snes_runCycles(snes, 6);'
+    read = 'snes_readBus(snes, adr);' if shortcuts else 'snes_read(snes, adr);'
+    calls = calls.replace(idle, idle + '\n  observe(snes, 0, 0, waiting);', 1)
+    calls = calls.replace('return ' + read, 'uint8_t val = ' + read +
+                          '\n  observe(snes, 1, adr, val);\n  return val;', 1)
     calls = calls.replace('  snes_write(snes, adr, val);',
                           '  snes_write(snes, adr, val);\n  observe(snes, 2, adr, val);', 1)
     assert calls.count('observe(') == 3
@@ -44,21 +50,26 @@ def capture(folder, variant, programs):
                     + 'void snes_cpuIdle(void* mem, bool waiting) {' + calls)
     sources = sorted(core.glob('*.c'))
     subprocess.run([os.environ.get('CC', 'cc'), '-O2', *flags, '-I', core, '-I', ROOT / 'core',
-                    ROOT / 'checks/interpreter.c', *sources, '-o', work / 'test'], check=True)
+                    ROOT / 'checks/interpreter.c', *extra, *sources, '-o', work / 'test'], check=True)
     trace = work / 'trace'
     with trace.open('wb') as stream:
         subprocess.run([work / 'test'], input=programs, stdout=stream, check=True)
     return trace
 
 
-with TemporaryDirectory() as tmp:
-    programs = subprocess.check_output(['node', '--input-type=module', '-e', """
+def cpu_programs():
+    return subprocess.check_output(['node', '--input-type=module', '-e', """
         import { cpuLoop, ramCode } from './lab/cpu.js'
         process.stdout.write(Buffer.concat([cpuLoop(), ramCode()]))
     """], cwd=ROOT)
-    folder = Path(tmp)
-    stock = capture(folder, 'stock', programs)
-    for variant in dispatch.VARIANTS:
-        candidate = capture(folder, variant, programs)
-        subprocess.run(['cmp', stock, candidate], check=True)
-        print(f'PASS {variant} {stock.stat().st_size:,} bytes', flush=True)
+
+
+if __name__ == '__main__':
+    with TemporaryDirectory() as tmp:
+        programs = cpu_programs()
+        folder = Path(tmp)
+        stock = capture(folder, 'stock', programs)
+        for variant in dispatch.VARIANTS:
+            candidate = capture(folder, variant, programs)
+            subprocess.run(['cmp', stock, candidate], check=True)
+            print(f'PASS {variant} {stock.stat().st_size:,} bytes', flush=True)

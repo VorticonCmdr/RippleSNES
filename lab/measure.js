@@ -12,7 +12,7 @@ export async function measure({
   splitCompile,
   original,
   overall,
-  trials,
+  comparePlayback,
 }) {
   const decode = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0))
   const cart = decode(rom)
@@ -49,7 +49,7 @@ export async function measure({
         c.run_frame()
         return c.audio_pull(io, 800)
       }
-    } else if (trials || (overall && name === 'rewind')) {
+    } else if (comparePlayback || (overall && name === 'rewind')) {
       const timeline = window.playback(c)
       run = (p1, p2) => {
         const samples = timeline.run(p1, p2)
@@ -111,7 +111,7 @@ export async function measure({
     }
     order.push(order.shift())
   }
-  if (trials) {
+  if (comparePlayback) {
     // Serialization clears a derived event cache. Verify only after timing.
     let reference
     for (const { c, name } of players) {

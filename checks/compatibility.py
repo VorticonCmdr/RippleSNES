@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 from lab import bus, dispatch
 
 
-def check(work, compat, pages):
+def prepare(work, compat, pages, shortcuts=False):
     core = work / 'snes'
     shutil.copytree(ROOT / 'vendor/lakesnes/snes', core)
     patches = ['0001-loader', '0008-mode1', '0009-event-clock', 'direct-cpu',
@@ -23,13 +23,20 @@ def check(work, compat, pages):
     if compat:
         patches.extend(['g12-cpu', 'g12-ports', 'g12-boards'])
         flags.append('G12_COMPAT')
+    if shortcuts:
+        patches.append('g13-access')
     for name in patches:
         subprocess.run(['patch', '-s', '-p1', '-i', ROOT / f'patches/{name}.patch'],
                        cwd=work, check=True)
     dispatch.apply(core, 'batch')
+    return core, ['-D' + flag for flag in flags]
+
+
+def check(work, compat, pages):
+    core, flags = prepare(work, compat, pages)
     binary = work / 'check'
     subprocess.run([os.environ.get('CC', 'cc'), '-O2', '-I', ROOT / 'core', '-I', core,
-                    *('-D' + flag for flag in flags), ROOT / 'checks/compatibility.c',
+                    *flags, ROOT / 'checks/compatibility.c',
                     *sorted(core.glob('*.c')), '-o', binary], check=True)
     subprocess.run([binary], check=True, timeout=30)
 

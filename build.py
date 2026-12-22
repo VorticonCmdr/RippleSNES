@@ -32,7 +32,7 @@ def wasi_tools():
 
 def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix=False, options=(),
           video='stock', ppu=(), scanlines=None, simd=None, timing=(),
-          interpreter=None, costs=None, tools=False, compat=False, symbols=None, trials=()):
+          interpreter=None, costs=None, tools=False, compat=False, shortcuts=False, symbols=None, trials=()):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
     config = experiments.MATRIX[variant]
@@ -53,6 +53,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
     patches.extend(k for k in timing if k != 'events')
     if compat:
         patches.extend(('g12-cpu', 'g12-ports', 'g12-boards'))
+    if shortcuts:
+        if not (compat and events and 'bus' in options) or trials:
+            raise ValueError('CPU access shortcuts require the G12 event clock and bus map')
+        patches.append('g13-access')
     if set(trials) - {'blank'}:
         patches.append('profile-trials')
     if 'blank' in trials:
@@ -139,9 +143,11 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         print(f'{site}  {wasm.stat().st_size:,} bytes  {", ".join(patches + defines)}')
 
 
-def simd_site(site, simd, timing=(), interpreter=None, tools=False, compat=False, profile=False):
-    config = dict(tools=tools, compat=compat, variant='direct', options=bus.ALL, ppu=bus.COMPOSITION['compose'],
-                  video='compact', scanlines='hybrid', timing=timing, interpreter=interpreter)
+def simd_site(site, simd, timing=(), interpreter=None, tools=False, compat=False, profile=False,
+              shortcuts=False):
+    config = dict(tools=tools, compat=compat, shortcuts=shortcuts, variant='direct',
+                  options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
+                  scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
         if profile:
             site.mkdir(parents=True, exist_ok=True)
@@ -155,6 +161,13 @@ def simd_site(site, simd, timing=(), interpreter=None, tools=False, compat=False
         for name in ('clock', 'read', 'clock-read', 'bulk', 'clock-read-bulk',
                      'blank', 'clock-read-bulk-blank'):
             build(site / name, simd=simd, trials=name.split('-'), **config)
+
+
+def worker_site(site, *, tools=True, compat=True, profile=False, shortcuts=False):
+    simd_site(site, 'full', bus.FAST, 'batch', tools=tools, compat=compat,
+              profile=profile, shortcuts=shortcuts)
+    index = site / 'index.html'
+    index.write_text(index.read_text().replace('<html ', '<html data-worker ', 1))
 
 
 if __name__ == '__main__':
@@ -181,6 +194,8 @@ if __name__ == '__main__':
     parser.add_argument('--g8', action='store_true', help='build the time and audio matrix')
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g13', action='store_true', help='build the optimized G12 player with CPU access shortcuts')
+    parser.add_argument('--g13-pair', action='store_true', help='build isolated G12 and G13 sites for comparison')
     parser.add_argument('--g12', action='store_true', help='build the G11 player with compatibility fixes')
     parser.add_argument('--g11', action='store_true', help='build the worker player with saves and playback tools')
     parser.add_argument('--g10', action='store_true', help='build the G9 batch pair with worker scheduling')
@@ -198,25 +213,29 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    if len(stages) + args.lab + args.g10 + args.g11 + args.g12 + args.overall + args.profile > 1:
+    presets = (args.g10, args.g11, args.g12, args.g13, args.g13_pair, args.overall, args.profile)
+    if len(stages) + args.lab + sum(presets) > 1:
         parser.error('choose one matrix')
-    if args.lab or stages or args.g10 or args.g11 or args.g12 or args.overall or args.profile:
+    if args.lab or stages or any(presets):
         if (options or ppu or args.variant or args.video or args.mode1 or args.scanlines
                 or args.events or args.simd or args.timing or args.interpreter):
             parser.error('matrix builds select their own options')
     timing = bus.TIMING[args.timing][1] if args.timing else ()
-    if args.g10 or args.g11 or args.g12 or args.overall or args.profile:
-        compat = args.g12 or args.overall or args.profile
+    if any(presets):
+        shortcuts = args.g13 or args.g13_pair
+        compat = args.g12 or shortcuts or args.overall or args.profile
         site = ROOT / 'build/site'
         if args.overall:
             build(ROOT / 'build/overall/stock')
             site = ROOT / 'build/overall/g12'
+        elif args.g13_pair:
+            root = ROOT / 'build/g13'
+            worker_site(root / 'g12')
+            site = root / 'site'
         elif args.profile:
             site = ROOT / 'build/profile'
-        simd_site(site, 'full', bus.FAST, 'batch', tools=args.g11 or compat, compat=compat,
-                  profile=args.profile)
-        index = site / 'index.html'
-        index.write_text(index.read_text().replace('<html ', '<html data-worker ', 1))
+        worker_site(site, tools=args.g11 or compat, compat=compat, profile=args.profile,
+                    shortcuts=shortcuts)
     elif args.g2:
         experiments.matrix(build)
     elif stages:

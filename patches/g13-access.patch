@@ -1,0 +1,83 @@
+--- a/snes/snes.c
++++ b/snes/snes.c
+@@ -150,9 +150,13 @@
+ 
+ #include "event_clock.h"
+ 
++static inline bool snes_refreshDue(unsigned h, unsigned cycles) {
++  return h < 536 && h + cycles >= 536;
++}
++
+ void snes_runCycles(Snes* snes, int cycles) {
+-  if(snes->hPos + cycles >= 536 && snes->hPos < 536) {
+-    // if we go past 536, add 40 cycles for dram refersh
++  if(snes_refreshDue(snes->hPos, cycles)) {
++    // Charge DRAM refresh once per access, including an exact landing at H=536.
+     cycles += 40;
+   }
+ #ifdef CLOCK_COMPARE
+@@ -553,7 +557,9 @@
+   return (snes->fastMem && bank >= 0x80) ? 6 : 8; // depends on setting in banks 80+
+ }
+ 
+-uint8_t snes_read(Snes* snes, uint32_t adr) {
++// One decoder for CPU, DMA and untimed reads. Inline the page lookup at
++// the CPU access site. Mixed I/O pages still need the register decoder.
++static inline __attribute__((always_inline)) uint8_t snes_readBus(Snes* snes, uint32_t adr) {
+ #ifdef BUS_MAP
+   BusPage *p = &snes->cart->pages[(adr >> 13) & 2047];
+   if(p->read) return snes->openBus = p->read[adr & p->mask];
+@@ -563,6 +569,10 @@
+   return val;
+ }
+ 
++uint8_t snes_read(Snes* snes, uint32_t adr) {
++  return snes_readBus(snes, adr);
++}
++
+ #ifdef DMA_SPAN
+ #include "dma_span.h"
+ #endif
+@@ -574,26 +584,38 @@
+   dma_handleDma(dma, cycles);
+ }
+ 
++// Called only after servicing DMA. The tick at clockEvent belongs to
++// the next access if we land exactly there. A zero horizon forces a tick.
++// Keep clock_span's ordered APU additions and auto-joy timer updates.
++static inline __attribute__((always_inline)) void snes_cpuCycles(Snes* snes, int cycles) {
++  unsigned h = snes->hPos;
++  if(h + cycles <= snes->clockEvent && !snes_refreshDue(h, cycles)) {
++    if(cycles == 8) { clock_span(snes, 8); return; }
++    if(cycles == 6) { clock_span(snes, 6); return; }
++  }
++  snes_runCycles(snes, cycles);
++}
++
+ void snes_cpuIdle(void* mem, bool waiting) {
+   Snes* snes = (Snes*) mem;
+   snes_checkDma(snes->dma, 6);
+-  snes_runCycles(snes, 6);
++  snes_cpuCycles(snes, 6);
+ }
+ 
+ uint8_t snes_cpuRead(void* mem, uint32_t adr) {
+   Snes* snes = (Snes*) mem;
+   int cycles = snes_getAccessTime(snes, adr);
+   snes_checkDma(snes->dma, cycles);
+-  snes_runCycles(snes, cycles);
+-  return snes_read(snes, adr);
++  snes_cpuCycles(snes, cycles);
++  return snes_readBus(snes, adr);
+ }
+ 
+ void snes_cpuWrite(void* mem, uint32_t adr, uint8_t val) {
+   Snes* snes = (Snes*) mem;
+   int cycles = snes_getAccessTime(snes, adr);
+   snes_checkDma(snes->dma, cycles);
+-  snes_runCycles(snes, cycles);
++  snes_cpuCycles(snes, cycles);
+   snes_write(snes, adr, val);
+ }
+ 
+ // debugging

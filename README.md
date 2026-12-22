@@ -3,7 +3,7 @@
 A browser SNES player built on the LakeSnes C interpreter. The name is a
 nod to the lake that started the ripples. One local Wasm module runs
 supported cartridges. No ROM, per-game build or external service is required
-to build the player. See the [G0–G12 work plan](docs/work-plan.md).
+to build the player. See the [G0–G13 work plan](docs/work-plan.md).
 
 ## Overall performance
 
@@ -13,7 +13,9 @@ See the [overall comparison](docs/overall-results.md) for the broader
 three-browser suite, controls, raw timings and reproduction commands.
 The [G12 profile](docs/profile-results.md) measures where execution time
 goes and tests further clock, memory, rewind and rendering changes in
-isolated builds.
+isolated builds. [G13](docs/g13-results.md) includes the clock and
+memory changes and improves replay throughput by another 12.1% over
+G12 with history.
 
 ## Build and play
 
@@ -277,6 +279,19 @@ and counter latches, DMA restrictions, LoROM SRAM writes through bank
 `$F0` and 8 MiB big-first ExLoROM. The player identifies several
 unsupported expansion chips. G12 shares G11 battery saves and keeps
 a separate state slot. See [tests and limits](docs/g12-results.md).
+
+## G13 CPU access shortcuts
+
+```sh
+npm run g13:build
+npm run start:isolated
+```
+
+This optimized player uses the [G12](docs/g12.md) controls, compatibility
+fixes and state slots. Both scalar and SIMD builds accelerate short clock
+advances and mapped reads. The stock reference remains the default build.
+Use `npm run g13:pair` followed by `npm run g13:check` for an isolated
+comparison against G12. See [measurements and reproduction steps](docs/g13-results.md).
 
 ## Sources and licenses
 

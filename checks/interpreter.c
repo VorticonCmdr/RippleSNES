@@ -5,6 +5,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef ACCESS_TEST
+void exercise_access(Snes *s);
+#endif
 static unsigned accesses;
 #ifdef CACHED
 unsigned lookups, misses;
@@ -13,6 +16,12 @@ void observe(Snes *s, unsigned kind, unsigned address, unsigned data) {
     uint32_t row[] = {s->cycles, kind, address, data, s->openBus, s->cpu->pc,
                       s->cpu->k, s->cpu->intWanted, s->cpu->irqWanted, s->cpu->nmiWanted};
     fwrite(row, sizeof row, 1, stdout);
+#ifdef ACCESS_TEST
+    uint32_t hardware[] = {s->hPos, s->vPos, s->clockEvent, s->irqCondition, s->inIrq,
+        s->autoJoyTimer, s->dma->dmaState, s->dma->hdmaInitRequested, s->dma->hdmaRunRequested};
+    fwrite(hardware, sizeof hardware, 1, stdout);
+    fwrite(&s->apuCatchupCycles, sizeof(double), 1, stdout);
+#endif
     accesses++;
 }
 
@@ -118,6 +127,10 @@ int main(void) {
     uint8_t rom[32768] = {0};
     Snes *s = snes_init();
     cart_load(s->cart, 1, rom, sizeof rom, 0);
+#ifdef ACCESS_TEST
+    exercise_access(s);
+    cart_load(s->cart, 1, rom, sizeof rom, 0);
+#endif
     instructions(s);
     rewrite(s);
     // Compare uninterrupted execution as well as forced group exits.
