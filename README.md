@@ -3,7 +3,7 @@
 A browser SNES player built on the LakeSnes C interpreter. The name is a
 nod to the lake that started the ripples. One local Wasm module runs
 supported cartridges. No ROM, per-game build or external service is required
-to build the player. See the [G0–G17 work plan](docs/work-plan.md).
+to build the player. See the [G0–G18 work plan](docs/work-plan.md).
 
 ## Overall performance
 
@@ -23,7 +23,8 @@ breaks down G15 video costs and measures three experiments that together
 gained 4.2% on the recordings. [G16](docs/g16-results.md) ships the
 sprite shortcut and improved replay throughput by 2.67% over G15.
 [G17](docs/g17-results.md) caches decoded palette entries and gained
-2.16% over G16 on the same recordings.
+2.16% over G16 on the same recordings. [G18](docs/g18-results.md)
+reuses scanline priority ranks in SIMD and gained 0.66% over G17.
 
 ## Build and play
 
@@ -347,12 +348,28 @@ npm run g17:build
 npm run start:isolated
 ```
 
-The current optimized player decodes a palette entry on each completed
-CGRAM write. Restoring a G16 save rebuilds the table from the saved words.
+G17 decodes a palette entry on each completed CGRAM write.
+Restoring a G16 save rebuilds the table from the saved words.
 Both SIMD and scalar renderers keep the original five-bit color math.
 Run `npm run g17:pair`, `npm run g17:check` and `npm run g17:bench` to
 compare against G16 without overwriting `build/site`. The [G17 report](docs/g17-results.md)
 includes a stress test with full palette DMA and per-line HDMA.
+
+## G18 Scanline setup and priority reuse
+
+```sh
+npm run g18:build
+npm run start:isolated
+```
+
+The SIMD player reuses layer and sprite priorities while
+the priority order stays the same. It still checks subscreen requirements
+on every active line. Run `npm run g18:pair`, `npm run g18:check` and
+`npm run g18:bench` to compare against G17 without overwriting `build/site`.
+The [G18 report](docs/g18-results.md) covers recorded playback and a
+stress test that changes the priority order on every line. The release
+keeps G17's scalar fallback. Use `npm run g18:bench -- --scalar` to
+measure the experimental scalar renderer separately.
 
 ### Local network playback
 
@@ -371,7 +388,7 @@ accept the certificate for audio and storage to work. Anyone who can
 reach the server can fetch the player. ROMs are selected on each device.
 Browser saves stay with the device and origin, including the port.
 To serve the isolated comparison build, also set
-`RIPPLE_SITE=build/g17/site` after running `npm run g17:pair`.
+`RIPPLE_SITE=build/g18/site` after running `npm run g18:pair`.
 
 ## Sources and licenses
 

@@ -55,15 +55,27 @@ static inline void scan_sprite(Ppu *ppu, Scanline *row, const uint32_t rank[4], 
 #endif
 
 static void scan_render(Ppu *ppu, int line, Scanline *row) {
-    // Rebuild rank at every line, including the two alternate priority tables.
+    // BG3 priority and EXTBG select alternate orders even when the
+    // mode number stays the same. Layer enables and windows still apply per line.
     int mode = ppu->mode;
     if (mode == 1 && ppu->bg3priority) mode = 8;
     if (mode == 7 && ppu->m7extBg) mode = 9;
+#ifdef REUSE_PRIORITIES
+    uint32_t (*rank)[4] = ppu->cache.ranks;
+    if (ppu->cache.rankKey != mode + 1u) {
+        memset(rank, 0, sizeof ppu->cache.ranks);
+        for (int i = 0; i < layerCountPerMode[mode]; i++)
+            rank[layersPerMode[mode][i]][prioritysPerMode[mode][i]] =
+                (uint32_t)(layerCountPerMode[mode] - i) << 16;
+        ppu->cache.rankKey = mode + 1u;
+    }
+#else
     uint32_t rank[5][4] = {0};
     for (int i = 0; i < layerCountPerMode[mode]; i++) {
         rank[layersPerMode[mode][i]][prioritysPerMode[mode][i]] =
             (uint32_t)(layerCountPerMode[mode] - i) << 16;
     }
+#endif
 #ifdef ACTIVE_LAYERS
     memset(row->main, 0, sizeof row->main);
     if (ppu->cache.needSub) memset(row->sub, 0, sizeof row->sub);

@@ -15,8 +15,9 @@ translated game code or assets belong in the core.
 [G11 saves and playback](g11.md), the first
 [G12 compatibility pass](g12.md), [G13 CPU access shortcuts](g13-results.md),
 [G14 bulk snapshots](g14-results.md), [G15 forced blank](g15-results.md),
-[G16 empty sprite groups](g16-results.md) and
-[G17 decoded palette](g17-results.md) are complete.
+[G16 empty sprite groups](g16-results.md),
+[G17 decoded palette](g17-results.md) and
+[G18 scanline setup and priority reuse](g18-results.md) are complete.
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -57,8 +58,11 @@ time. Skipping transparent sprite groups gave the largest measured gain
 among three isolated experiments. [G16](g16-results.md) skips empty
 groups and merges adjacent occupied groups to limit the cost for
 dense scenes. [G17](g17-results.md) caches decoded CGRAM colors
-and rebuilds the table on load. The next separate experiment is to
-reuse priority ranks when the mode and its priority rules stay the same.
+and rebuilds the table on load. [G18](g18-results.md) reuses SIMD
+priority ranks until their order changes. It computes the subscreen
+decision every active line and builds ordered layer lists only for
+the pixel fallback. The shipped scalar module stays at G17 after
+repeatable slowdowns in the PAL modes and dense sprite tests.
 
 ## Starting evidence and goals
 

@@ -94,6 +94,9 @@ static bool ppu_getWindowState(Ppu *ppu, int layer, int x) {
 #endif
 
 #ifdef ACTIVE_LAYERS
+#ifdef REUSE_PRIORITIES
+static bool scan_supported(const Ppu *ppu);
+#endif
 static void active_layers(Ppu *ppu) {
     int mode = ppu->mode;
     if (mode == 1 && ppu->bg3priority) mode = 8;
@@ -102,6 +105,11 @@ static void active_layers(Ppu *ppu) {
     for (int i = 0; i < 6; ++i) math |= ppu->mathEnabled[i];
     ppu->cache.needSub = ppu->pseudoHires || mode == 5 || mode == 6 ||
         (ppu->addSubscreen && ppu->preventMathMode != 3 && math);
+#ifdef REUSE_PRIORITIES
+    // Both renderers need the current subscreen decision. Only the pixel
+    // fallback walks the ordered layer lists. Use the same guard as runLine.
+    if (scan_supported(ppu)) return;
+#endif
     for (int sub = 0; sub < 2; ++sub) {
         ScreenPasses *list = &ppu->cache.screen[sub];
         list->count = 0;

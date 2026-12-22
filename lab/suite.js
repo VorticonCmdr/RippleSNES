@@ -115,6 +115,35 @@ export function raster(mapper, pal, cycling, mix = false, dense = false) {
   return rom
 }
 
+// HDMA selects a different priority order on every visible line.
+// The two channels repeat Mode 1, Mode 1 + BG3 priority, Mode 7,
+// Mode 7 + EXTBG while channel 1 still controls brightness.
+export function prioritySwitch(bg3 = true, ext = true) {
+  const rom = raster(1, false, false, true)
+  const nmi = []
+  const write = (address, value) => nmi.push(0xa9, value, 0x8d, address & 255, address >> 8)
+  function channel(base, reg, address, data) {
+    const table = []
+    for (let i = 0; i < 224; i++) {
+      if (i % 112 === 0) table.push(0x80 | 112)
+      table.push(data[i % 4])
+    }
+    rom.set([...table, 0], address - 0x8000)
+    write(base, 0)
+    write(base + 1, reg)
+    write(base + 2, address & 255)
+    write(base + 3, address >> 8)
+    write(base + 4, 0)
+  }
+  channel(0x4320, 5, 0xb000, [1, bg3 ? 9 : 1, 7, 7])
+  channel(0x4330, 0x33, 0xb100, [0, 0, 0, ext ? 0x40 : 0])
+  write(0x420c, 14)
+  // Preserve A and continue into the existing scroll handler.
+  rom.set([0x48, ...nmi, 0x68, 0x4c, 0, 0x88], 0xa00)
+  rom.set([0, 0x8a], 0x7fea)
+  return rom
+}
+
 // Stress palette writes during both VBlank and active display. Keep the
 // layer-mix tile, sprite, window and brightness data at fixed scroll.
 function paletteDma() {
@@ -317,7 +346,8 @@ export function parsePads(text) {
     })
 }
 
-export function suite(manifest, { g3, g4, g5, g6, g7, g8, g9, g16, g17 } = {}) {
+export function suite(manifest, { g3, g4, g5, g6, g7, g8, g9, g16, g17, g18 } = {}) {
+  g17 ||= g18
   g16 ||= g17
   g9 ||= g16
   g8 ||= g9
@@ -404,6 +434,16 @@ export function suite(manifest, { g3, g4, g5, g6, g7, g8, g9, g16, g17 } = {}) {
     ])
       cases.push({ id, mapper: 1, pal: false, rom, frames, kind: id, check: 24 })
   }
+  if (g18)
+    cases.push({
+      id: 'priority-switch',
+      mapper: 1,
+      pal: false,
+      rom: prioritySwitch(),
+      frames,
+      kind: 'mix',
+      check: 48,
+    })
   if (g17)
     cases.push({
       id: 'palette-dma',

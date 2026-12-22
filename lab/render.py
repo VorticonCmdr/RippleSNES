@@ -1,4 +1,4 @@
-"""Build G15 SIMD diagnostics and trials in temporary copies of the renderer."""
+"""Build SIMD diagnostics and trials in temporary copies of the renderer."""
 from functools import partial
 import shutil
 import sys
@@ -54,10 +54,13 @@ def prepare(variant, core):
         shutil.copyfile(header, core / header.name)
     if variant == 'split':
         split(core)
-    elif variant == 'counts':
+    elif variant in ('counts', 'priorities'):
         shutil.copyfile(ROOT / 'lab/render_counts.h', core / 'render_counts.h')
         edit(core / 'ppu.c', '#include "scanline.h"',
-             '#include "scanline.h"\n#include "render_counts.h"')
+             '#include "render_counts.h"\n#include "scanline.h"')
+        if variant == 'priorities':
+            edit(core / 'scanline.h', '        ppu->cache.rankKey = mode + 1u;',
+                 '        ++stats.rebuilds;\n        ppu->cache.rankKey = mode + 1u;')
         edit(core / 'ppu.c', '  if(ppu->forcedBlank) {\n    if(ppu->mode == 7)',
              '  if(ppu->forcedBlank) {\n    ++stats.blank;\n    if(ppu->mode == 7)')
         edit(core / 'ppu.c', '    scan_render(ppu, line, &colors);',
@@ -69,8 +72,10 @@ def prepare(variant, core):
 
 def compile_player(variant):
     dest = OUT / variant
+    g18 = variant == 'priorities'
     build(dest, variant='direct', tools=True, compat=True, shortcuts=True, bulk=True,
-          blank=True, video='compact', options=bus.ALL, ppu=bus.COMPOSITION['compose'],
+          blank=True, sprite_groups=g18, palette=g18, reuse_priorities=g18,
+          video='compact', options=bus.ALL, ppu=bus.COMPOSITION['compose'],
           scanlines='hybrid', simd='full', timing=bus.FAST, interpreter='batch',
           symbols=dest / 'named.wasm' if variant in ('release', 'split') else None,
           prepare_sources=None if variant == 'release' else partial(prepare, variant))
@@ -78,6 +83,6 @@ def compile_player(variant):
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or VARIANTS:
-        if name not in VARIANTS:
+        if name not in VARIANTS and name != 'priorities':
             raise SystemExit(f'Unknown build {name}')
         compile_player(name)

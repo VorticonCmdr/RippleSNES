@@ -1,0 +1,250 @@
+{
+  "engine": "firefox",
+  "version": "162.0",
+  "cpu": "Apple M1 Max",
+  "warmup": 600,
+  "span": 100,
+  "repeats": 6,
+  "modules": {
+    "stock": {
+      "bytes": 135653,
+      "brotli": 34621,
+      "sha256": "ea695bc30df99ab629b5110b4be02a6ef7d1e74b818aea5510c9207bbf6fd033"
+    },
+    "g18": {
+      "bytes": 135693,
+      "brotli": 34549,
+      "sha256": "17500647188e3dbf25562e93506449f0c2d50f9933e3295511dcf1ef4ad16da0"
+    }
+  },
+  "baseline": "G17 scalar with rewind",
+  "finalStateCompared": true,
+  "playback": "2c2a3db39561efdfd107d9c4def53f750d53a0f80aec8c3fd6095ad8d1f4018e",
+  "checks": "WRAM, normalized RGBA, stereo sample count and PCM every 100 frames including warmup",
+  "workloads": [
+    {
+      "id": "hi-modes-pal",
+      "mapper": 2,
+      "pal": true,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 4,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              1.15,
+              1.18,
+              1.14,
+              1.14
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "g18",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              1.16,
+              1.14,
+              1.17,
+              1.18
+            ],
+            "endMemory": 10944512
+          }
+        ],
+        [
+          {
+            "name": "g18",
+            "compile": 3,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              1.16,
+              1.15,
+              1.2,
+              1.2
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              1.17,
+              1.15,
+              1.13,
+              1.16
+            ],
+            "endMemory": 10944512
+          }
+        ],
+        [
+          {
+            "name": "stock",
+            "compile": 4,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              1.18,
+              1.18,
+              1.14,
+              1.14
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "g18",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              1.15,
+              1.17,
+              1.18,
+              1.14
+            ],
+            "endMemory": 10944512
+          }
+        ],
+        [
+          {
+            "name": "g18",
+            "compile": 4,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              1.17,
+              1.21,
+              1.15,
+              1.18
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              1.2,
+              1.13,
+              1.16,
+              1.16
+            ],
+            "endMemory": 10944512
+          }
+        ],
+        [
+          {
+            "name": "stock",
+            "compile": 3,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              1.14,
+              1.14,
+              1.2,
+              1.16
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "g18",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              1.19,
+              1.18,
+              1.16,
+              1.17
+            ],
+            "endMemory": 10944512
+          }
+        ],
+        [
+          {
+            "name": "g18",
+            "compile": 5,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              1.2,
+              1.2,
+              1.17,
+              1.15
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              1.16,
+              1.17,
+              1.17,
+              1.15
+            ],
+            "endMemory": 10944512
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 1.1583333333333332,
+          "p95": 1.2,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 24
+        },
+        "g18": {
+          "mean": 1.1720833333333331,
+          "p95": 1.2,
+          "speedup": 0.9882687522218273,
+          "wins": 7,
+          "blocks": 24
+        }
+      }
+    }
+  ],
+  "weighted": {
+    "stock": {
+      "mean": 1.1583333333333332,
+      "p95": 1.2,
+      "speedup": 1,
+      "wins": 0,
+      "blocks": 24
+    },
+    "g18": {
+      "mean": 1.1720833333333331,
+      "p95": 1.2,
+      "speedup": 0.9882687522218273,
+      "wins": 7,
+      "blocks": 24
+    }
+  },
+  "equalTitle": {
+    "stock": 1.1583333333333332,
+    "g18": 1.1720833333333331
+  }
+}

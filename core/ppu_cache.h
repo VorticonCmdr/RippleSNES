@@ -40,6 +40,10 @@ typedef struct {
 #ifdef ACTIVE_LAYERS
     ScreenPasses screen[2];
     bool needSub;
+#ifdef REUSE_PRIORITIES
+    unsigned rankKey;  // Effective mode + 1. Reset and state restore clear it.
+    uint32_t ranks[5][4];
+#endif
 #endif
 #ifdef DECODED_PALETTE
     uint32_t rgb[256];  // RGB555 components in separate byte lanes

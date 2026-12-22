@@ -27,6 +27,7 @@ const { values } = parseArgs({
     g15: { type: 'boolean' },
     g16: { type: 'boolean' },
     g17: { type: 'boolean' },
+    g18: { type: 'boolean' },
     scalar: { type: 'boolean' },
     blank: { type: 'boolean' },
     original: { type: 'string' },
@@ -39,14 +40,14 @@ const { values } = parseArgs({
   },
 })
 const { original, trials, render, scalar } = values
-const pairs = ['g13', 'g14', 'g15', 'g16', 'g17'].filter((key) => values[key])
+const pairs = ['g13', 'g14', 'g15', 'g16', 'g17', 'g18'].filter((key) => values[key])
 const [pair] = pairs
 const previous = render ? 'g15' : pair ? 'g' + (Number(pair.slice(1)) - 1) : 'g12'
 const comparePlayback = trials || render || !!pair
 const overall = values.overall || comparePlayback
 if ([trials, render, ...pairs, values.overall].filter(Boolean).length > 1)
   throw Error('Choose one comparison')
-if (scalar && !pair) throw Error('--scalar requires --g13, --g14, --g15, --g16 or --g17')
+if (scalar && !pair) throw Error('--scalar requires --g13, --g14, --g15, --g16, --g17 or --g18')
 if (values.blank && !trials) throw Error('--blank requires --trials')
 const trialNames = render
   ? ['split', 'sprites', 'palette', 'setup', 'combined']
@@ -78,8 +79,9 @@ function comparison() {
 }
 const { root: out, variants, toolchain, stage } = comparison()
 const graphics = ['lo-tiles-ntsc', 'hi-modes-pal', 'layer-mix', 'raster-mix', 'dense-sprites']
-const suiteName = render ? 'render' : values.g16 || values.g17 ? pair : stage
+const suiteName = render ? 'render' : values.g16 || values.g17 || values.g18 ? pair : stage
 const defaults = {
+  g18: [...graphics, 'palette-dma', 'priority-switch'],
   g17: [...graphics, 'palette-dma'],
   g16: graphics,
   render: ['lo-tiles-ntsc', 'hi-modes-pal', 'layer-mix', 'raster-mix'],
@@ -104,7 +106,7 @@ const workloads = select(
   values.manifest,
   values.cases,
   defaults,
-  overall ? { g9: true, g16: values.g16, g17: values.g17 } : values,
+  overall ? { g9: true, [suiteName]: true } : values,
 )
 if (original && workloads.some((w) => w.pal || w.mapper !== 1 || w.rom.length !== 1048576))
   throw Error('The original stock ABI requires 1 MiB NTSC LoROM inputs')
@@ -117,8 +119,13 @@ if (toolchain)
   }
 const profiles = !toolchain && !overall
 const player = scalar ? '/player.wasm' : '/player-simd.wasm'
+const scalarTrial = values.g18 && scalar
+if (scalarTrial) console.log('Benchmarking the experimental scalar renderer. G18 ships G17 scalar.')
 const finalPaths = pair
-  ? { stock: out + '/' + previous + player, [pair]: out + '/site' + player }
+  ? {
+      stock: out + '/' + previous + player,
+      [pair]: scalarTrial ? out + '/scalar-trial.wasm' : out + '/site' + player,
+    }
   : {
       stock: render
         ? out + '/release/player.wasm'

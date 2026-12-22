@@ -271,6 +271,61 @@ static void palette_writes(Ppu *p) {
 }
 #endif
 
+#ifdef TEST_PRIORITIES
+static void priority_line(Ppu *p, int line, int mode, int sub) {
+    p->snes->vPos = line;
+    ppu_write(p, 5, mode == 8 ? 9 : mode == 9 ? 7 : mode);
+    ppu_write(p, 0x33, (mode == 9 ? 0x40 : 0) | (sub == 2 ? 8 : 0));
+    ppu_write(p, 0x30, sub == 0 ? 0x32 : 2);
+    ppu_write(p, 0x31, 0x3f);
+    report(p, line);
+#ifdef REUSE_PRIORITIES
+    assert(p->cache.needSub == (sub != 0 || mode == 5 || mode == 6));
+    if (captured) {
+        assert(p->cache.rankKey == mode + 1u);
+        uint32_t expected[5][4] = {0};
+        for (int i = 0; i < layerCountPerMode[mode]; ++i)
+            expected[layersPerMode[mode][i]][prioritysPerMode[mode][i]] =
+                (layerCountPerMode[mode] - i) << 16;
+        assert(!memcmp(expected, p->cache.ranks, sizeof expected));
+    }
+#endif
+}
+
+static void priority_changes(Ppu *p) {
+    uint32_t saved = seed;
+    ppu_reset(p);
+    ppu_handleFrameStart(p);
+    for (int i = 0; i < 32768; ++i) p->vram[i] = next();
+    for (int i = 0; i < 512; ++i) ppu_write(p, 0x22, next());
+    for (int i = 0; i < 544; ++i) ppu_write(p, 4, next());
+    ppu_write(p, 0, 15);
+    ppu_write(p, 0x2c, 31);
+    ppu_write(p, 0x2d, 31);
+    // All 100 transitions, including a change in subscreen use without
+    // changing the priority order. Compare actual pixels to LakeSnes.
+    for (int i = 0; i < 100; ++i) {
+        priority_line(p, 2 * i + 1, i / 10, 0);
+        priority_line(p, 2 * i + 2, i % 10, 1 + (i & 1));
+    }
+    priority_line(p, 201, 8, 1);
+    StateHandler *save = sh_init(true, NULL, 0);
+    ppu_handleState(p, save);
+    priority_line(p, 202, 9, 2);
+    StateHandler *load = sh_init(false, save->data, save->offset);
+    ppu_handleState(p, load);
+#ifdef REUSE_PRIORITIES
+    assert(!p->cache.rankKey);
+#endif
+    // Render immediately from the restored registers without rewriting them.
+    p->snes->vPos = 203;
+    report(p, 203);
+    sh_free(load);
+    sh_free(save);
+    seed = saved;
+}
+#endif
+
 int main(void) {
 #ifdef SIMD_CONVERT
     test_color();
@@ -290,6 +345,9 @@ int main(void) {
 #endif
 #ifdef TEST_PALETTE
     palette_writes(p);
+#endif
+#ifdef TEST_PRIORITIES
+    priority_changes(p);
 #endif
     hot(p);
     for (int frame = 0; frame < 32; frame++) {

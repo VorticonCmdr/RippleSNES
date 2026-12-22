@@ -33,8 +33,8 @@ def wasi_tools():
 def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix=False, options=(),
           video='stock', ppu=(), scanlines=None, simd=None, timing=(),
           interpreter=None, costs=None, tools=False, compat=False, shortcuts=False, bulk=False,
-          blank=False, sprite_groups=False, palette=False, line_probe=None, symbols=None,
-          trials=(), prepare_sources=None):
+          blank=False, sprite_groups=False, palette=False, reuse_priorities=False, line_probe=None,
+          symbols=None, trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
     config = experiments.MATRIX[variant]
@@ -94,6 +94,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             defines.append(f'-DSCAN_MODES={bus.SCANS[scanlines]}')
         if palette:
             defines.append('-DDECODED_PALETTE')
+        if reuse_priorities:
+            defines.append('-DREUSE_PRIORITIES')
         if sprite_groups:
             defines.append('-DSPRITE_GROUPS')
         if scanlines == 'hybrid':
@@ -167,7 +169,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         print(f'{site}  {wasm.stat().st_size:,} bytes  {", ".join(patches + defines)}')
 
 
-def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=False, line_probe=None):
+def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=False,
+              line_probe=None, scalar_trial=None):
     config = dict(tools=version >= 11, compat=version >= 12, shortcuts=version >= 13,
                   bulk=version >= 14, blank=version >= 15, sprite_groups=version >= 16,
                   palette=version >= 17, variant='direct',
@@ -176,10 +179,15 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
     with TemporaryDirectory() as tmp:
         if profile:
             site.mkdir(parents=True, exist_ok=True)
-        build(Path(tmp), simd=simd, line_probe=line_probe,
+        # G18 improved SIMD. The scalar trial repeatedly lost on PAL modes
+        # and dense sprites, so keep that trial outside the served site.
+        build(Path(tmp), simd=simd, line_probe=line_probe, reuse_priorities=version >= 18,
               symbols=site / 'named-simd.wasm' if profile else None, **config)
         build(site, symbols=site / 'named.wasm' if profile else None, **config)
         shutil.copyfile(Path(tmp) / 'player.wasm', site / 'player-simd.wasm')
+        if scalar_trial:
+            build(Path(tmp), reuse_priorities=True, **config)
+            shutil.copyfile(Path(tmp) / 'player.wasm', scalar_trial)
         index = site / 'index.html'
         index.write_text(index.read_text().replace('<html ', '<html data-simd ', 1))
     if profile:
@@ -189,9 +197,9 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
             build(site / name, simd=simd, trials=name.split('-'), **config)
 
 
-def worker_site(site, version, *, profile=False, line_probe=None):
+def worker_site(site, version, *, profile=False, line_probe=None, scalar_trial=None):
     simd_site(site, 'full', bus.FAST, 'batch', version=version, profile=profile,
-              line_probe=line_probe)
+              line_probe=line_probe, scalar_trial=scalar_trial)
     index = site / 'index.html'
     index.write_text(index.read_text().replace('<html ', '<html data-worker ', 1))
 
@@ -220,6 +228,8 @@ if __name__ == '__main__':
     parser.add_argument('--g8', action='store_true', help='build the time and audio matrix')
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g18', action='store_true', help='build the G17 player with scanline priority reuse')
+    parser.add_argument('--g18-pair', action='store_true', help='build isolated G17 and G18 sites for comparison')
     parser.add_argument('--g17', action='store_true', help='build the G16 player with decoded palette caching')
     parser.add_argument('--g17-pair', action='store_true', help='build isolated G16 and G17 sites for comparison')
     parser.add_argument('--g16', action='store_true', help='build the G15 player with empty sprite group skipping')
@@ -247,8 +257,8 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in range(10, 18) if getattr(args, f'g{n}')]
-    pairs = [n for n in range(13, 18) if getattr(args, f'g{n}_pair')]
+    players = [n for n in range(10, 19) if getattr(args, f'g{n}')]
+    pairs = [n for n in range(13, 19) if getattr(args, f'g{n}_pair')]
     selections = len(stages + players + pairs) + args.lab + args.overall + args.profile
     if selections > 1:
         parser.error('choose one matrix')
@@ -264,7 +274,8 @@ if __name__ == '__main__':
         root = ROOT / f'build/g{version}'
         worker_site(root / f'g{version - 1}', version - 1)
         worker_site(root / 'site', version,
-                    line_probe=root / 'lines.wasm' if args.g15_pair else None)
+                    line_probe=root / 'lines.wasm' if args.g15_pair else None,
+                    scalar_trial=root / 'scalar-trial.wasm' if args.g18_pair else None)
     elif args.overall:
         build(ROOT / 'build/overall/stock')
         worker_site(ROOT / 'build/overall/g12', 12)

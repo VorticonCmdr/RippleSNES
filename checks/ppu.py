@@ -51,14 +51,18 @@ parser = argparse.ArgumentParser(description=__doc__)
 stage = parser.add_mutually_exclusive_group()
 stage.add_argument('--g6', action='store_true')
 stage.add_argument('--g7', action='store_true')
-stage.add_argument('--g16', action='store_true')
-stage.add_argument('--g17', action='store_true')
+for release in (16, 17, 18):
+    stage.add_argument(f'--g{release}', dest='version', action='store_const', const=release, default=0)
 args = parser.parse_args()
+version = args.version
+wasm = args.g7 or version > 0
 with TemporaryDirectory() as tmp:
     folder = Path(tmp)
-    trace_flags = ['-DCHECK_SCREENS'] if args.g6 or args.g7 or args.g16 or args.g17 else []
-    if args.g17:
+    trace_flags = ['-DCHECK_SCREENS'] if args.g6 or wasm else []
+    if version >= 17:
         trace_flags.append('-DTEST_PALETTE')
+    if version >= 18:
+        trace_flags.append('-DTEST_PRIORITIES')
     stock = capture(folder, 'stock', [], trace_flags)
     patches = ['rgba', 'composition']
     configs = [
@@ -83,20 +87,28 @@ with TemporaryDirectory() as tmp:
              [*FLAGS, '-DSCAN_MODES=255', '-DSCAN_HYBRID', *('-DSIMD_' + k for k in parts)])
             for name, parts in SIMD.items()
         ]
-    if args.g16 or args.g17:
+    if version:
         from lab.bus import SIMD
         patches.append('forced-blank')
-        base = [*FLAGS, '-DSCAN_MODES=255', '-DSCAN_HYBRID', '-DSPRITE_GROUPS']
-        prefix = 'g17' if args.g17 else 'g16'
-        if args.g17:
+        base = [*FLAGS, '-DSCAN_HYBRID', '-DSPRITE_GROUPS']
+        prefix = f'g{version}'
+        if version >= 17:
             patches.append('g17-palette')
             base.append('-DDECODED_PALETTE')
+        if version >= 18:
+            base.append('-DREUSE_PRIORITIES')
+        full = [*base, '-DSCAN_MODES=255']
         configs = [
-            (prefix + '-scalar', ['0008-mode1'], base),
-            (prefix + '-simd', ['0008-mode1', 'simd-echo'], [*base, *('-DSIMD_' + k for k in SIMD['full'])]),
+            (prefix + '-scalar', ['0008-mode1'], full),
+            (prefix + '-simd', ['0008-mode1', 'simd-echo'], [*full, *('-DSIMD_' + k for k in SIMD['full'])]),
         ]
+        if version >= 18:
+            # Exercise the pixel fallback for modes 1 and 7, including
+            # their alternate priority orders, between scanline modes.
+            mixed = [*base, '-DSCAN_MODES=0x7d']
+            configs.append((prefix + '-mixed', ['0008-mode1'], mixed))
     for name, extra, flags in configs:
         trace = capture(folder, name, extra + patches, ['-DVIDEO_RGBA', *trace_flags, *flags],
-                        wasm=args.g7 or args.g16 or args.g17, simd=args.g7 or name.endswith('-simd'))
+                        wasm=wasm, simd=args.g7 or name.endswith('-simd'))
         subprocess.run(['cmp', stock, trace], check=True)
         print(f'PASS {name} matched {trace.stat().st_size:,} bytes', flush=True)

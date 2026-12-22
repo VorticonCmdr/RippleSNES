@@ -1,4 +1,4 @@
-// Match the frame ranges and inputs of a G15 sampling run or the G15 control of a G16 comparison.
+// Match a G15 sampling run, G16 comparison control or G18 candidate.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { padText, select, sha } from './suite.js'
@@ -8,18 +8,25 @@ const [, , file, manifest] = process.argv
 const report = JSON.parse(readFileSync(file))
 const { workloads, warmup } = report
 const root = 'build/render/'
-const paired = report.baseline === 'G15 SIMD with rewind'
+const priorities = report.baseline === 'G17 SIMD with rewind' && !!report.modules?.g18
+const paired = priorities || report.baseline === 'G15 SIMD with rewind'
 if (!paired) assert.equal(report.render, 'release')
-const release = paired ? report.modules.stock.sha256 : report.release
-assert.equal(release, sha(readFileSync(root + 'release/player.wasm')))
-const bytes = readFileSync(root + 'counts/player.wasm')
+const release = paired ? report.modules[priorities ? 'g18' : 'stock'].sha256 : report.release
+const player = priorities ? 'build/g18/site/player-simd.wasm' : root + 'release/player.wasm'
+assert.equal(release, sha(readFileSync(player)))
+const bytes = readFileSync(root + (priorities ? 'priorities' : 'counts') + '/player.wasm')
 const module = new WebAssembly.Module(bytes)
 const keys =
   'blank active mode0 mode1 mode2 mode3 mode4 mode5 mode6 mode7 wide sub math clip window direct dim simple objects chunks empty zeroRows'.split(
     ' ',
   )
+if (priorities) keys.push('rebuilds')
 const results = {}
-const cases = select(manifest, workloads.map((w) => w.id).join(','), [], { g9: true, g16: paired })
+const cases = select(manifest, workloads.map((w) => w.id).join(','), [], {
+  g9: true,
+  g16: paired,
+  g18: priorities,
+})
 for (const [i, item] of cases.entries()) {
   const row = workloads[i]
   const frames = paired ? row.frames - warmup : row.runs[0].frames
@@ -50,6 +57,11 @@ for (const [i, item] of cases.entries()) {
   )
   assert.equal(r.chunks, 16 * r.objects)
   assert.ok(r.active + r.blank > 0 && r.empty <= r.chunks)
+  if (priorities) {
+    assert.ok(r.rebuilds <= r.active)
+    if (item.id === 'priority-switch') assert.equal(r.rebuilds, r.active)
+    if (item.id === 'lo-tiles-ntsc') assert.equal(r.rebuilds, 0)
+  }
   if (item.id === 'dense-sprites') {
     assert.equal(r.objects, r.active)
     assert.equal(r.empty, 0)

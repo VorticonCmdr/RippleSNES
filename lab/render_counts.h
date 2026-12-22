@@ -2,6 +2,9 @@
 static struct {
     uint32_t blank, active, modes[8], wide, sub, math, clip, window, direct, dim;
     uint32_t simple, objects, chunks, empty, zeroRows;
+#ifdef REUSE_PRIORITIES
+    uint32_t rebuilds;
+#endif
 } stats;
 
 __attribute__((export_name("render_counts")))
