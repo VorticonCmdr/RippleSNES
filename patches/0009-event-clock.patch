@@ -1,0 +1,71 @@
+Advance quiet spans between hardware events while preserving the original event tick.
+
+--- a/snes/snes.h
++++ b/snes/snes.h
+@@ -59,6 +59,7 @@
+   // misc
+   bool fastMem;
+   uint8_t openBus;
++  uint16_t clockEvent; // derived, never serialized
+ };
+ 
+ Snes* snes_init(void);
+--- a/snes/snes.c
++++ b/snes/snes.c
+@@ -35,6 +35,7 @@
+   snes->cart = cart_init(snes);
+   snes->input1 = input_init(snes);
+   snes->input2 = input_init(snes);
++  snes->clockEvent = 0;
+   snes->palTiming = false;
+   return snes;
+ }
+@@ -60,6 +61,7 @@
+   cart_reset(snes->cart);
+   if(hard) memset(snes->ram, 0, sizeof(snes->ram));
+   snes->ramAdr = 0;
++  snes->clockEvent = 0;
+   snes->hPos = 0;
+   snes->vPos = 0;
+   snes->frames = 0;
+@@ -88,6 +90,7 @@
+ }
+ 
+ void snes_handleState(Snes* snes, StateHandler* sh) {
++  snes->clockEvent = 0;
+   sh_handleBools(sh,
+     &snes->palTiming, &snes->hIrqEnabled, &snes->vIrqEnabled, &snes->nmiEnabled, &snes->inNmi, &snes->irqCondition,
+     &snes->inIrq, &snes->inVblank, &snes->autoJoyRead, &snes->ppuLatch, &snes->fastMem, NULL
+@@ -126,14 +129,20 @@
+   snes_catchupApu(snes); // catch up the apu after running
+ }
+ 
++#include "event_clock.h"
++
+ void snes_runCycles(Snes* snes, int cycles) {
+   if(snes->hPos + cycles >= 536 && snes->hPos < 536) {
+     // if we go past 536, add 40 cycles for dram refersh
+     cycles += 40;
+   }
+-  for(int i = 0; i < cycles; i += 2) {
+-    snes_runCycle(snes);
+-  }
++#ifdef CLOCK_COMPARE
++  if(!clock_candidate(snes)) {
++    for(int i = 0; i < cycles; i += 2) snes_runCycle(snes);
++    return;
++  }
++#endif
++  clock_advance(snes, cycles);
+ }
+ 
+ void snes_syncCycles(Snes* snes, bool start, int syncCycles) {
+@@ -352,6 +361,8 @@
+ }
+ 
+ static void snes_writeReg(Snes* snes, uint16_t adr, uint8_t val) {
++  // Resample the IRQ condition on the next tick, never during the write.
++  if(adr == 0x4200 || (adr >= 0x4207 && adr <= 0x420a)) snes->clockEvent = 0;
+   switch(adr) {
+     case 0x4200: {
+       snes->autoJoyRead = val & 0x1;

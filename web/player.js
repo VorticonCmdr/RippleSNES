@@ -1,0 +1,390 @@
+import { touchInput } from './touch.js'
+import { landscape } from './scene.js'
+import { keyboards, groups, keyName, gamepad } from './inputs.js'
+
+const $ = (id) => document.getElementById(id)
+const shapes = {
+  info: 'M22 12a10 10 0 1 0-20 0a10 10 0 1 0 20 0M12 16v-5m0-3v-.2',
+  folder: 'M2 19V5q0-1 1-1h6l3 3h7q2 0 2 2M2 19l3-9h18l-3 10H3Z',
+  play: 'M6 4l13 8-13 8Z',
+  pause: 'M8 5V19M16 5V19',
+  restart: 'M3 4v6h6M3 10a9 9 0 1 1 2 8',
+  sound: 'M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8m3-11q7 7 0 14',
+  muted: 'M3 9h4l5-4v14l-5-4H3ZM16 9l6 6m0-6-6 6',
+  expand: 'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15',
+  shrink: 'M9 3V9H3M21 9H15V3M15 21V15H21M3 15H9V21',
+  shield: 'M12 2l8 3v6q0 7-8 11-8-4-8-11V5ZM8 12l3 3 5-6',
+  pad: 'M7 6h10q4 0 5 11 0 5-6-1H8q-6 6-6 1Q3 6 7 6ZM6 11h4m-2-2v4m7-1h.1m2-2h.1',
+  close: 'M6 6L18 18M6 18L18 6',
+}
+function icon(name) {
+  return (
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' +
+    (name === 'pause' ? 3 : 1.8) +
+    '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+    shapes[name] +
+    '"/></svg>'
+  )
+}
+for (const i of document.querySelectorAll('i[data-icon]')) i.innerHTML = icon(i.dataset.icon)
+function button(id, title, name) {
+  $(id).title = title
+  $(id).setAttribute('aria-label', title)
+  $(id).innerHTML = '<i>' + icon(name) + '</i>'
+}
+const touchMode = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches
+document.documentElement.classList.toggle('touch-mode', touchMode)
+landscape($('scene'))
+const screen = $('screen'),
+  drawing = screen.getContext('2d', { alpha: false })
+const pressed = new Set(),
+  pointers = new Map()
+let lastTouch = [0, 0],
+  selected = 0,
+  pads = [0, 0],
+  shown = -1,
+  connected = false
+function reference(p) {
+  selected = p
+  shown = -1
+  $('touchPlayer').textContent = 'P' + (p + 1)
+  $('touchPlayer').setAttribute('aria-label', 'Switch touch controls to player ' + (2 - p))
+  $('p1').setAttribute('aria-pressed', String(!p))
+  $('p2').setAttribute('aria-pressed', String(!!p))
+  $('mapping').innerHTML = groups
+    .map(
+      ([label, ...bits]) =>
+        '<div class="row">' +
+        label +
+        '<div class="keys">' +
+        bits
+          .map((bit) => '<kbd data-bit="' + bit + '">' + keyName(keyboards[p][bit]) + '</kbd>')
+          .join('') +
+        '</div></div>',
+    )
+    .join('')
+}
+reference(0)
+$('p1').onclick = () => reference(0)
+$('p2').onclick = () => reference(1)
+const touch = touchInput(
+  $('touchPad'),
+  () => selected,
+  () => running,
+)
+$('touchPlayer').onclick = () => {
+  touch.reset()
+  lastTouch = [0, 0]
+  reference(1 - selected)
+}
+function readPads() {
+  const devices = Array.from(navigator.getGamepads?.() || []).filter(
+    (p) => p?.mapping === 'standard',
+  )
+  if (connected !== !!devices[selected]) {
+    connected = !!devices[selected]
+    $('connection').textContent = connected ? 'Gamepad connected' : 'No gamepad connected'
+  }
+  pads = keyboards.map((keys, p) =>
+    keys.reduce((bits, key, i) => bits | (pressed.has(key) ? 1 << i : 0), gamepad(devices[p])),
+  )
+  for (const [p, bit] of pointers.values()) pads[p] |= 1 << bit
+}
+function highlight() {
+  const mask = pads[selected] | lastTouch[selected]
+  if (shown === mask) return
+  shown = mask
+  for (const el of document.querySelectorAll('[data-bit]'))
+    el.classList.toggle('active', !!(shown & (1 << el.dataset.bit)))
+}
+$('pad').onpointerdown = (e) => {
+  const bit = e.target.dataset.bit
+  if (bit == null) return
+  $('pad').setPointerCapture(e.pointerId)
+  pointers.set(e.pointerId, [selected, +bit])
+}
+$('pad').onlostpointercapture = (e) => pointers.delete(e.pointerId)
+window.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return
+  if (e.code === 'Space' && loaded) {
+    e.preventDefault()
+    if (!e.repeat) toggle()
+  } else if (keyboards.some((keys) => keys.includes(e.code))) {
+    if (
+      e.code === 'Enter' &&
+      (!loaded || (e.target.closest('button') && e.target.matches(':focus-visible')))
+    )
+      return
+    if (e.target.type === 'range' && e.code.startsWith('Arrow')) return
+    e.preventDefault()
+    pressed.add(e.code)
+  }
+})
+window.addEventListener('keyup', (e) => pressed.delete(e.code))
+function release() {
+  pressed.clear()
+  pointers.clear()
+  touch.reset()
+  lastTouch = [0, 0]
+}
+window.addEventListener('blur', release)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && running) pause()
+})
+
+let core, image, ctx, node, gain, audioReady
+let loaded = false,
+  running = false,
+  busy = false,
+  dirty = false
+let frame = 0,
+  mark = 0,
+  startFrame = 0
+// Output at 48 kHz. Keep up to about 100 ms of sound queued even if the
+// display is slower than the console. Discard old messages after reset.
+let sent = 0,
+  consumed = 0,
+  generation = 0
+const targetSamples = 4800,
+  lowSamples = 3200
+
+function error(err) {
+  $('error').textContent = err?.message || ''
+  $('error').hidden = !err
+}
+
+async function prepare() {
+  const response = await fetch('player.wasm')
+  if (!response.ok) throw Error('Could not load player.wasm. Rebuild the site.')
+  const { instance } = await WebAssembly.instantiateStreaming(response)
+  core = instance.exports
+  $('choose').disabled = false
+}
+function volume() {
+  const v = Number($('volume').value)
+  $('volume').style.setProperty('--vol', v + '%')
+  button('mute', v ? 'Mute' : 'Unmute', v ? 'sound' : 'muted')
+  if (gain) gain.gain.setTargetAtTime(v / 100, ctx.currentTime, 0.01)
+}
+let lastVolume = 65
+$('volume').oninput = volume
+$('volume').onchange = () => $('volume').blur()
+$('mute').onclick = () => {
+  const v = +$('volume').value
+  if (v) lastVolume = v
+  $('volume').value = v ? 0 : lastVolume
+  volume()
+}
+async function audio() {
+  if (!window.isSecureContext || !window.AudioWorkletNode)
+    throw Error('Audio requires localhost or HTTPS and an AudioWorklet browser.')
+  if (!ctx) {
+    ctx = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' })
+    gain = ctx.createGain()
+    gain.connect(ctx.destination)
+    volume()
+    audioReady = ctx.audioWorklet.addModule('audio.js').then(() => {
+      node = new AudioWorkletNode(ctx, 'console-output', {
+        numberOfInputs: 0,
+        outputChannelCount: [2],
+      })
+      node.connect(gain)
+      node.port.onmessage = ({ data }) => {
+        if (data.generation !== generation) return
+        consumed = data.consumed
+        screen.dataset.peak = data.peak
+        screen.dataset.underruns = data.underruns
+        // Refill even when the display is slower than the console.
+        if (running && sent - consumed < lowSamples) pump()
+      }
+      node.onprocessorerror = () => {
+        pause()
+        error(Error('Audio processor stopped. Reload the player.'))
+      }
+    })
+  }
+  await audioReady
+}
+
+function status() {
+  $('touchPad').inert = !running
+  $('status').classList.toggle('on', running)
+  $('status').textContent = running ? 'Playing' : loaded ? 'Paused' : 'Ready'
+  $('overlay').hidden = !loaded || running
+  $('welcome').hidden = loaded
+  $('change').hidden = !loaded
+  $('pause').disabled = $('restart').disabled = !loaded || busy
+  button('pause', running ? 'Pause (Space)' : 'Play (Space)', running ? 'pause' : 'play')
+  $('resume').textContent = frame ? 'Resume' : 'Play'
+  screen.dataset.state = running ? 'running' : loaded ? 'paused' : 'empty'
+}
+function pause() {
+  running = false
+  release()
+  node?.port.postMessage({ paused: true })
+  status()
+}
+async function play() {
+  if (!loaded || document.hidden) return
+  await audio()
+  if (ctx.state !== 'running') {
+    // A drag-and-drop may require a separate user gesture to unlock audio.
+    await Promise.race([ctx.resume(), new Promise((resolve) => setTimeout(resolve, 300))])
+    if (ctx.state !== 'running') return
+  }
+  if (document.hidden || $('about').open) return
+  running = true
+  node.port.postMessage({ paused: false })
+  screen.tabIndex = -1
+  screen.focus({ preventScroll: true })
+  status()
+  pump()
+  // Exclude the initial audio reservoir from the steady-state frame rate.
+  mark = performance.now()
+  startFrame = frame
+}
+function toggle() {
+  if (!loaded || busy) return
+  if (running) pause()
+  else play().catch(error)
+}
+$('pause').onclick = $('resume').onclick = toggle
+
+async function start() {
+  pause()
+  frame = sent = consumed = 0
+  dirty = false
+  $('metrics').textContent = ''
+  screen.dataset.frame = 0
+  screen.dataset.peak = screen.dataset.underruns = 0
+  drawing.clearRect(0, 0, 512, 480)
+  error(null)
+  await audio()
+  node.port.postMessage({ reset: ++generation })
+  await play()
+}
+$('restart').onclick = () => {
+  core.reset()
+  start().catch(error)
+}
+
+function pump() {
+  try {
+    readPads()
+    while (sent - consumed < targetSamples) {
+      lastTouch = [touch.frame(0), touch.frame(1)]
+      const n = core.run_frame(pads[0] | lastTouch[0], pads[1] | lastTouch[1])
+      if (!n) throw Error('No sound returned by the console.')
+      const samples = new Int16Array(core.memory.buffer, core.audio_buffer(), 2 * n).slice()
+      node.port.postMessage({ samples }, [samples.buffer])
+      sent += n
+      frame++
+      dirty = true
+    }
+  } catch (err) {
+    pause()
+    error(err)
+  }
+}
+function paint(now) {
+  if (running) pump()
+  else readPads()
+  highlight()
+  if (dirty) {
+    // Loading a cartridge can grow memory, including on a failed load.
+    if (!image || image.data.buffer !== core.memory.buffer)
+      image = new ImageData(
+        new Uint8ClampedArray(core.memory.buffer, core.framebuffer(), 512 * 480 * 4),
+        512,
+        480,
+      )
+    drawing.putImageData(image, 0, 0)
+    dirty = false
+    screen.dataset.frame = frame
+    if (now - mark >= 1000) {
+      $('metrics').textContent = (((frame - startFrame) * 1000) / (now - mark)).toFixed(1) + ' fps'
+      mark = now
+      startFrame = frame
+    }
+  }
+  requestAnimationFrame(paint)
+}
+
+async function load(file) {
+  if (!file || busy || !core) return
+  busy = true
+  try {
+    if (
+      file.size < 32768 ||
+      file.size > core.rom_capacity() ||
+      ![0, 512].includes(file.size % 32768)
+    )
+      throw Error(
+        'Choose a raw .sfc or .smc file from 32 KiB to 8 MiB, optionally with a 512-byte header.',
+      )
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    new Uint8Array(core.memory.buffer, core.rom_buffer(), bytes.length).set(bytes)
+    const mapper = core.load_rom(bytes.length)
+    if (!mapper)
+      throw Error(
+        'Invalid header or unsupported cartridge. Use standard LoROM, HiROM or ExHiROM without expansion chips.',
+      )
+    loaded = true
+    $('session').textContent = file.name
+    $('region').textContent =
+      ['', 'LoROM', 'HiROM', 'ExHiROM'][mapper] + (core.is_pal() ? ' · PAL' : ' · NTSC')
+    await start()
+  } catch (err) {
+    error(err)
+  } finally {
+    busy = false
+    status()
+  }
+}
+$('rom').onchange = (e) => {
+  load(e.target.files[0])
+  e.target.value = ''
+}
+$('choose').onclick = $('change').onclick = () => $('rom').click()
+window.ondragover = (e) => {
+  e.preventDefault()
+  $('drop').hidden = false
+}
+window.ondragleave = (e) => {
+  if (!e.relatedTarget) $('drop').hidden = true
+}
+window.ondrop = (e) => {
+  e.preventDefault()
+  $('drop').hidden = true
+  load(e.dataTransfer.files[0])
+}
+function fullscreenStatus() {
+  const full = document.fullscreenElement || $('player').classList.contains('expanded')
+  button('fullscreen', full ? 'Exit fullscreen' : 'Fullscreen', full ? 'shrink' : 'expand')
+  release()
+}
+$('fullscreen').onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else if (document.fullscreenEnabled) await $('player').requestFullscreen()
+    else {
+      // Some mobile browsers only offer native fullscreen for video.
+      $('player').classList.toggle('expanded')
+      fullscreenStatus()
+    }
+  } catch (err) {
+    error(err)
+  }
+}
+document.onfullscreenchange = fullscreenStatus
+window.addEventListener('orientationchange', release)
+
+$('info').onclick = () => {
+  pause()
+  $('about').showModal()
+}
+document.querySelector('.close').onclick = () => $('about').close()
+status()
+volume()
+requestAnimationFrame(paint)
+prepare().catch(error)

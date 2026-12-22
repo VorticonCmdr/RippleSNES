@@ -2,8 +2,8 @@
 /.tools/
 /node_modules/
 /roms/
-*.smc
-*.sfc
+*.[sS][mM][cC]
+*.[sS][fF][cC]
 *.fig
 *.zip
 *.7z

@@ -1,0 +1,113 @@
+Validate aligned cartridge headers and bound all size calculations before allocation.
+
+--- a/snes/snes_other.c
++++ b/snes/snes_other.c
+@@ -53,37 +53,22 @@
+     printf("Failed to load rom: rom to small (%d bytes)\n", length);
+     return false;
+   }
+-  // check headers
+-  CartHeader headers[6];
+-  memset(headers, 0, sizeof(headers));
+-  for(int i = 0; i < 6; i++) {
+-    headers[i].score = -50;
+-  }
+-  if(length >= 0x8000) readHeader(data, length, 0x7fc0, &headers[0]); // lorom
+-  if(length >= 0x8200) readHeader(data, length, 0x81c0, &headers[1]); // lorom + header
+-  if(length >= 0x10000) readHeader(data, length, 0xffc0, &headers[2]); // hirom
+-  if(length >= 0x10200) readHeader(data, length, 0x101c0, &headers[3]); // hirom + header
+-  if(length >= 0x410000) readHeader(data, length, 0x40ffc0, &headers[4]); // exhirom
+-  if(length >= 0x410200) readHeader(data, length, 0x4101c0, &headers[5]); // exhirom + header
+-  // see which it is, go backwards to allow picking ExHiROM over HiROM for roms with headers in both spots
+-  int max = 0;
+-  int used = 0;
+-  for(int i = 5; i >= 0; i--) {
+-    if(headers[i].score > max) {
+-      max = headers[i].score;
+-      used = i;
+-    }
+-  }
+-  if(used & 1) {
+-    // odd-numbered ones are for headered roms
+-    data += 0x200; // move pointer past header
+-    length -= 0x200; // and subtract from size
+-  }
+-  // check if we can load it
+-  if(headers[used].cartType > 3) {
+-    printf("Failed to load rom: unsupported type (%d)\n", headers[used].cartType);
+-    return false;
+-  }
++  // The host strips copier headers. Compare only aligned candidate banks.
++  CartHeader selected = {0};
++  const int offsets[] = {0x7fc0, 0xffc0, 0x40ffc0};
++  for(int i = 0; i < 3; i++) {
++    int pos = offsets[i];
++    if(pos + 64 > length) continue;
++    CartHeader candidate = {0};
++    readHeader(data, length, pos, &candidate);
++    if(candidate.score > 0 && candidate.score >= selected.score) selected = candidate;
++  }
++  if(!selected.cartType || selected.coprocessor || selected.chips > 2) return false;
++  if(selected.speed != 2 && selected.speed != 3) return false;
++  const int types[] = {0, 0, 1, 5};
++  if(selected.type != types[selected.cartType]) return false;
++  if(selected.cartType != 3 && length > 0x400000) return false;
++  if(selected.chips && selected.ramSize > 0x80000) return false;
+   // expand to a power of 2
+   int newLength = 0x8000;
+   while(true) {
+@@ -102,21 +87,10 @@
+     }
+     test *= 2;
+   }
+-  // load it
+-  const char* typeNames[4] = {"(none)", "LoROM", "HiROM", "ExHiROM"};
+-  printf("Loaded %s rom (%s)\n", typeNames[headers[used].cartType], headers[used].pal ? "PAL" : "NTSC");
+-  printf("\"%s\"\n", headers[used].name);
+-  int bankSize = used >= 2 ? 0x10000 : 0x8000; // 0, 1: LoROM, else HiROM
+-  printf(
+-    "%s banks: %d, ramsize: %d\n",
+-    bankSize == 0x8000 ? "32K" : "64K", newLength / bankSize, headers[used].chips > 0 ? headers[used].ramSize : 0
+-  );
+-  cart_load(
+-    snes->cart, headers[used].cartType,
+-    newData, newLength, headers[used].chips > 0 ? headers[used].ramSize : 0
+-  );
+-  snes_reset(snes, true); // reset after loading
+-  snes->palTiming = headers[used].pal; // set region
++  cart_load(snes->cart, selected.cartType, newData, newLength,
++            selected.chips ? selected.ramSize : 0);
++  snes_reset(snes, true);
++  snes->palTiming = selected.pal;
+   free(newData);
+   return true;
+ }
+@@ -212,8 +186,9 @@
+   header->type = data[location + 0x15] & 0xf;
+   header->coprocessor = data[location + 0x16] >> 4;
+   header->chips = data[location + 0x16] & 0xf;
+-  header->romSize = 0x400 << data[location + 0x17];
+-  header->ramSize = 0x400 << data[location + 0x18];
++  // Other candidate locations can contain arbitrary program bytes.
++  unsigned exponent = data[location + 0x18];
++  header->ramSize = exponent > 9 ? UINT32_MAX : exponent ? 1024u << exponent : 0;
+   header->region = data[location + 0x19];
+   header->maker = data[location + 0x1a];
+   header->version = data[location + 0x1b];
+@@ -243,8 +218,6 @@
+       }
+     }
+     header->gameCode[4] = 0;
+-    header->flashSize = 0x400 << data[location - 4];
+-    header->exRamSize = 0x400 << data[location - 3];
+     header->specialVersion = data[location - 2];
+     header->exCoprocessor = data[location - 1];
+   } else if(data[location + 0x14] == 0) {
+@@ -267,6 +240,7 @@
+   score += (header->checksum + header->checksumComplement == 0xffff) ? 8 : -6;
+   uint16_t resetVector = data[location + 0x3c] | (data[location + 0x3d] << 8);
+   score += (resetVector >= 0x8000) ? 8 : -20;
++  if(resetVector < 0x8000) { header->score = 0; return; }
+   // check first opcode after reset
+   int opcodeLoc = location + 0x40 - 0x8000 + (resetVector & 0x7fff);
+   uint8_t opcode = 0xff;

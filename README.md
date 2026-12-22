@@ -1,0 +1,79 @@
+# RippleSNES
+
+A browser SNES player built on the LakeSnes C interpreter. The name is a
+nod to the lake that started the ripples. One local Wasm module runs
+supported cartridges. No ROM, per-game build or external service is required
+to build the player. See the [G0–G12 work plan](docs/work-plan.md).
+
+## Build and play
+
+Use Python 3.10+, the patch utility, and a WASI SDK with Clang, wasm-ld
+and wasi-libc. G0 was tested with LLVM 21.1.8 on Apple Silicon.
+
+```sh
+export WASI_SDK_PATH=/absolute/path/to/wasi-sdk
+python3 build.py
+python3 -m http.server 5196 --bind 127.0.0.1 --directory build/site
+```
+
+With a split installation, set `WASI_CC` to an absolute Clang executable
+and `WASI_SYSROOT` to the directory containing the WASI include and lib
+directories. The builder also recognizes a local, ignored `.tools/bin`
+and `.tools/sysroot`. Only serve the generated `build/site` directory.
+AudioWorklet needs loopback or HTTPS. Serve Wasm as `application/wasm`.
+
+Open [RippleSNES](http://127.0.0.1:5196/), then choose **Open ROM** or
+drop your own raw .sfc or .smc file. Press Play if the browser asks for
+another gesture to enable sound. Your file stays in the browser. The
+player makes no upload, ROM download or persistence requests.
+
+- Standard LoROM and HiROM up to 4 MiB, ExHiROM up to 8 MiB. The loader
+  expects multiples of 32 KiB with an optional 512-byte copier header.
+  Unusual header encodings, interleaved dumps, archives and cartridges
+  requiring coprocessors are outside G0. Compatibility varies by title.
+- **Saves are temporary.** Restart resets the console and retains cartridge
+  RAM. Loading another ROM or reloading the page loses cartridge RAM.
+- The player uses two standard gamepads, keyboard layouts shown in the
+  controller panel and a touch pad with a P1/P2 selector. Player 1 uses
+  arrows, Z/X for B/A, A/S for Y/X, D/C for L/R, Enter for Start and right
+  Shift for Select. Space pauses or resumes.
+- The 48 kHz audio queue paces the console at 60.1 fps for NTSC or 50 fps
+  for PAL. The display presents the latest 512 × 480 frame each refresh.
+
+## Build variants and tests
+
+The default build keeps LakeSnes CPU, rendering and clock behavior. Every
+variant applies the same bounded cartridge loader to a temporary source copy.
+Use `--mode1` and `--events` independently or together to opt into the
+guarded renderer and event-driven clock. Each build replaces the local site.
+
+```sh
+python3 build.py
+npm test
+python3 build.py --mode1 --events
+npm test
+```
+
+Node 20+ runs the cartridge tests without installing packages. The tests
+generate a small controller and video program in memory. To run the optional
+browser smoke test, install the locked Playwright dependency with `npm ci`,
+have Google Chrome installed and run `npm start` in a separate terminal.
+Then run `npm run test:browser`. Screenshots of the empty player go into
+`build/`. The optional `RIPPLE_ROM` environment variable selects a private
+cartridge for an additional audio check. Use one that plays audio within
+30 seconds of reset.
+
+## Sources and licenses
+
+- [LakeSnes](https://github.com/angelo-wf/LakeSnes/tree/9db90b86e46a377609305e298dd92d71cd1d4c8a)
+  by angelo_wf and contributors. The unmodified snes directory and
+  [MIT license](vendor/lakesnes/LICENSE.txt) are included. The SDL and
+  ZIP frontends are omitted.
+- The [MIT-licensed](LICENSE) wrapper, browser controls and optional hardware
+  paths build on the earlier static recompilation experiments. The interpreter
+  does not depend on a lifter, translated regions or a game manifest.
+- Local fonts are Space Grotesk and IBM Plex Mono, distributed with their
+  [Space Grotesk](web/space-grotesk.license.txt) and
+  [IBM Plex Mono](web/ibm-plex-mono.license.txt) licenses.
+
+[G0 verification and current limits](docs/g0.md)
