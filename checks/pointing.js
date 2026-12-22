@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { crc32 } from 'node:zlib'
 import { normalizedPixels } from '../lab/pixels.js'
 import { sha } from '../lab/suite.js'
+import { bindings, gestures } from '../web/gestures.js'
 import { matchProfile, mousePoint } from '../web/pointing.js'
 import { playback } from '../web/playback.js'
 import { cartridge } from './cartridge.js'
@@ -140,6 +141,47 @@ for (const file of ['player.wasm', 'player-simd.wasm']) {
   )
 }
 
+// On G21, drive the same winning sequence through CSS-scaled touch
+// events. A drag returns to the start, then a separate tap assigns A.
+function levelInput(t, profile) {
+  if (!readFileSync(site + '/index.html', 'utf8').includes('data-gestures')) {
+    return (f) => {
+      if (f === 1551) t.point({ x: 210, y: 160 })
+      if (f === 1560 || f === 1614) t.point({ x: 124, y: 80, click: f === 1614 })
+    }
+  }
+  const screen = new EventTarget()
+  screen.setPointerCapture = () => {}
+  screen.getBoundingClientRect = () => ({ left: 10, top: 15, width: 384, height: 288 })
+  const config = { display: profile.display, mapping: bindings(profile.button) }
+  gestures(screen, () => config, t.point)
+  function finger(type, x = 258, y = 186) {
+    screen.dispatchEvent(
+      Object.assign(new Event(type), {
+        pointerId: 17,
+        pointerType: 'touch',
+        button: 0,
+        clientX: 10 + x * 0.75,
+        clientY: 15 + y * 0.6,
+      }),
+    )
+  }
+  return (f) => {
+    if (f === 1551) {
+      finger('pointerdown')
+      finger('pointermove', 430, 346)
+    }
+    if (f === 1560) {
+      finger('pointermove')
+      finger('pointerup')
+    }
+    if (f === 1614) {
+      finger('pointerdown')
+      finger('pointerup')
+    }
+  }
+}
+
 const manifest = process.env.RIPPLE_POINTING_MANIFEST
 if (manifest) {
   const recordings = JSON.parse(readFileSync(manifest))
@@ -171,9 +213,9 @@ if (manifest) {
         t.run(0, 0)
         assert.deepEqual(position(), [ram(c).getUint8(56) - 2, 214])
         t.action('restore', saved)
+        const input = levelInput(t, profile)
         for (let f = 1551; f <= 4118; f++) {
-          if (f === 1551) t.point({ x: 210, y: 160 })
-          if (f === 1560 || f === 1614) t.point({ x: 124, y: 80, click: f === 1614 })
+          input(f)
           t.run(0, 0)
           if (f === 1551) assert.deepEqual(position(), [210, 160])
           if (f === 1560) assert.deepEqual(position(), [124, 80])

@@ -5,15 +5,19 @@ nod to the lake that started the ripples. One local Wasm module runs
 supported cartridges. No ROM, per-game build or external service is required
 to build the player. See the [G0–G25 work plan](docs/work-plan.md).
 
-## Direct mouse pointing
+## Touch and mouse pointing
 
-Build the current player with `npm run g20:build` and start it with
+Build the current player with `npm run g21:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/),
-load **Lemmings USA 1.1** and check **Direct mouse** below the screen.
-Use the pad to enter a single-player level, move to aim and left-click
-for A. The option is hidden for unmatched revisions and during recording
-or replay. See the [G20 guide](docs/g20.md) and [profile catalog](profiles/catalog.json).
-The plain build below still produces the original reference player.
+load **Lemmings USA 1.1** and check **Direct pointing** below the screen.
+Use the pad to enter a single-player level. Drag or hold to aim, then tap
+to press A. A mouse can aim and left-click. Choose **Configure pointer**
+to change the tap, left, right and middle button mappings for this ROM.
+
+Pointing is hidden for unmatched revisions and during recording or replay.
+See the [G21 controls](docs/g21.md), [G20 profile guide](docs/g20.md) and
+[profile catalog](profiles/catalog.json). The plain build below still
+produces the original reference player.
 
 ## Overall performance
 

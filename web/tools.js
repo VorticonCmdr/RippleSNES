@@ -138,11 +138,17 @@ export function playerTools(api) {
   }
   $('rewind').onclick = () => jump('rewind')
   $('step').onclick = () => jump('step')
-  $('tools').onclick = () =>
-    task(async () => {
+  function settings(pointing) {
+    return task(async () => {
       update()
+      $('pointBindings').open = pointing
       dialog.showModal()
+      dialog.scrollTop = 0
+      if (pointing) $('pointEnabled').focus()
     })
+  }
+  $('tools').onclick = () => settings(false)
+  $('configurePoint').onclick = () => settings(true)
   $('closeTools').onclick = () => {
     if (!$('confirmation').hidden) $('cancelAction').click()
     else if (!working) dialog.close()

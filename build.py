@@ -215,6 +215,8 @@ def worker_site(site, version, *, profile=False, line_probe=None, scalar_trial=N
               line_probe=line_probe, scalar_trial=scalar_trial)
     index = site / 'index.html'
     html = index.read_text().replace('<html ', '<html data-worker ', 1)
+    if version >= 21:
+        html = html.replace('<html ', '<html data-gestures ', 1)
     if version >= 20:
         # Keep the flat site self-contained. No per-ROM network requests.
         catalog = json.loads((ROOT / 'profiles/catalog.json').read_text())
@@ -248,6 +250,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g21', action='store_true', help='build the player with touch pointing and button mappings')
     parser.add_argument('--g20', action='store_true', help='build the player with direct mouse pointing')
     parser.add_argument('--g19', action='store_true', help='build the G18 player with fast mapped CPU reads')
     parser.add_argument('--g19-pair', action='store_true', help='build isolated G18 and G19 sites for comparison')
@@ -280,7 +283,7 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in range(10, 21) if getattr(args, f'g{n}')]
+    players = [n for n in range(10, 22) if getattr(args, f'g{n}')]
     pairs = [n for n in range(13, 20) if getattr(args, f'g{n}_pair')]
     selections = len(stages + players + pairs) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:

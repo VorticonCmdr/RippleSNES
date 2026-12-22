@@ -103,6 +103,21 @@
             </button>
           </div>
           <div id="toolOptions">
+            <details id="pointBindings" hidden>
+              <summary>Pointer controls <span id="pointStatus"></span></summary>
+              <label class="pointToggle">
+                <input type="checkbox" id="pointEnabled" /> Enable direct pointing
+              </label>
+              <p id="pointHelp"></p>
+              <div class="bindings">
+                <label>Screen tap<select name="tap"></select></label>
+                <label>Left click<select name="left"></select></label>
+                <label>Right click<select name="right"></select></label>
+                <label>Middle click<select name="middle"></select></label>
+              </div>
+              <button id="resetPoint">Restore defaults</button>
+              <p id="pointWarning" role="status" hidden>Changes apply for this session only.</p>
+            </details>
             <p id="saveInfo"></p>
             <div class="toolRow">
               <button id="saveState">Save state</button>
@@ -216,9 +231,10 @@
         <button id="saveReplay" hidden>Save replay</button>
         <label id="mouseOption" hidden>
           <input type="checkbox" id="directMouse" />
-          <span>Direct mouse</span>
+          <span id="pointLabel">Direct mouse</span>
           <span id="mouseHint"></span>
         </label>
+        <button id="configurePoint" aria-haspopup="dialog" hidden>Configure pointer</button>
         <span id="region"></span>
         <span id="metrics"></span>
       </div>

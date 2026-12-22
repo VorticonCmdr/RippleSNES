@@ -1,3 +1,4 @@
+import { pointerSettings } from './gestures.js'
 import { lookupProfile, mousePoint } from './pointing.js'
 import { playback } from './playback.js'
 import { playerTools, identify } from './tools.js'
@@ -58,14 +59,17 @@ let screen = $('screen'),
   worker,
   capacity
 let tools, timeline, endAt, compat
-let canPoint, profile
+let canPoint, profile, pointerControls
 const mouse = $('directMouse')
 function sendPoint(point) {
   if (worker) worker.send('point', { point, generation })
   else timeline?.point(point)
 }
+function pointingLive() {
+  return running && !busy && profile && mouse.checked && !tools.isolated
+}
 function aim(event) {
-  if (!running || busy || !profile || !mouse.checked || tools.isolated) return
+  if (!pointingLive()) return
   const point = mousePoint(event, screen.getBoundingClientRect(), profile.display)
   if (point) sendPoint(point)
 }
@@ -73,10 +77,14 @@ function showMouse() {
   const available = !!profile && !tools.isolated
   $('mouseOption').hidden = !available
   if (!available) mouse.checked = false
+  pointerControls?.show(available)
   screen.classList.toggle('aim', available && mouse.checked)
 }
 mouse.onchange = () => {
-  if (!mouse.checked) sendPoint(null)
+  if (!mouse.checked) {
+    pointerControls?.reset()
+    sendPoint(null)
+  }
   showMouse()
 }
 let lastSent = -1
@@ -192,6 +200,7 @@ window.addEventListener('keyup', (e) => {
   if (pressed.delete(e.code)) lateInput()
 })
 function release() {
+  pointerControls?.reset()
   lastSent = -1
   worker?.send('release')
   timeline?.point(null)
@@ -314,7 +323,9 @@ async function prepare() {
   screen.dataset.video = drawing ? 'canvas' : 'offscreen'
   screen.dataset.audio = worker && config.shared ? 'ring' : 'messages'
   screen.dataset.feedback = worker && config.shared && config.poll ? 'poll' : 'port'
-  if (canPoint) {
+  if (canPoint && document.documentElement.hasAttribute('data-gestures')) {
+    pointerControls = pointerSettings(screen, pointingLive, sendPoint, touchMode)
+  } else if (canPoint) {
     screen.addEventListener('pointermove', aim)
     screen.addEventListener('pointerdown', aim)
   }
@@ -616,7 +627,9 @@ async function load(file, record = recordingMode) {
     }
     profile = match
     mouse.checked = false
-    if (profile) $('mouseHint').textContent = profile.mode + ' · Click for ' + profile.button
+    pointerControls?.open(profile, id?.key)
+    if (profile && !pointerControls)
+      $('mouseHint').textContent = profile.mode + ' · Click for ' + profile.button
     let warning
     if (tools) {
       if (!worker) timeline = playback(core, record, profile)

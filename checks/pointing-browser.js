@@ -4,9 +4,11 @@ import { launch } from '../lab/engine.js'
 import { serve } from '../lab/serve.js'
 import { sha } from '../lab/suite.js'
 import { cartridge } from './cartridge.js'
+import { checkStored, gesturesBrowser } from './gestures-browser.js'
 import { fixture, site } from './pointing-fixture.js'
 
 // Keep a sticky copy of B at $10 so delayed presentation cannot hide a click.
+const gestures = process.argv.includes('--gestures')
 const bytes = cartridge()
 const loop = bytes.indexOf(Buffer.from([0x4c, 0x14, 0x80]))
 assert.ok(loop > 0)
@@ -40,7 +42,10 @@ async function level(page, next) {
   await page.setInputFiles('#rom', file(rom, 'local.sfc'))
   await page.waitForSelector('#session:text("local.sfc")')
   await page.waitForSelector('#pause:enabled')
-  assert.equal(await page.textContent('#mouseHint'), 'Single-player levels · Click for A')
+  assert.equal(
+    await page.textContent('#mouseHint'),
+    gestures ? 'Single-player levels · Tap for A' : 'Single-player levels · Click for A',
+  )
   await page.check('#directMouse')
   await page.click('#tools')
   await page.evaluate(
@@ -66,7 +71,12 @@ async function level(page, next) {
   await page.click('#returnGame')
   await page.waitForSelector('#screen[data-state="running"]')
   const box = await page.locator('#screen').boundingBox()
-  await page.mouse.move(box.x + (box.width * 430) / 512, box.y + (box.height * 346) / 480)
+  if (gestures)
+    await page.touchscreen.tap(
+      box.x + (box.width * 430) / 512,
+      box.y + (box.height * 346) / 480,
+    )
+  else await page.mouse.move(box.x + (box.width * 430) / 512, box.y + (box.height * 346) / 480)
   await next()
   await page.click('#tools')
   await page.click('#saveState')
@@ -84,8 +94,11 @@ async function level(page, next) {
   console.log('PASS Level 1 browser pointing', x, y)
 }
 
-async function exercise(browser, schedule) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 840 } })
+async function exercise(browser, schedule, engine) {
+  const page = await browser.newPage({
+    hasTouch: gestures,
+    viewport: { width: 1280, height: 840 },
+  })
   const errors = []
   page.setDefaultTimeout(10000)
   page.on('pageerror', (err) => errors.push(err.message))
@@ -145,27 +158,31 @@ async function exercise(browser, schedule) {
       await page.click('#returnGame')
       return result
     }
-    const click = async () => {
-      const r = await page.locator('#screen').boundingBox()
-      await page.mouse.click(r.x + r.width * 0.625, r.y + r.height * 0.75)
-      await next()
+    if (gestures) await gesturesBrowser(page, engine, next, read)
+    else {
+      const click = async () => {
+        const r = await page.locator('#screen').boundingBox()
+        await page.mouse.click(r.x + r.width * 0.625, r.y + r.height * 0.75)
+        await next()
+      }
+      await click()
+      assert.deepEqual(await read(), [0, 0, 0])
+      await page.check('#directMouse')
+      await click()
+      const [x, y, b] = await read()
+      assert.ok(
+        Math.abs(x - 160) <= 1 && Math.abs(y - 360) <= 1 && b === 1,
+        JSON.stringify([x, y, b]),
+      )
+      await page.uncheck('#directMouse')
     }
-    await click()
-    assert.deepEqual(await read(), [0, 0, 0])
-    await page.check('#directMouse')
-    await click()
-    const [x, y, b] = await read()
-    assert.ok(
-      Math.abs(x - 160) <= 1 && Math.abs(y - 360) <= 1 && b === 1,
-      JSON.stringify([x, y, b]),
-    )
-    await page.uncheck('#directMouse')
     await page.setInputFiles('#rom', file(cartridge(), 'pointer.smc'))
     await page.waitForSelector('#mouseOption', { state: 'hidden' })
     await page.setInputFiles('#rom', file(bytes, 'renamed.sfc'))
     await page.waitForSelector('#mouseOption:visible')
     assert.equal(await page.isChecked('#directMouse'), false)
     assert.equal(await page.isVisible('#error'), false)
+    if (gestures) await checkStored(page, next, read)
     if (process.env.RIPPLE_POINTING_MANIFEST) await level(page, next)
     assert.deepEqual(errors, [])
     console.log(
@@ -180,10 +197,10 @@ async function exercise(browser, schedule) {
 }
 try {
   for (const name of (process.env.RIPPLE_ENGINES || 'chrome').split(',')) {
-    const browser = await launch(name, 'build/g20')
+    const browser = await launch(name, gestures ? 'build/g21' : 'build/g20')
     try {
-      await exercise(browser, 'poll')
-      await exercise(browser, 'main')
+      await exercise(browser, 'poll', name)
+      await exercise(browser, 'main', name)
     } finally {
       await browser.close()
     }

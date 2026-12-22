@@ -1,6 +1,19 @@
 // Version 1 accepts only bundled data. All coordinates use the 512 × 480
 // reference grid, independent of CSS size and compact/hires presentation.
-const buttons = ['B', 'Y', 'Select', 'Start', 'Up', 'Down', 'Left', 'Right', 'A', 'X', 'L', 'R']
+export const buttons = [
+  'B',
+  'Y',
+  'Select',
+  'Start',
+  'Up',
+  'Down',
+  'Left',
+  'Right',
+  'A',
+  'X',
+  'L',
+  'R',
+]
 function check(ok) {
   if (!ok) throw Error('Invalid pointing profile.')
 }
@@ -86,7 +99,6 @@ export function matchProfile(catalog, digest) {
     display: d,
     mode: p.mode,
     button: p.button,
-    mask: 1 << buttons.indexOf(p.button),
     clickFrames: integer(p.clickFrames, 1, 12),
   }
 }
@@ -104,6 +116,10 @@ export function mousePoint(event, rect, d) {
   if (event.pointerType !== 'mouse' || !event.isPrimary || !rect.width || !rect.height) return
   const click = event.type === 'pointerdown'
   if (click && event.button !== 0) return
+  return screenPoint(event, rect, d, click)
+}
+
+export function screenPoint(event, rect, d, click) {
   const u = (event.clientX - rect.left) / rect.width
   const v = (event.clientY - rect.top) / rect.height
   if (!(u >= 0 && u <= 1 && v >= 0 && v <= 1)) return
@@ -121,11 +137,11 @@ function args(a, value) {
 // Consume events on the thread advancing real emulated frames. A click
 // owns its coordinates even if the mouse moves again before the next poll.
 export function pointing(core, profile) {
-  let pending,
-    remaining = 0
+  let pending
+  const pulses = new Map()
   function clear() {
     pending = undefined
-    remaining = 0
+    pulses.clear()
   }
   return {
     clear,
@@ -134,10 +150,13 @@ export function pointing(core, profile) {
       else if (!pending?.click || point.click) pending = point
     },
     run(p1, p2) {
-      if (!pending && !remaining) return core.run_frame(p1, p2)
+      if (!pending && !pulses.size) return core.run_frame(p1, p2)
       const point = pending
       pending = undefined
-      if (point?.click) remaining = profile.clickFrames
+      if (point?.click) {
+        const bit = buttons.indexOf(point.button ?? profile.button)
+        if (bit >= 0) pulses.set(1 << bit, profile.clickFrames)
+      }
       const [, , guard, equals] = profile.trigger
       const ram = new DataView(core.memory.buffer, core.wram())
       if (ram.getUint16(guard, true) !== equals) {
@@ -146,22 +165,27 @@ export function pointing(core, profile) {
       }
       // A joypad can be latched before the cursor routine runs. Commit
       // the extra button only if that routine actually accepts this frame.
-      const saved = remaining ? core.save_state() : 0
-      if (remaining && !saved) throw Error('Cannot checkpoint a mouse click.')
+      let mask = 0
+      for (const bit of pulses.keys()) mask |= bit
+      const saved = mask ? core.save_state() : 0
+      if (mask && !saved) throw Error('Cannot checkpoint a mouse click.')
       const count = core.run_point_frame(
-        p1 | (remaining ? profile.mask : 0),
+        p1 | mask,
         p2,
         ...profile.trigger,
         !!point,
         ...args(profile.x, point?.x ?? 0),
         ...args(profile.y, point?.y ?? 0),
       )
-      if (count < 0 && remaining) {
+      if (count < 0 && mask) {
         clear()
         if (!core.load_state(saved)) throw Error('Cannot restore a missed mouse click.')
         return core.run_frame(p1, p2)
       }
-      if (remaining) remaining--
+      for (const [bit, frames] of pulses) {
+        if (frames === 1) pulses.delete(bit)
+        else pulses.set(bit, frames - 1)
+      }
       return Math.abs(count)
     },
   }
