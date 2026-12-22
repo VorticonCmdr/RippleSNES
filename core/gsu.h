@@ -13,9 +13,18 @@ typedef struct {
     uint16_t r[16], sfr, cbr;
     uint8_t pbr, rombr, rambr, bramr, cfgr, scbr, clsr, scmr;
     uint8_t romData;
+#ifdef GSU_CPU
+    uint16_t ramaddr;
+    uint8_t pipeline, src, dst, colr, por;
+#endif
     uint8_t cache[512];
     uint32_t valid;
 } Gsu;
+
+#ifdef GSU_CPU
+// False leaves the current instruction pending (missing grant or G30 pixel op).
+bool gsu_step(Cart *cart);
+#endif
 
 const CartDevice *gsu_board(const uint8_t *header, unsigned offset, unsigned length);
 

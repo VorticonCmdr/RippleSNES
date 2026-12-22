@@ -3,9 +3,10 @@ import { launch } from '../lab/engine.js'
 import { serve } from '../lab/serve.js'
 import { boards, expansion, extended } from './boards.js'
 import { cartridge } from './cartridge.js'
-import { boardRom } from './gsu-rom.js'
+import { boardRom, instructionProgram } from './gsu-rom.js'
 
-const gsu = process.argv.includes('--gsu')
+const interpreter = process.argv.includes('--gsu-cpu')
+const gsu = interpreter || process.argv.includes('--gsu')
 
 const { server, url } = await serve(process.env.RIPPLE_SITE || 'build/site')
 async function exercise(browser, schedule) {
@@ -53,11 +54,21 @@ async function exercise(browser, schedule) {
     await page.waitForSelector('#region:text("LoROM · NTSC")')
     assert.equal(await page.isVisible('#error'), false)
     if (gsu) {
-      await page.setInputFiles('#rom', file(boardRom(10, false, 512), 'probe.smc'))
-      await page.waitForSelector('#region:text("Super FX · board only · NTSC")')
+      const probe = interpreter ? instructionProgram(512) : boardRom(10, false, 512)
+      await page.setInputFiles('#rom', file(probe, 'probe.smc'))
+      const label = interpreter ? 'experimental' : 'board only'
+      await page.waitForSelector('#region:text("Super FX · ' + label + ' · NTSC")')
       await page.waitForSelector('#pause:enabled')
       if (await page.isVisible('#resume')) await page.click('#resume')
       await page.waitForFunction(() => +document.querySelector('#screen').dataset.frame >= 5)
+      if (interpreter) {
+        await page.waitForFunction(() => {
+          const ctx = document.createElement('canvas').getContext('2d')
+          ctx.drawImage(document.querySelector('#screen'), 0, 0, 1, 1)
+          const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
+          return r === 0 && g === 255 && b === 0
+        })
+      }
       assert.equal(await page.isVisible('#error'), false)
       await page.setInputFiles('#rom', file(boardRom(11), 'oversized.sfc'))
       await page.locator('#error').filter({ hasText: 'Super FX' }).waitFor()

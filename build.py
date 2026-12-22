@@ -37,7 +37,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           video='stock', ppu=(), scanlines=None, simd=None, timing=(),
           interpreter=None, costs=None, tools=False, compat=False, shortcuts=False, bulk=False,
           blank=False, sprite_groups=False, palette=False, reuse_priorities=False, mapped_reads=False,
-          pointing=False, mouse=False, devices=False, test_device=False, gsu=False,
+          pointing=False, mouse=False, devices=False, test_device=False, gsu=False, gsu_cpu=False,
           line_probe=None, symbols=None,
           trials=(), prepare_sources=None):
     events = events or 'events' in timing
@@ -86,6 +86,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         patches.append('forced-blank')
     if palette:
         patches.append('g17-palette')
+    if gsu_cpu and not gsu:
+        raise ValueError('GSU interpreter requires the MARIO board')
     if gsu and (not devices or test_device):
         raise ValueError('The Super FX development board needs a separate device build')
     if test_device and not devices:
@@ -156,6 +158,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.extend(['-DCART_DEVICES', ROOT / 'core/expansion.c'])
         if gsu:
             sources.extend(['-DGSU_BOARD', ROOT / 'core/gsu.c'])
+        if gsu_cpu:
+            sources.extend(['-DGSU_CPU', ROOT / 'core/gsu_cpu.c'])
         if test_device:
             sources.extend(['-DTEST_DEVICE', ROOT / 'checks/device.c'])
         flags, training = experiments.flags(config, Path(tmp), compiler, sources)
@@ -202,6 +206,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         for path in (ROOT / 'web').iterdir():
             if path.suffix in {'.js', '.html', '.css', '.svg', '.woff2', '.txt'}:
                 shutil.copyfile(path, site / path.name)
+        if gsu_cpu:
+            shutil.copyfile(ROOT / 'core/ares.license.txt', site / 'ares.license.txt')
         shutil.copyfile(ROOT / 'LICENSE', site / 'license.txt')
         shutil.copyfile(VENDOR / 'LICENSE.txt', site / 'lakesnes.license.txt')
         shutil.copyfile(wasm, site / 'player.wasm')
@@ -215,6 +221,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   palette=version >= 17, mapped_reads=version >= 19,
                   pointing=version >= 20, mouse=version >= 22, variant='direct',
                   devices=version >= 26, test_device=test_device, gsu=version >= 27,
+                  gsu_cpu=version >= 28,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -230,7 +237,8 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
             build(Path(tmp), reuse_priorities=True, **config)
             shutil.copyfile(Path(tmp) / 'player.wasm', scalar_trial)
         index = site / 'index.html'
-        index.write_text(index.read_text().replace('<html ', '<html data-simd ', 1))
+        attributes = 'data-simd data-gsu-cpu' if version >= 28 else 'data-simd'
+        index.write_text(index.read_text().replace('<html ', f'<html {attributes} ', 1))
     if profile and version == 12:
         # Keep all experimental players separate from the G12 control.
         for name in ('clock', 'read', 'clock-read', 'bulk', 'clock-read-bulk',
@@ -314,6 +322,8 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g28', action='store_true', help='build the isolated GSU interpreter')
+    parser.add_argument('--g28-pair', action='store_true', help='build the G27 control and G28 interpreter')
     parser.add_argument('--g27', action='store_true', help='build the isolated MARIO board development player')
     parser.add_argument('--g27-pair', action='store_true', help='build the G26 control and G27 development player')
     parser.add_argument('--g26', action='store_true', help='build the player with cartridge device support')
@@ -352,8 +362,8 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in (*range(10, 23), 26, 27) if getattr(args, f'g{n}')]
-    pairs = [n for n in (*range(13, 20), 26, 27) if getattr(args, f'g{n}_pair')]
+    players = [n for n in (*range(10, 23), 26, 27, 28) if getattr(args, f'g{n}')]
+    pairs = [n for n in (*range(13, 20), 26, 27, 28) if getattr(args, f'g{n}_pair')]
     selections = len(stages + players + pairs) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')
@@ -363,7 +373,7 @@ if __name__ == '__main__':
             parser.error('matrix builds select their own options')
     timing = bus.TIMING[args.timing][1] if args.timing else ()
     if players:
-        site = ROOT / ('build/g27/site' if args.g27 else 'build/site')
+        site = ROOT / (f'build/g{players[0]}/site' if players[0] >= 27 else 'build/site')
         worker_site(site, players[0])
     elif pairs:
         version = pairs[0]

@@ -68,3 +68,34 @@ export function busProgram() {
   rom.set(code, 0x1000)
   return rom
 }
+
+// CPU boots from ROM and runs a multi-frame GSU loop from shared RAM.
+// The green backdrop comes from a word stored at an odd GSU address.
+export function instructionProgram(prefix = 0, pal = false) {
+  const rom = boardRom(10, pal, prefix)
+  const code = [0x78]
+  const write = (a, v) => code.push(0xa9, v, 0x8f, a & 255, (a >> 8) & 255, a >> 16)
+  const read = (a, slot) => code.push(0xaf, a & 255, (a >> 8) & 255, a >> 16, 0x85, slot)
+  // prettier-ignore
+  const gsu = [
+    0xfc, 0xff, 0xff, // IWT R12,65535
+    0xfd, 6, 0,       // IWT R13,6
+    0xd1, 0x3c, 0xd2, // INC R1 / LOOP / INC R2 (delay slot)
+    0xf0, 0xe0, 3,    // IWT R0,$03e0
+    0x3e, 0xf0, 1, 4, // ALT2 SM ($0401),R0
+    0, 0x01,          // STOP / NOP
+  ]
+  gsu.forEach((v, i) => write(0x700000 + i, v))
+  write(0x3034, 0x70)
+  write(0x303a, 8)
+  write(0x301f, 0)
+  code.push(0xad, 0x30, 0x30, 0x29, 0x20, 0xd0, 0xf9) // wait for GO to clear
+  for (const [i, a] of [0x3002, 0x3003, 0x3004, 0x3005, 0x3031, 0x3031, 0x700401, 0x700400].entries())
+    read(a, i)
+  write(0x2121, 0)
+  for (const slot of [6, 7]) code.push(0xa5, slot, 0x8d, 0x22, 0x21)
+  write(0x2100, 15)
+  code.push(0xdb)
+  rom.set(code, prefix)
+  return rom
+}

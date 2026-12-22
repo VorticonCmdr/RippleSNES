@@ -1,5 +1,4 @@
-// G27 board interface only. GO controls bus ownership. Instruction
-// execution and cache fill timing belong to the subsequent milestones.
+// MARIO board shared by the G27 control and G28 interpreter.
 #include "gsu.h"
 #include <stddef.h>
 
@@ -33,17 +32,29 @@ bool gsu_write(Cart *c, uint32_t address, uint8_t value) {
 }
 
 static void reset(Cart *c) {
-    *(Gsu *)c->deviceState = (Gsu){0};
+    Gsu *g = c->deviceState;
+    *g = (Gsu){0};
+#ifdef GSU_CPU
+    g->pipeline = 1; // NOP before the first opcode fetch
+#endif
 }
 
 // G26 consumes the scheduled event before calling sync. A pending R14
 // read whose deadline passed without a grant waits for ownership.
 static void gsu_sync(Cart *c, uint64_t now) {
-    (void)now;
     Gsu *g = c->deviceState;
     if ((g->sfr & GSU_R) && c->snes->cartEvent == UINT64_MAX &&
         gsu_read(c, ((uint32_t)g->rombr << 16) | g->r[14], &g->romData))
         g->sfr &= ~GSU_R;
+#ifdef GSU_CPU
+    // Provisional cadence until G29. A blocked instruction stays parked
+    // until the host changes the grant. Never spin inside the CPU callback.
+    if (c->snes->cartEvent != UINT64_MAX || !(g->sfr & GSU_GO)) return;
+    if (gsu_step(c) && (g->sfr & GSU_GO))
+        cart_schedule(c, now + 6);
+#else
+    (void)now;
+#endif
 }
 
 static unsigned cache_index(const Gsu *g, uint16_t address) {
@@ -150,7 +161,15 @@ static uint8_t cpu_read_board(Cart *c, uint8_t bank, uint16_t a) {
 static void cpu_write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
     Gsu *g = c->deviceState;
     bank &= 0x7f;
-    if (bank < 0x40 && a >= 0x3000 && a <= 0x32ff) write_port(c, g, a, v);
+    if (bank < 0x40 && a >= 0x3000 && a <= 0x32ff) {
+        write_port(c, g, a, v);
+#ifdef GSU_CPU
+        if ((g->sfr & GSU_GO) && c->snes->cartEvent == UINT64_MAX)
+            cart_schedule(c, c->snes->cycles + 6);
+        if (!(g->sfr & (GSU_GO | GSU_R)) && c->snes->cartEvent != UINT64_MAX)
+            cart_schedule(c, UINT64_MAX);
+#endif
+    }
     if (bank >= 0x60 && !owns(g, GSU_RAN)) c->ram[a & (c->ramSize - 1)] = v;
 }
 
@@ -160,13 +179,22 @@ static void state(Cart *c, StateHandler *sh) {
     sh_handleWords(sh, &g->sfr, &g->cbr, NULL);
     sh_handleBytes(sh, &g->pbr, &g->rombr, &g->rambr, &g->bramr, &g->cfgr,
                    &g->scbr, &g->clsr, &g->scmr, &g->romData, NULL);
+#ifdef GSU_CPU
+    sh_handleWords(sh, &g->ramaddr, NULL);
+    sh_handleBytes(sh, &g->pipeline, &g->src, &g->dst, &g->colr, &g->por, NULL);
+#endif
     sh_handleByteArray(sh, g->cache, sizeof g->cache);
     sh_handleInts(sh, &g->valid, NULL);
 }
 
 const CartDevice *gsu_board(const uint8_t *h, unsigned offset, unsigned length) {
     static const CartDevice mario = {
-        .mapper = 5, .version = 1, .bytes = sizeof(Gsu), .ramBytes = 32768,
+#ifdef GSU_CPU
+        .version = 2,
+#else
+        .version = 1,
+#endif
+        .mapper = 5, .bytes = sizeof(Gsu), .ramBytes = 32768,
         .reset = reset, .sync = gsu_sync, .read = cpu_read_board,
         .write = cpu_write_board, .state = state,
     };
