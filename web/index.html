@@ -30,7 +30,14 @@
               <p id="romHint">or drop an .sfc or .smc file</p>
             </div>
           </div>
-          <div id="overlay" hidden><button class="primary" id="resume"></button></div>
+          <div id="overlay" hidden>
+            <button class="primary" id="resume"></button>
+            <div id="stepping" hidden>
+              <button id="rewind" title="Previous checkpoint (comma)">Rewind</button>
+              <output id="position"></output>
+              <button id="step" title="Advance one frame (period)">+1 frame</button>
+            </div>
+          </div>
           <div id="drop" hidden>Drop ROM here</div>
         </div>
         <div class="bar">
@@ -47,6 +54,15 @@
           <input id="volume" type="range" min="0" max="100" value="65" aria-label="Volume" />
           <button id="touchPlayer" class="touch" aria-label="Switch touch controls to player 2">
             P1
+          </button>
+          <button
+            class="square"
+            id="tools"
+            title="Saves and playback"
+            aria-label="Saves and playback"
+            hidden
+          >
+            <i data-icon="tools"></i>
           </button>
           <span id="status">Ready</span>
           <button class="square" id="fullscreen" title="Fullscreen" aria-label="Fullscreen">
@@ -79,6 +95,45 @@
             </div>
           </div>
         </div>
+        <dialog id="playback" aria-labelledby="toolsHeading">
+          <div class="heading">
+            <h2 id="toolsHeading">Saves and playback</h2>
+            <button class="square" id="closeTools" aria-label="Close">
+              <i data-icon="close"></i>
+            </button>
+          </div>
+          <div id="toolOptions">
+            <p id="saveInfo"></p>
+            <div class="toolRow">
+              <button id="saveState">Save state</button>
+              <button id="loadState">Load state</button>
+              <button id="exportRam">Export .srm</button>
+              <button id="importRam">Import .srm</button>
+            </div>
+            <h3>Speed</h3>
+            <div id="speeds" role="group" aria-label="Playback speed">
+              <button data-speed="0.5">½× Slow</button>
+              <button data-speed="1" aria-pressed="true">1× Normal</button>
+              <button data-speed="2">2× Turbo</button>
+            </div>
+            <label><input id="ahead" type="checkbox" /> Run ahead one frame</label>
+            <p id="playHint">
+              Pause to rewind or step. Run-ahead uses more CPU and predicts held input.
+            </p>
+            <div class="toolRow">
+              <button id="openMovie">Open replay</button>
+              <button id="recordMovie">Record from start</button>
+            </div>
+          </div>
+          <p id="toolMessage" role="status"></p>
+          <div class="toolRow" id="confirmation" hidden>
+            <button id="cancelAction">Cancel</button>
+            <button id="confirmAction" class="primary">Continue</button>
+          </div>
+          <button id="returnGame" class="primary">Resume</button>
+          <input type="file" id="ramFile" accept=".srm" hidden />
+          <input type="file" id="movieFile" accept=".json" hidden />
+        </dialog>
         <p id="error" role="alert" hidden></p>
       </section>
       <aside aria-label="Controller reference">
@@ -174,9 +229,9 @@
         Open a local .sfc or .smc cartridge. Files stay on this device.
       </p>
       <p>
-        Standard LoROM, HiROM and ExHiROM cartridges can run in NTSC or PAL. Expansion chips and
-        persistent battery saves are unavailable. Changing ROMs or reloading the page loses unsaved
-        progress.
+        Standard LoROM, HiROM and ExHiROM cartridges can run in NTSC or PAL. Expansion chips are
+        unavailable.
+        <span id="saveHint">Changing ROMs or reloading the page loses unsaved progress.</span>
       </p>
       <p>
         Use a keyboard, standard gamepads or the touch controls. Press <kbd>Enter</kbd> for Start

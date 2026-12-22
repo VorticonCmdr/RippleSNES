@@ -1,3 +1,5 @@
+import { playback } from './playback.js'
+import { playerTools, identify } from './tools.js'
 import { client } from './client.js'
 import { policy } from './scheduling.js'
 import { loadCore, loadedModule, supportsSimd } from './loader.js'
@@ -9,6 +11,8 @@ import { keyboards, groups, keyName, gamepad } from './inputs.js'
 
 const $ = (id) => document.getElementById(id)
 const shapes = {
+  tools:
+    'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   info: 'M22 12a10 10 0 1 0-20 0a10 10 0 1 0 20 0M12 16v-5m0-3v-.2',
   folder: 'M2 19V5q0-1 1-1h6l3 3h7q2 0 2 2M2 19l3-9h18l-3 10H3Z',
   play: 'M6 4l13 8-13 8Z',
@@ -37,9 +41,8 @@ function button(id, title, name) {
   $(id).setAttribute('aria-label', title)
   $(id).innerHTML = '<i>' + icon(name) + '</i>'
 }
-const capture = new URLSearchParams(location.search).has('record')
-  ? recorder($('saveReplay'))
-  : null
+const recordingMode = new URLSearchParams(location.search).has('record')
+let capture = recordingMode ? recorder($('saveReplay')) : null
 if (capture) $('restart').title = 'New recording from power-on (clears cartridge RAM)'
 const touchMode = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches
 document.documentElement.classList.toggle('touch-mode', touchMode)
@@ -53,6 +56,7 @@ let screen = $('screen'),
   drawing,
   worker,
   capacity
+let tools, timeline, endAt
 let lastSent = -1
 const pressed = new Set(),
   pointers = new Map()
@@ -143,7 +147,10 @@ $('pad').onlostpointercapture = (e) => {
 }
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return
-  if (e.code === 'Space' && loaded) {
+  if (tools && loaded && !running && ['Comma', 'Period'].includes(e.code)) {
+    e.preventDefault()
+    tools.jump(e.code === 'Comma' ? 'rewind' : 'step')
+  } else if (e.code === 'Space' && loaded) {
     e.preventDefault()
     if (!e.repeat) toggle()
   } else if (keyboards.some((keys) => keys.includes(e.code))) {
@@ -205,8 +212,11 @@ function workerFrame(data) {
     return
   }
   if (data.sample) return lateInput()
+  if (data.finished) return tools.finish()
+  if (data.battery) tools.changed(data.battery)
   if (data.produced) {
     frame = data.produced
+    if (!running) tools?.update()
     if (!startFrame) {
       startFrame = frame
       mark = performance.now()
@@ -244,6 +254,7 @@ async function prepare() {
         config: { ...config, record: !!capture },
       })
       capacity = ready.capacity
+      if (ready.tools) enableTools()
       screen.dataset.module = ready.module
       if (ready.offscreen) {
         const canvas = screen.transferControlToOffscreen()
@@ -266,6 +277,7 @@ async function prepare() {
   if (!worker) {
     core = await loadCore(simd)
     capacity = core.rom_capacity()
+    if (core.save_state) enableTools()
     screen.dataset.module = loadedModule
   }
   if (!worker || !config.offscreen) drawing = presenter(screen)
@@ -275,6 +287,32 @@ async function prepare() {
   screen.dataset.feedback = worker && config.shared && config.poll ? 'poll' : 'port'
   $('choose').disabled = false
 }
+function enableTools() {
+  $('saveHint').textContent =
+    'Battery saves and one state per cartridge stay in this browser. Use Saves and playback for exports and replays.'
+  tools = playerTools({
+    call: (action, value) =>
+      worker ? worker.call('tool', { action, value }) : timeline.action(action, value),
+    stop: async () => {
+      if (running) pause()
+      if (worker) await worker.call('pause')
+    },
+    show: (position) => start(position, false),
+    running: () => running,
+    frame: () => frame,
+    busy: () => busy,
+    pads: () => {
+      readPads()
+      return pads.slice()
+    },
+    record: (file) => load(file, true),
+    recordFrame: (p1, p2) => capture.frame(p1, p2),
+    error,
+    play,
+    pause,
+  })
+}
+
 function volume() {
   const v = Number($('volume').value)
   $('volume').style.setProperty('--vol', v + '%')
@@ -295,6 +333,9 @@ async function audio() {
     throw Error('Audio requires localhost or HTTPS and an AudioWorklet browser.')
   if (!ctx) {
     ctx = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' })
+    ctx.onstatechange = () => {
+      if (running && ctx.state !== 'running') pause()
+    }
     gain = ctx.createGain()
     gain.connect(ctx.destination)
     volume()
@@ -315,6 +356,7 @@ async function audio() {
           screen.dataset.queued = sent - consumed
           screen.dataset.peak = data.peak
           screen.dataset.underruns = data.underruns
+          if (running && endAt && consumed >= endAt) return tools.finish()
           // Refill even when the display is slower than the console.
           if (running && sent - consumed < lowSamples) pump()
         }
@@ -330,17 +372,25 @@ async function audio() {
 function status() {
   $('touchPad').inert = !running
   $('status').classList.toggle('on', running)
-  $('status').textContent = running ? 'Playing' : loaded ? 'Paused' : 'Ready'
+  $('status').textContent = running
+    ? (tools?.label ?? 'Playing')
+    : tools?.finished
+      ? 'Finished'
+      : loaded
+        ? 'Paused'
+        : 'Ready'
   $('overlay').hidden = !loaded || running
   $('welcome').hidden = loaded
   $('change').hidden = !loaded
   $('pause').disabled = $('restart').disabled = !loaded || busy
   button('pause', running ? 'Pause (Space)' : 'Play (Space)', running ? 'pause' : 'play')
-  $('resume').textContent = frame ? 'Resume' : 'Play'
+  $('resume').textContent = tools?.finished ? 'Replay again' : frame ? 'Resume' : 'Play'
+  if (tools && loaded && !running) tools.update()
   screen.dataset.state = running ? 'running' : loaded ? 'paused' : 'empty'
 }
 function pause() {
   running = false
+  tools?.flush()
   release()
   if (worker) worker.send('pause')
   else node?.port.postMessage({ paused: true })
@@ -348,13 +398,13 @@ function pause() {
 }
 async function play() {
   if (!loaded || document.hidden) return
-  await audio()
+  if (!node) await audio()
   if (ctx.state !== 'running') {
     // A drag-and-drop may require a separate user gesture to unlock audio.
     await Promise.race([ctx.resume(), new Promise((resolve) => setTimeout(resolve, 300))])
     if (ctx.state !== 'running') return
   }
-  if (document.hidden || $('about').open) return
+  if (document.hidden || $('about').open || $('playback').open) return
   running = true
   if (worker) {
     sample()
@@ -369,15 +419,18 @@ async function play() {
   startFrame = frame
 }
 function toggle() {
-  if (!loaded || busy) return
+  if (!loaded || busy || tools?.working) return
+  if (tools?.finished) return $('restart').click()
   if (running) pause()
   else play().catch(error)
 }
 $('pause').onclick = $('resume').onclick = toggle
 
-async function start() {
-  pause()
-  frame = sent = consumed = startFrame = 0
+async function start(position = 0, autoplay = true) {
+  // A paused step keeps held keyboard input for the next step.
+  if (running || autoplay) pause()
+  frame = position
+  endAt = sent = consumed = startFrame = 0
   generation++
   dirty = false
   $('metrics').textContent = ''
@@ -391,19 +444,30 @@ async function start() {
   await audio()
   if (worker) await worker.call('reset', { generation })
   else node.port.postMessage({ reset: generation })
-  await play()
+  if (position) {
+    screen.dataset.produced = position
+    if (!worker) {
+      drawing.paint(core)
+      displayed(position, 0)
+    }
+  }
+  if (autoplay) await play()
+  else status()
 }
 $('restart').onclick = async () => {
-  if (busy) return
+  if (busy || tools?.working) return
   busy = true
   pause()
   try {
     // Flush frame notifications before clearing a worker recording.
     if (worker && capture) await worker.call('pause')
+    tools?.restart()
     if (capture) {
       const bytes = capture.restart(core)
-      if (worker) await worker.call('load', { bytes })
+      if (worker) await worker.call('load', { bytes, record: true })
+      else if (tools) timeline = playback(core, true)
     } else if (worker) await worker.call('restart')
+    else if (timeline) timeline.action('restart')
     else core.reset()
     await start()
   } catch (err) {
@@ -414,22 +478,35 @@ $('restart').onclick = async () => {
   }
 }
 
+function pushAudio(samples) {
+  sent += samples.length / 2
+  node.port.postMessage({ samples }, [samples.buffer])
+}
 function pump() {
+  if (endAt) return
   try {
     readPads()
     while (sent - consumed < targetSamples) {
       lastTouch = [touch.frame(0), touch.frame(1)]
       const p1 = pads[0] | lastTouch[0],
         p2 = pads[1] | lastTouch[1]
-      const n = core.run_frame(p1, p2)
+      if (timeline) pushAudio(timeline.run(p1, p2).slice())
+      else {
+        const n = core.run_frame(p1, p2)
+        if (!n) throw Error('No sound returned by the console.')
+        pushAudio(new Int16Array(core.memory.buffer, core.audio_buffer(), 2 * n).slice())
+      }
       capture?.frame(p1, p2)
-      if (!n) throw Error('No sound returned by the console.')
-      const samples = new Int16Array(core.memory.buffer, core.audio_buffer(), 2 * n).slice()
-      node.port.postMessage({ samples }, [samples.buffer])
-      sent += n
       frame++
       dirty = true
+      if (timeline?.ended()) {
+        endAt = sent
+        // The main-thread worklet normally primes after four messages.
+        for (let i = 0; i < 4; i++) pushAudio(new Int16Array(2048))
+        break
+      }
     }
+    if (timeline) tools.changed(timeline.changed())
   } catch (err) {
     pause()
     error(err)
@@ -463,8 +540,8 @@ function paint(now) {
   requestAnimationFrame(paint)
 }
 
-async function load(file) {
-  if (!file || busy || !capacity) return
+async function load(file, record = recordingMode) {
+  if (!file || busy || !capacity || tools?.working || $('playback').open) return
   busy = true
   try {
     if (file.size < 32768 || file.size > capacity || ![0, 512].includes(file.size % 32768))
@@ -472,27 +549,42 @@ async function load(file) {
         'Choose a raw .sfc or .smc file from 32 KiB to 8 MiB, optionally with a 512-byte header.',
       )
     const bytes = new Uint8Array(await file.arrayBuffer())
-    const digest = await capture?.identify(bytes)
-    let mapper, pal
+    const id = tools ? await identify(bytes) : null
+    const digest = id?.sha256 ?? (await capture?.identify(bytes))
+    let mapper, pal, batterySize
     if (worker) {
-      const info = await worker.call('load', { bytes }, capture ? [] : [bytes.buffer])
+      const info = await worker.call('load', { bytes, record }, record ? [] : [bytes.buffer])
       mapper = info.mapper
       pal = info.pal
+      batterySize = info.batterySize
     } else {
       new Uint8Array(core.memory.buffer, core.rom_buffer(), bytes.length).set(bytes)
       mapper = core.load_rom(bytes.length)
       pal = !!core.is_pal()
+      batterySize = core.battery_size?.()
     }
     if (!mapper)
       throw Error(
         'Invalid header or unsupported cartridge. Use standard LoROM, HiROM or ExHiROM without expansion chips.',
       )
+    let warning
+    if (tools) {
+      if (!worker) timeline = playback(core, record)
+      if (record && !capture) capture = recorder($('saveReplay'))
+      if (!record && capture) {
+        capture = null
+        $('saveReplay').hidden = true
+        $('saveReplay').onclick = null
+      }
+      warning = await tools.open({ ...id, mapper, pal, batterySize, file, recording: record })
+    }
     capture?.begin(file.name, digest, mapper, pal, bytes)
     loaded = true
     $('session').textContent = file.name
     $('region').textContent =
       ['', 'LoROM', 'HiROM', 'ExHiROM'][mapper] + (pal ? ' · PAL' : ' · NTSC')
     await start()
+    if (warning) error(warning)
   } catch (err) {
     error(err)
   } finally {

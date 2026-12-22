@@ -1,3 +1,4 @@
+import { playback } from './playback.js'
 import { loadCore, loadedModule } from './loader.js'
 import { presenter } from './video.js'
 import { audioRing } from './ring.js'
@@ -5,7 +6,7 @@ import { reservoir } from './scheduling.js'
 import { touchState } from './touch.js'
 
 let core, drawing, config, audio, ring, buffer
-let stats, timer, connected, ready
+let stats, timer, connected, ready, timeline, endAt
 let running = false,
   generation = 0,
   frame,
@@ -32,12 +33,14 @@ function pause() {
 function reset(id) {
   pause()
   generation = id
-  frame = sent = consumed = underruns = peak = 0
+  frame = timeline?.position ?? 0
+  sent = consumed = underruns = peak = endAt = 0
   pollRequested = pendingVideo = inFlight = false
   drawing?.clear()
   ready = false
   buffer = reservoir(config.adaptive)
   if (connected) configureAudio()
+  if (frame) present()
 }
 
 // A port can still be in transit when the first cartridge loads. Send
@@ -94,6 +97,13 @@ function feedback({ data }) {
   peak = data.peak
   underruns = data.underruns
   buffer.observe(consumed, underruns)
+  if (running && endAt) {
+    if (consumed >= endAt) {
+      pause()
+      postMessage({ generation, finished: true })
+    }
+    return
+  }
   if (running) {
     // Ask the page for a fresh gamepad poll shortly before the next refill.
     // Never block audio while waiting for input.
@@ -151,8 +161,18 @@ function present() {
   } else pendingVideo = true
 }
 
+function enqueue(view) {
+  if (ring) {
+    if (!ring.write(view)) throw Error('Audio ring overflow.')
+  } else {
+    const samples = view.slice()
+    audio.postMessage({ samples }, [samples.buffer])
+  }
+  sent += view.length / 2
+}
+
 function pump() {
-  if (sent - consumed >= buffer.target) return
+  if (endAt || sent - consumed >= buffer.target) return
   pollRequested = false
   const masks = []
   let touches
@@ -163,22 +183,25 @@ function pump() {
     const p1 = pads[0] | tapped[0] | touches[0]
     const p2 = pads[1] | tapped[1] | touches[1]
     tapped[0] = tapped[1] = 0
-    const n = core.run_frame(p1, p2)
-    if (!n) throw Error('No sound returned by the console.')
-    if (config.record) masks.push([p1, p2])
-    const view = new Int16Array(core.memory.buffer, core.audio_buffer(), n * 2)
-    if (ring) {
-      if (!ring.write(view)) throw Error('Audio ring overflow.')
-    } else {
-      const samples = view.slice()
-      audio.postMessage({ samples }, [samples.buffer])
+    if (timeline) enqueue(timeline.run(p1, p2))
+    else {
+      const n = core.run_frame(p1, p2)
+      if (!n) throw Error('No sound returned by the console.')
+      enqueue(new Int16Array(core.memory.buffer, core.audio_buffer(), n * 2))
     }
-    sent += n
+    if (config.record) masks.push([p1, p2])
     frame++
+    if (timeline?.ended()) {
+      // Prime even a one-frame movie. Drain its last real sample before pausing.
+      endAt = sent
+      enqueue(new Int16Array(2 * (buffer.target + 2048 - (sent - consumed))))
+      break
+    }
   }
   postMessage({
     generation,
     produced: frame,
+    battery: timeline?.changed(),
     masks,
     touches,
     underruns,
@@ -196,6 +219,7 @@ async function command(data) {
       core = await loadCore(data.simd)
       return {
         capacity: core.rom_capacity(),
+        tools: !!core.save_state,
         module: loadedModule,
         offscreen:
           config.offscreen &&
@@ -212,12 +236,19 @@ async function command(data) {
     case 'load': {
       new Uint8Array(core.memory.buffer, core.rom_buffer(), data.bytes.length).set(data.bytes)
       const mapper = core.load_rom(data.bytes.length)
-      if (mapper) pause()
-      return { mapper, pal: !!core.is_pal() }
+      if (mapper) {
+        pause()
+        config.record = data.record ?? config.record
+        if (core.save_state) timeline = playback(core, config.record)
+      }
+      return { mapper, pal: !!core.is_pal(), batterySize: core.battery_size?.() }
     }
+    case 'tool':
+      return timeline.action(data.action, data.value)
     case 'restart':
       pause()
-      core.reset()
+      if (timeline) timeline.action('restart')
+      else core.reset()
       break
     case 'reset':
       reset(data.generation)

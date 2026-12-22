@@ -31,8 +31,9 @@ player makes no upload, ROM download or persistence requests.
   expects multiples of 32 KiB with an optional 512-byte copier header.
   Unusual header encodings, interleaved dumps, archives and cartridges
   requiring coprocessors are outside G0. Compatibility varies by title.
-- **Saves are temporary.** Restart resets the console and retains cartridge
-  RAM. Loading another ROM or reloading the page loses cartridge RAM.
+- **G0 saves are temporary.** Restart retains cartridge RAM. Changing
+  ROMs or reloading the page loses it. Use [G11](docs/g11.md) for
+  automatic battery saves, state slots, replay and playback controls.
 - The player uses two standard gamepads, keyboard layouts shown in the
   controller panel and a touch pad with a P1/P2 selector. Player 1 uses
   arrows, Z/X for B/A, A/S for Y/X, D/C for L/R, Enter for Start and right
@@ -237,6 +238,21 @@ for OffscreenCanvas, buffering, isolation headers and fallbacks.
 npm run g10:check
 npm run g10:bench
 ```
+
+## G11 Saves and playback
+
+```sh
+npm run g11:build
+npm run start:isolated
+```
+
+Open [the player](http://127.0.0.1:5197/) and load a local ROM. The
+**Saves and playback** button opens battery import/export, save states,
+recording, replay, speed and one-frame run-ahead. Pause for rewind and
+frame advance. Battery saves and state slots stay in this browser on
+this origin. Loading an older state or rewinding also restores its RAM.
+
+See the [G11 guide](docs/g11.md) and [verification results](docs/g11-results.md).
 
 ## Sources and licenses
 

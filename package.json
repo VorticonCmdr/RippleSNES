@@ -48,6 +48,10 @@
     "g10:build": "python3 build.py --g10",
     "g10:check": "node checks/scheduling-browser.js",
     "g10:bench": "node lab/scheduling.js",
+    "g11:build": "python3 build.py --g11",
+    "g11:check": "node --test checks/playback.js",
+    "g11:browser": "node checks/playback-browser.js",
+    "g11:bench": "node lab/playback.js",
     "start:isolated": "node lab/serve.js"
   },
   "devDependencies": {

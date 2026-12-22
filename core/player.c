@@ -15,6 +15,9 @@ static uint8_t input[0x800000 + 512];
 static uint32_t pixels[512 * 480];
 static int16_t pcm[960 * 2];
 static unsigned fraction;
+#ifdef PLAYER_TOOLS
+static unsigned battery, lake_size;
+#endif
 
 uint8_t *rom_buffer(void) { return input; }
 unsigned rom_capacity(void) { return sizeof input; }
@@ -59,6 +62,13 @@ int load_rom(unsigned length) {
     }
     if (console) snes_free(console);
     console = next;
+#ifdef PLAYER_TOOLS
+    // Only header type 02 has battery-backed SRAM. Type 01 is volatile.
+    const unsigned headers[] = {0, 0x7fc0, 0xffc0, 0x40ffc0};
+    unsigned header = prefix + headers[console->cart->type];
+    battery = input[header + 0x16] == 2 ? console->cart->ramSize : 0;
+    lake_size = 0;
+#endif
     clear_output();
     return console->cart->type;
 }
@@ -92,3 +102,7 @@ unsigned run_frame(unsigned pad1, unsigned pad2) {
     snes_setSamples(console, pcm, count);
     return count;
 }
+
+#ifdef PLAYER_TOOLS
+#include "playback.h"
+#endif

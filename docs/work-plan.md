@@ -11,7 +11,8 @@ translated game code or assets belong in the core.
 [G3 bus and DMA](g3.md), [G4 frame output](g4.md),
 [G5 tiles and composition](g5.md), [G6 scanlines](g6.md),
 [G7 SIMD](g7.md), [G8 time and audio](g8.md),
-[G9 interpreter](g9.md) and [G10 browser scheduling](g10.md) are complete.
+[G9 interpreter](g9.md), [G10 browser scheduling](g10.md) and
+[G11 saves and playback](g11.md) are complete.
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -26,8 +27,10 @@ advancement, scheduled SPC timers and DSP optimizations.
 CPU switch. [G10](g10-results.md) compared the same batch pair on the
 page and in a worker. Use direct audio counter polling on isolated hosts
 for resilience to page stalls. Keep the lower-latency main-thread path
-and the message fallback available. In G11, implement battery export
-and persistence across both owners of the core. Preserve the
+and the message fallback available. [G11](g11-results.md) verified
+battery persistence, state restore, replay and playback controls on
+both threads. Keep one-frame prediction optional. G12 starts with
+independent compatibility evidence and minimal reproducers. Preserve the
 reference clock arithmetic until G12 has independent timing evidence.
 Keep the original callback interpreter as the default reference.
 
