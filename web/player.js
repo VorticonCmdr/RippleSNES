@@ -332,7 +332,13 @@ async function prepare() {
     if (core.save_state) enableTools()
     screen.dataset.module = loadedModule
   }
-  if (document.documentElement.hasAttribute('data-dsp1')) {
+  if (document.documentElement.hasAttribute('data-sa1')) {
+    $('expansions').innerHTML =
+      'Super FX, DSP-1 and SA-1 support is experimental. Tests cover the first Star Fox USA 1.2 flight, ' +
+      'the opening of Doom USA 1.0, the start of Super Mario Kart USA 1.0 races and the first stage ' +
+      'of Kirby Super Star USA 1.0 through early gameplay. Timing may differ. ' +
+      '<a href="ares.license.txt">ares license</a>.'
+  } else if (document.documentElement.hasAttribute('data-dsp1')) {
     $('expansions').innerHTML =
       'Super FX and DSP-1 support is experimental. Tests cover the first Star Fox USA 1.2 flight, ' +
       'the opening of Doom USA 1.0 and the start of Super Mario Kart USA 1.0 races. ' +
@@ -674,6 +680,8 @@ async function load(file, record = recordingMode, recordPorts) {
     }
     if (!mapper) {
       const chip = boardName(board)
+      if (chip === 'SA-1' && document.documentElement.hasAttribute('data-sa1'))
+        throw Error('Unsupported SA-1 layout. Check the ROM size, mapping mode and BW-RAM header.')
       if (chip === 'DSP-1' && document.documentElement.hasAttribute('data-dsp1'))
         throw Error('Unsupported DSP-1 layout. Check the ROM size, mapping mode and battery RAM header.')
       if (chip === 'Super FX' && document.documentElement.hasAttribute('data-gsu-variants'))
@@ -720,7 +728,7 @@ async function load(file, record = recordingMode, recordPorts) {
         ? 'Super FX · experimental'
         : 'Super FX · board only'
     const dsp1 = 'DSP-1 · ' + ['', 'Small LoROM', 'Large LoROM', 'HiROM'][model]
-    const map = ['', 'LoROM', 'HiROM', 'ExHiROM', 'ExLoROM', superFX, dsp1][mapper]
+    const map = ['', 'LoROM', 'HiROM', 'ExHiROM', 'ExLoROM', superFX, dsp1, 'SA-1'][mapper]
     $('region').textContent = map + (pal ? ' · PAL' : ' · NTSC')
     await start()
     if (warning) error(warning)

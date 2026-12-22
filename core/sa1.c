@@ -36,24 +36,28 @@ static void sync_board(Cart *c, uint64_t now) {
 }
 
 static void state(Cart *c, StateHandler *sh) {
-    Sa1 *d = c->deviceState;
+    sa1_fields(c, c->deviceState, sh);
+}
+
+void sa1_fields(Cart *c, Sa1 *d, StateHandler *sh) {
+    (void)c;
 #ifdef SA1_CPU
     sa1_cpu_state(d, sh);
 #endif
 #ifdef SA1_TIMING
-    sa1_timing_state(c, sh);
+    sa1_timing_state(c, d, sh);
 #endif
 #ifdef SA1_IRQ
-    sa1_irq_state(c, sh);
+    sa1_irq_state(c, d, sh);
 #endif
 #ifdef SA1_MATH
-    sa1_math_state(c, sh);
+    sa1_math_state(c, d, sh);
 #endif
 #ifdef SA1_DMA
-    sa1_dma_state(c, sh);
+    sa1_dma_state(c, d, sh);
 #endif
 #ifdef SA1_CHARS
-    sa1_char_state(c, sh);
+    sa1_char_state(c, d, sh);
 #endif
     sh_handleByteArray(sh, d->iram, sizeof d->iram);
     sh_handleByteArray(sh, d->banks, sizeof d->banks);

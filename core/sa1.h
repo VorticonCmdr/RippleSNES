@@ -115,14 +115,15 @@ uint8_t sa1_rom_read(const Cart *c, uint8_t bank, uint16_t a);
 void sa1_host(Snes *s, uint32_t address, unsigned cycles, unsigned kind);
 void sa1_control(Cart *c, uint8_t previous);
 void sa1_sync(Cart *c, uint64_t now);
-void sa1_timing_state(Cart *c, StateHandler *sh);
+void sa1_timing_state(Cart *c, Sa1 *d, StateHandler *sh);
 #ifdef SA1_TIMING_TRACE
 void sa1_trace(Cart *c, uint64_t at, unsigned kind, uint32_t address, uint8_t value);
 #endif
 #endif
 
 #ifdef SA1_IRQ
-void sa1_irq_state(Cart *c, StateHandler *sh);
+uint64_t sa1_timer_match(uint64_t now, uint64_t origin, unsigned mode, unsigned x, unsigned y, bool pal);
+void sa1_irq_state(Cart *c, Sa1 *d, StateHandler *sh);
 void sa1_host_signal(Cart *c, uint8_t bits);
 void sa1_signal(Cart *c, unsigned bits, uint64_t at);
 void sa1_irq_host_write(Cart *c, unsigned a, uint8_t v);
@@ -140,13 +141,14 @@ uint8_t sa1_rom_bus(const Cart *c, uint32_t address);
 uint8_t sa1_math_read(Cart *c, unsigned a);
 void sa1_math_write(Cart *c, unsigned a, uint8_t v);
 void sa1_math_finish(Cart *c, uint64_t at);
-void sa1_math_state(Cart *c, StateHandler *sh);
+void sa1_math_state(Cart *c, Sa1 *d, StateHandler *sh);
 #endif
 
 #ifdef SA1_DMA
 void sa1_dma_write(Cart *c, unsigned reg, uint8_t v, bool host);
 void sa1_dma_tick(Cart *c, uint64_t at);
-void sa1_dma_state(Cart *c, StateHandler *sh);
+bool sa1_dma_valid(unsigned control);
+void sa1_dma_state(Cart *c, Sa1 *d, StateHandler *sh);
 bool sa1_dma_busy(const Sa1 *d, uint64_t at, unsigned bus);
 #endif
 
@@ -154,13 +156,16 @@ bool sa1_dma_busy(const Sa1 *d, uint64_t at, unsigned bus);
 void sa1_char_write(Cart *c, unsigned reg, uint8_t v, bool host);
 bool sa1_char_read(Cart *c, uint32_t address, uint8_t *value);
 void sa1_char_tick(Cart *c, uint64_t at);
-void sa1_char_state(Cart *c, StateHandler *sh);
+void sa1_char_state(Cart *c, Sa1 *d, StateHandler *sh);
 #endif
 
 #ifdef SA1_BUS_TRACE
 void sa1_bus_trace(Cart *c, bool host, unsigned address, uint8_t value);
 #endif
 
+// A null cart reads or writes a detached snapshot without scheduling events.
+void sa1_fields(Cart *c, Sa1 *d, StateHandler *sh);
+bool sa1_valid_state(uint8_t *state, unsigned length, bool pal);
 const CartDevice *sa1_board(const uint8_t *header, unsigned offset, unsigned length);
 
 #endif

@@ -67,18 +67,20 @@ static unsigned height(const Cart *c, const Sa1 *d) {
 
 // The free-running counter advances every four master clocks. Compute
 // the next rising comparison directly, including when WAI disarms the CPU.
+uint64_t sa1_timer_match(uint64_t now, uint64_t origin, unsigned mode, unsigned x, unsigned y, bool pal) {
+    unsigned w = mode & 0x80 ? 512 : 341, h = mode & 0x80 ? 512 : pal ? 312 : 262;
+    bool horizontal = mode & 1, vertical = mode & 2;
+    if (!(horizontal || vertical) || (horizontal && x >= w) || (vertical && y >= h)) return 0;
+    unsigned period = 4 * w * (vertical ? h : 1);
+    unsigned offset = 4 * ((vertical ? w * y : 0) + (horizontal ? x : 0));
+    uint64_t match = now - (now - origin) % period + offset;
+    return match <= now ? match + period : match;
+}
+
 static void schedule(Cart *c, uint64_t now) {
     Sa1 *d = c->deviceState;
     Sa1Irq *q = &d->irq;
-    unsigned w = width(d), h = height(c, d);
-    bool horizontal = q->mode & 1, vertical = q->mode & 2;
-    q->match = 0;
-    if (!(horizontal || vertical) || (horizontal && q->h >= w) || (vertical && q->v >= h)) return;
-    unsigned period = 4 * w * (vertical ? h : 1);
-    unsigned offset = 4 * ((vertical ? w * q->v : 0) + (horizontal ? q->h : 0));
-    uint64_t base = now - (now - q->origin) % period;
-    q->match = base + offset;
-    if (q->match <= now) q->match += period;
+    q->match = sa1_timer_match(now, q->origin, q->mode, q->h, q->v, c->snes->palTiming);
 }
 
 void sa1_fire(Cart *c) {
@@ -125,14 +127,13 @@ void sa1_irq_write(Cart *c, unsigned a, uint8_t v) {
     sa1_reschedule(c);
 }
 
-void sa1_irq_state(Cart *c, StateHandler *sh) {
-    Sa1 *d = c->deviceState;
+void sa1_irq_state(Cart *c, Sa1 *d, StateHandler *sh) {
     Sa1Irq *q = &d->irq;
     sh_handleLongLongs(sh, &q->origin, &q->match, NULL);
     sh_handleWords(sh, &q->h, &q->v, &q->latchedH, &q->latchedV, &q->irqSamples, &q->nmiSamples, NULL);
     sh_handleBytes(sh, &q->host, &q->flags, &q->mode, NULL);
     sh_handleBools(sh, &q->nmiEdge, NULL);
-    if (!sh->saving) {
+    if (c && !sh->saving) {
         if ((q->origin & 1) || q->origin > c->snes->cycles) q->origin = 0;
         schedule(c, c->snes->cycles);
         c->snes->cartEvent = sa1_deadline(d);

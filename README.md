@@ -96,6 +96,17 @@ when it loads the cartridge.
 DSP-1 support is experimental, and I’ve only tested the start of the
 first race on the original US release.
 
+*Kirby Super Star* brought a second CPU into the picture. Its SA-1
+chip runs much of the same instruction set as the main SNES processor.
+That meant I could reuse the interpreter. The tricky part was deciding
+which CPU got to use shared memory first, even when one was halfway
+through an instruction. Rewind had to remember that too.
+
+The local build now has [experimental SA-1 support](docs/g51.md).
+I tested the original US release through the opening of Green Greens.
+Walking and jumping showed up one frame later than in Snes9x in the
+[same short replay](docs/g50.md).
+
 ## Build and play
 
 You'll need Node.js, Python 3.10+, `patch` and the WASI SDK. From the
@@ -105,7 +116,7 @@ The [toolchain guide](docs/README.md#build-and-play) also covers separate
 
 ```sh
 export WASI_SDK_PATH=/absolute/path/to/wasi-sdk
-npm run g42:build
+npm run g51:build
 npm run start:isolated
 ```
 

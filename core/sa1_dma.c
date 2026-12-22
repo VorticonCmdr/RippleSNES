@@ -3,7 +3,7 @@
 #include "sa1.h"
 #include <stddef.h>
 
-static bool valid(unsigned control) {
+bool sa1_dma_valid(unsigned control) {
     if ((control & 0xa0) != 0x80) return false;
     switch (control & 7) {
         case 0: case 4: return true; // ROM to either RAM
@@ -42,7 +42,7 @@ void sa1_dma_write(Cart *c, unsigned reg, uint8_t v, bool host) {
             return;
         }
 #endif
-        if (host || x->next || !valid(x->control) || !x->count) return;
+        if (host || x->next || !sa1_dma_valid(x->control) || !x->count) return;
         if (reg != (x->control & 4 ? 0x2237 : 0x2236)) return;
         x->from = x->source;
         x->to = x->destination;
@@ -89,16 +89,15 @@ void sa1_dma_tick(Cart *c, uint64_t at) {
     }
 }
 
-void sa1_dma_state(Cart *c, StateHandler *sh) {
-    Sa1 *d = c->deviceState;
+void sa1_dma_state(Cart *c, Sa1 *d, StateHandler *sh) {
     Sa1Dma *x = &d->dma;
     sh_handleLongLongs(sh, &x->next, NULL);
     sh_handleInts(sh, &x->source, &x->destination, &x->from, &x->to, NULL);
     sh_handleWords(sh, &x->count, &x->remaining, NULL);
     sh_handleBytes(sh, &x->control, &x->latch, NULL);
     sh_handleBools(sh, &x->half, NULL);
-    if (!sh->saving) {
-        if (x->next && (x->next != c->snes->cycles + 2 || !valid(x->control) || !x->remaining))
+    if (c && !sh->saving) {
+        if (x->next && (x->next != c->snes->cycles + 2 || !sa1_dma_valid(x->control) || !x->remaining))
             *x = (Sa1Dma){0};
         c->snes->cartEvent = sa1_deadline(d);
     }

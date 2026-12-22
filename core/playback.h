@@ -1,3 +1,6 @@
+#ifdef SA1_PLAYER
+#include "sa1.h"
+#endif
 #ifdef DSP1_SYNC_ROW
 #include "dsp1.h"
 #endif
@@ -127,6 +130,9 @@ static bool restore(unsigned length) {
     if (phase >= (is_pal() ? 500 : 601)) return false;
 #ifdef DSP1_SYNC_ROW
     if (console->cart->type == 6 && !dsp1_valid_state(input, lake_size)) return false;
+#endif
+#ifdef SA1_PLAYER
+    if (console->cart->type == 7 && !sa1_valid_state(input, lake_size, is_pal())) return false;
 #endif
     if (!snes_loadState(console, input, lake_size)) return false;
     extra_state(extra, true);

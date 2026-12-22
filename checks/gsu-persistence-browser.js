@@ -3,15 +3,17 @@ import { launch } from '../lab/engine.js'
 import { serve } from '../lab/serve.js'
 import { concurrent, variant } from './gsu-compat-rom.js'
 import { layouts, portRom } from './dsp1-rom.js'
+import { storageRom } from './sa1-rom.js'
 import { site } from './gsu-session.js'
 
 const { server, url } = await serve(site)
 async function exercise(browser, pal, model = 0, layout) {
-  const name = layout
+  const sa1 = layout?.sa1
+  const name = sa1 ? 'SA-1' : layout
     ? 'DSP-1 · ' + ['', 'Small LoROM', 'Large LoROM', 'HiROM'][layout.model]
     : 'Super FX · ' + (model ? 'GSU-' + model : 'MARIO')
   const battery = layout?.ram ? 1024 << layout.ram : 0
-  const cartridge = (region) => layout ? portRom(layout, region) : model
+  const cartridge = (region) => sa1 ? storageRom(region, !!battery) : layout ? portRom(layout, region) : model
     ? variant(concurrent(region, model === 1 ? 10 : 11), { ram: 6 })
     : concurrent(region)
   const page = await browser.newPage()
@@ -33,6 +35,13 @@ async function exercise(browser, pal, model = 0, layout) {
     })
     await page.waitForSelector('#region:text("' + name + ' · ' + (region ? 'PAL' : 'NTSC') + '")')
     await page.waitForSelector('#pause:enabled')
+    // A delayed AudioContext interruption can pause after autoplay starts.
+    // Wait for either outcome and explicitly unlock audio on a visible tab.
+    await page.bringToFront()
+    await page.waitForFunction(() => {
+      const { state, frame } = document.querySelector('#screen').dataset
+      return state === 'paused' || +frame >= 8
+    })
     if (await page.isVisible('#resume')) await click('resume')
     await until(8)
     const info = await page.locator('#screen').evaluate((e) => ({ ...e.dataset }))
@@ -41,7 +50,7 @@ async function exercise(browser, pal, model = 0, layout) {
     await click('tools')
     await page.waitForSelector('#playback[open]')
     assert.equal(await page.isVisible('#exportRam'), !!battery)
-    if (layout) assert.match(await page.textContent('#expansions'), /DSP-1/)
+    if (layout) assert.match(await page.textContent('#expansions'), sa1 ? /SA-1/ : /DSP-1/)
   }
   async function exported() {
     const [download] = await Promise.all([page.waitForEvent('download'), click('exportRam')])
@@ -77,7 +86,7 @@ async function exercise(browser, pal, model = 0, layout) {
     await until(40)
     await click('pause')
     await page.waitForSelector('#resume')
-    // Frame one has a pending pixel transfer or a partially read raster D.
+    // Frame one has a pixel transfer, partial raster word or pending SA-1 IRQ.
     while ((await frame()) > 1) {
       const current = await frame()
       await click('rewind')
@@ -100,7 +109,16 @@ async function exercise(browser, pal, model = 0, layout) {
     }
     await click('loadState')
     await message('Loaded frame 1')
-    if (battery) assert.deepEqual(await exported(), Buffer.alloc(battery, 0x37))
+    if (battery) {
+      const expected = Buffer.alloc(battery, 0x37)
+      // SA-1 writes both endpoints before frame one. The DSP-1
+      // cartridge waits for the next VBlank to finish its transfer.
+      if (sa1) {
+        expected[0] = 0x5a
+        expected[battery - 1] = 0xa5
+      }
+      assert.deepEqual(await exported(), expected)
+    }
     assert.equal(await frame(), 1)
     await click('closeTools')
     for (const [pressed, n] of [[true, 2], [false, 3]]) {
@@ -122,14 +140,14 @@ async function exercise(browser, pal, model = 0, layout) {
       await page.setInputFiles('#rom', {
         name: 'invalid.sfc', buffer: invalid, mimeType: 'application/octet-stream',
       })
-      await page.locator('#error').filter({ hasText: 'Unsupported DSP-1 layout' }).waitFor()
+      await page.locator('#error').filter({ hasText: sa1 ? 'Unsupported SA-1 layout' : 'Unsupported DSP-1 layout' }).waitFor()
       assert.equal(await frame(), 3)
     }
     assert.deepEqual(errors, [])
     console.log(browser.version(), name, pal ? 'PAL scalar → SIMD' : 'NTSC SIMD → scalar',
       'PASS rollback, rewind, IndexedDB, region isolation and both B-button edges')
   } catch (error) {
-    console.error(await page.locator('#screen').evaluate((e) => ({ ...e.dataset })), errors)
+    console.error(await page.locator('#screen').evaluate((e) => ({ ...e.dataset })), errors, await page.textContent('#error'))
     throw error
   } finally {
     await page.close()
@@ -140,6 +158,11 @@ try {
   for (const engine of (process.env.RIPPLE_ENGINES || 'chrome').split(',')) {
     const browser = await launch(engine, 'build/g32')
     try {
+      if (process.argv.includes('--sa1')) {
+        for (const pal of [false, true]) await exercise(browser, pal, 0, { sa1: true, ram: 3 })
+        await exercise(browser, false, 0, { sa1: true, ram: 0 })
+        continue
+      }
       if (process.argv.includes('--dsp1')) {
         for (const [i, layout] of layouts.entries()) await exercise(browser, !!(i % 2), 0, layout)
         continue

@@ -67,7 +67,7 @@ const ram = (c, size) => [...new Uint8Array(c.memory.buffer, c.wram(), size)]
 const expected = [0x52, 0x52, 0x51, 0x53, 0, 0x66, 0, 0x77, 0]
 
 for (const file of files) {
-  test(file + ' SA-1 selection is confined to the probe', () => {
+  test(file + ' SA-1 board selection and G42 rejection', () => {
     const old = session(file, cartridge(), control, 1)
     const p = session(file, cartridge(), probe, 1)
     for (const pal of [true, false]) {

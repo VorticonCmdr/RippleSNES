@@ -105,14 +105,13 @@ void sa1_math_write(Cart *c, unsigned a, uint8_t v) {
     sa1_reschedule(c);
 }
 
-void sa1_math_state(Cart *c, StateHandler *sh) {
-    Sa1 *d = c->deviceState;
+void sa1_math_state(Cart *c, Sa1 *d, StateHandler *sh) {
     Sa1Math *m = &d->math;
     sh_handleLongLongs(sh, &m->done, &m->ready, &m->result, &m->pending, NULL);
     sh_handleInts(sh, &m->address, &m->cursor, NULL);
     sh_handleWords(sh, &m->a, &m->b, &m->window, NULL);
     sh_handleBytes(sh, &m->mode, &m->overflow, &m->pendingOverflow, &m->shift, NULL);
-    if (!sh->saving) {
+    if (c && !sh->saving) {
         uint64_t now = c->snes->cycles;
         if (m->done <= now || m->done - now > 12) m->done = 0;
         if (m->ready <= now || m->ready - now > 4) m->ready = 0;

@@ -107,8 +107,7 @@ bool sa1_char_read(Cart *c, uint32_t address, uint8_t *value) {
     return true;
 }
 
-void sa1_char_state(Cart *c, StateHandler *sh) {
-    Sa1 *d = c->deviceState;
+void sa1_char_state(Cart *c, Sa1 *d, StateHandler *sh) {
     Sa1Chars *q = &d->chars;
     sh_handleLongLongs(sh, &q->next, NULL);
     sh_handleInts(sh, &q->source, &q->tile, &q->consumed, NULL);
@@ -117,7 +116,7 @@ void sa1_char_state(Cart *c, StateHandler *sh) {
     sh_handleBools(sh, &q->automatic, NULL);
     sh_handleByteArray(sh, q->brf, sizeof q->brf);
     sh_handleByteArray(sh, q->pixels, sizeof q->pixels);
-    if (!sh->saving) {
+    if (c && !sh->saving) {
         q->busyAt = 0;
         if (q->depth || q->automatic || q->next) {
             if ((q->depth != 2 && q->depth != 4 && q->depth != 8) ||

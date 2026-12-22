@@ -265,8 +265,7 @@ void sa1_sync(Cart *c, uint64_t now) {
     }
 }
 
-void sa1_timing_state(Cart *c, StateHandler *sh) {
-    Sa1 *d = c->deviceState;
+void sa1_timing_state(Cart *c, Sa1 *d, StateHandler *sh) {
     Sa1Timing *t = &d->timing;
     sh_handleLongLongs(sh, &t->next, &t->hostEnd, &t->refresh, NULL);
     sh_handleInts(sh, &t->high, NULL);
@@ -274,7 +273,7 @@ void sa1_timing_state(Cart *c, StateHandler *sh) {
     sh_handleBools(sh, &t->half, NULL);
     if (sh->saving) memset(t->data + t->used, 0, sizeof t->data - t->used);
     sh_handleByteArray(sh, t->data, sizeof t->data);
-    if (!sh->saving) {
+    if (c && !sh->saving) {
         if (t->used >= sizeof t->data || t->next > c->snes->cycles + 2 ||
                 (t->next && t->next <= c->snes->cycles)) *t = (Sa1Timing){0};
         c->snes->cartEvent = t->next ? t->next : UINT64_MAX;
