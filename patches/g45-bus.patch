@@ -1,0 +1,143 @@
+Reserve shared resources before advancing the master clock for a host
+access. Normal DMA selects the actual channel address after any HDMA.
+
+--- a/snes/snes.c
++++ b/snes/snes.c
+@@ -14,6 +14,7 @@
+ #include "cart.h"
+ #include "input.h"
+ #include "statehandler.h"
++#include "sa1.h"
+ 
+ static const double apuCyclesPerMaster = (32040 * 32) / (1364 * 262 * 60.0);
+ static const double apuCyclesPerMasterPal = (32040 * 32) / (1364 * 312 * 50.0);
+@@ -645,6 +646,7 @@
+   Snes* snes = (Snes*) mem;
+   int cycles = snes_getAccessTime(snes, adr);
+   snes_checkDma(snes->dma, cycles);
++  if(snes->cart->type == 7) sa1_host(snes, adr, cycles, false);
+   snes_cpuCycles(snes, cycles);
+   snes_write(snes, adr, val);
+ }
+--- a/snes/dma.c
++++ b/snes/dma.c
+@@ -8,6 +8,7 @@
+ #include "dma.h"
+ #include "snes.h"
+ #include "statehandler.h"
++#include "sa1.h"
+ 
+ static const int bAdrOffsets[8][4] = {
+   {0, 0, 0, 0},
+@@ -25,7 +26,7 @@
+ };
+ 
+ static void dma_transferByte(Dma* dma, uint16_t aAdr, uint8_t aBank, uint8_t bAdr, bool fromB);
+-static void dma_waitCycle(Dma* dma);
++static void dma_waitCycle(Dma* dma, DmaChannel* channel);
+ static void dma_doDma(Dma* dma, int cpuCycles);
+ static void dma_initHdma(Dma* dma, bool doSync, int cpuCycles);
+ static void dma_doHdma(Dma* dma, bool doSync, int cpuCycles);
+@@ -210,11 +211,17 @@
+   }
+ }
+ 
+-static void dma_waitCycle(Dma* dma) {
++static void dma_busCycle(Dma* dma, uint8_t bank, uint16_t address) {
++  if(dma->snes->cart->type == 7) sa1_host(dma->snes, (bank << 16) | address, 8, false);
++  snes_runCycles(dma->snes, 8);
++}
++
++static void dma_waitCycle(Dma* dma, DmaChannel* channel) {
+   // run hdma if requested, no sync (already sycned due to dma)
+   if(dma->hdmaInitRequested) dma_initHdma(dma, false, 0);
+   if(dma->hdmaRunRequested) dma_doHdma(dma, false, 0);
+-  snes_runCycles(dma->snes, 8);
++  if(channel) dma_busCycle(dma, channel->aBank, channel->aAdr);
++  else snes_runCycles(dma->snes, 8);
+ }
+ 
+ #ifdef DMA_SPAN
+@@ -232,7 +239,7 @@
+   // align to multiple of 8
+   snes_syncCycles(dma->snes, true, 8);
+   // full transfer overhead
+-  dma_waitCycle(dma);
++  dma_waitCycle(dma, NULL);
+ #ifdef DMA_MASK
+   while(dma->dmaMask) {
+     int i = __builtin_ctz(dma->dmaMask);
+@@ -241,7 +248,7 @@
+     if(!dma->channel[i].dmaActive) continue;
+ #endif
+     // do channel i
+-    dma_waitCycle(dma); // overhead per channel
++    dma_waitCycle(dma, NULL); // overhead per channel
+     int offIndex = 0;
+     while(dma->channel[i].dmaActive) {
+ #ifdef DMA_SPAN
+@@ -252,7 +259,7 @@
+         continue;
+       }
+ #endif
+-      dma_waitCycle(dma);
++      dma_waitCycle(dma, &dma->channel[i]);
+       dma_transferByte(
+         dma, dma->channel[i].aAdr, dma->channel[i].aBank,
+         dma->channel[i].bAdr + bAdrOffsets[dma->channel[i].mode][offIndex++], dma->channel[i].fromB
+@@ -302,14 +309,14 @@
+       // terminate any dma
+       dma_stop(dma, i);
+       // load address, repCount, and indirect address if needed
+-      snes_runCycles(dma->snes, 8);
+       dma->channel[i].tableAdr = dma->channel[i].aAdr;
++      dma_busCycle(dma, dma->channel[i].aBank, dma->channel[i].tableAdr);
+       dma->channel[i].repCount = dma_readA(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr++);
+       if(dma->channel[i].repCount == 0) dma->channel[i].terminated = true;
+       if(dma->channel[i].indirect) {
+-        snes_runCycles(dma->snes, 8);
++        dma_busCycle(dma, dma->channel[i].aBank, dma->channel[i].tableAdr);
+         dma->channel[i].size = dma_readA(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr++);
+-        snes_runCycles(dma->snes, 8);
++        dma_busCycle(dma, dma->channel[i].aBank, dma->channel[i].tableAdr);
+         dma->channel[i].size |= dma_readA(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr++) << 8;
+       }
+       dma->channel[i].doTransfer = true;
+@@ -355,13 +362,14 @@
+       // do the hdma
+       if(dma->channel[i].doTransfer) {
+         for(int j = 0; j < transferLength[dma->channel[i].mode]; j++) {
+-          snes_runCycles(dma->snes, 8);
+           if(dma->channel[i].indirect) {
++            dma_busCycle(dma, dma->channel[i].indBank, dma->channel[i].size);
+             dma_transferByte(
+               dma, dma->channel[i].size++, dma->channel[i].indBank,
+               dma->channel[i].bAdr + bAdrOffsets[dma->channel[i].mode][j], dma->channel[i].fromB
+             );
+           } else {
++            dma_busCycle(dma, dma->channel[i].aBank, dma->channel[i].tableAdr);
+             dma_transferByte(
+               dma, dma->channel[i].tableAdr++, dma->channel[i].aBank,
+               dma->channel[i].bAdr + bAdrOffsets[dma->channel[i].mode][j], dma->channel[i].fromB
+@@ -381,7 +389,7 @@
+     if(dma->channel[i].hdmaActive && !dma->channel[i].terminated) {
+       dma->channel[i].repCount--;
+       dma->channel[i].doTransfer = dma->channel[i].repCount & 0x80;
+-      snes_runCycles(dma->snes, 8);
++      dma_busCycle(dma, dma->channel[i].aBank, dma->channel[i].tableAdr);
+       uint8_t newRepCount = dma_readA(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr);
+       if((dma->channel[i].repCount & 0x7f) == 0) {
+         dma->channel[i].repCount = newRepCount;
+@@ -391,10 +399,10 @@
+             // if this is the last active channel, only fetch high, and use 0 for low
+             dma->channel[i].size = 0;
+           } else {
+-            snes_runCycles(dma->snes, 8);
++            dma_busCycle(dma, dma->channel[i].aBank, dma->channel[i].tableAdr);
+             dma->channel[i].size = dma_readA(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr++);
+           }
+-          snes_runCycles(dma->snes, 8);
++          dma_busCycle(dma, dma->channel[i].aBank, dma->channel[i].tableAdr);
+           dma->channel[i].size |= dma_readA(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr++) << 8;
+         }
+         if(dma->channel[i].repCount == 0) dma->channel[i].terminated = true;

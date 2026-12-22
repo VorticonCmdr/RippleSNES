@@ -1,6 +1,6 @@
 import { cartridge } from './cartridge.js'
 
-const root = process.env.RIPPLE_SA1_CPU === '1' ? 'build/g44' : 'build/g43'
+const root = process.env.RIPPLE_SA1_PROBE || (process.env.RIPPLE_SA1_CPU === '1' ? 'build/g44' : 'build/g43')
 export const probe = root + '/probe'
 export const control = root + '/g42'
 

@@ -60,8 +60,9 @@ emulator, with G34 and G25 controls for other cartridges.
 host memory probe. Kirby Super Star releases the second CPU on frame
 one. Two initial ROM mappings differ from Snes9x. [G44](g44.md)
 executes the second CPU in isolation. Generated programs run from
-ROM and both kinds of RAM in NTSC and PAL. The player remains on G42
-and GitHub Pages remains on G25.
+ROM and both kinds of RAM in NTSC and PAL. [G45](g45.md) runs both
+CPUs on the master clock. Shared-bus arbitration is provisional.
+The player remains on G42 and GitHub Pages remains on G25.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -272,7 +273,7 @@ with G42 controls. Keep the vendor snapshot unchanged.
 | --- | --- | --- |
 | [G43 · Board and host memory map](g43.md) | Recognize conventional SA-1 boards in a separate probe. Implement the SNES-side ROM banks, I-RAM, BW-RAM, protection, control and vector latches. Observe the first reset release without executing the second CPU. | Check header rejection, both regions, mirrors, remapping, host DMA, reset, battery, state interchange and swaps. Identify the first local handoff. Confirm G42 still rejects SA-1. |
 | [G44 · SA-1 CPU and private bus](g44.md) | Instantiate a second CPU with SA-1-specific callbacks, reset vector and memory view. Cover native and emulation modes, internal RAM aliases, bitmap access and private register ownership. | Run small instruction programs from ROM and RAM. Compare register and access traces, width changes, stack wrap, decimal mode, WAI, STP and reset. Verify CPU isolation. |
-| G45 · Clocks and shared buses | Advance the second CPU on the master clock. Resolve conflicts on ROM, I-RAM and BW-RAM including host DMA and refresh. Preserve ordering within instructions. | Compare single-step and batched event traces, both access orders, FastROM, waits, contention and partial saves. Check long runs for drift in both regions. |
+| [G45 · Clocks and shared buses](g45.md) | Advance the second CPU on the master clock. Resolve conflicts on ROM, I-RAM and BW-RAM including host DMA and refresh. Preserve ordering within instructions. | Compare single-step and batched event traces, both access orders, FastROM, waits, contention and partial saves. Check long runs for drift in both regions. |
 | G46 · Interrupts, messages and timers | Connect both directions of control, IRQ and NMI, interrupt vectors, wait and wake, counters, compare modes and latches. | Test simultaneous sources, masking, acknowledgement, retriggering, vector selection, wrap and races with reset. Keep host IRQ sources independent. |
 | G47 · Arithmetic and bitstream unit | Add multiply, divide, cumulative sums, overflow and variable-length ROM reads with their completion timing. | Check signed limits, zero divisors, 40-bit wrap, premature reads, bit lengths, automatic advancement, bank crossings and mid-operation saves against independent vectors. |
 | G48 · SA-1 DMA | Implement normal transfers among allowed devices, address/count rules, trigger writes, CPU stalls and completion interrupts. | Verify byte order, lengths, mirrors, invalid combinations, protection, collisions with host DMA and interruption or restoration during a transfer. |

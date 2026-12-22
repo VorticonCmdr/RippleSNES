@@ -10,9 +10,10 @@ for (const pal of [false, true]) {
     const result = referencePorts(rom, pal).subarray(0, expected.length)
     assert.deepEqual([...result], expected)
     for (const file of files) {
-      const { c, t } = session(file, rom, 'build/g44/probe', 7)
+      const root = process.env.RIPPLE_SA1_PROBE || 'build/g44'
+      const { c, t } = session(file, rom, root + '/probe', 7)
       t.run(0, 0)
-      for (let i = 0; i < 100; ++i) {
+      if (root === 'build/g44') for (let i = 0; i < 100; ++i) {
         if (c.step_sa1() === 1) break
       }
       for (let i = 0; i < 3; ++i) t.run(0, 0)

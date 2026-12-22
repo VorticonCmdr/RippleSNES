@@ -145,7 +145,10 @@ int main(int argc, char **argv) {
     Snes *s = board();
     banks(s);
     memory(s);
-#ifdef SA1_CPU
+#ifdef SA1_TIMING
+    extern void check_sa1_timing(Snes *);
+    check_sa1_timing(s);
+#elif defined(SA1_CPU)
     extern void check_sa1_cpu(Snes *);
     snes_reset(s, true);
     check_sa1_cpu(s);

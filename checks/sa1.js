@@ -59,6 +59,7 @@ function program(pal = false, backed = true) {
   write(0x2203, 0x78) // editing the vector must not change the captured PC
   code.push(0xdb)
   rom.set(code)
+  rom[0x1034] = 0xdb // STP after release in timed probes
   return rom
 }
 

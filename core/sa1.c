@@ -2,7 +2,9 @@
 #include "sa1.h"
 #include <stddef.h>
 
-#ifdef SA1_CPU
+#ifdef SA1_TIMING
+#define SA1_VERSION 3
+#elif defined(SA1_CPU)
 #define SA1_VERSION 2
 #else
 #define SA1_VERSION 1
@@ -16,15 +18,22 @@ static void reset(Cart *c) {
 }
 
 static void sync_board(Cart *c, uint64_t now) {
+#ifdef SA1_TIMING
+    sa1_sync(c, now);
+#else
     // The second CPU has no execution clock yet.
     (void)c;
     (void)now;
+#endif
 }
 
 static void state(Cart *c, StateHandler *sh) {
     Sa1 *d = c->deviceState;
 #ifdef SA1_CPU
     sa1_cpu_state(d, sh);
+#ifdef SA1_TIMING
+    sa1_timing_state(c, sh);
+#endif
 #endif
     sh_handleByteArray(sh, d->iram, sizeof d->iram);
     sh_handleByteArray(sh, d->banks, sizeof d->banks);
@@ -99,8 +108,14 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
         d->vectors[a - 0x2203] = v;
     } else if (a >= 0x2220 && a <= 0x2223) {
         d->banks[a - 0x2220] = v & 0x87;
+#ifdef SA1_TIMING
+        d->timing.high = 0;
+#endif
     } else switch (a) {
-        case 0x2200:
+        case 0x2200: {
+#ifdef SA1_TIMING
+            uint8_t previous = d->ccnt;
+#endif
 #ifdef SA1_CPU
             // Latch the entry at the edge, even if the host edits CRV again
             // before the first CPU step. A level write never restarts STP.
@@ -114,7 +129,11 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
                 d->released = true;
             }
             d->ccnt = v;
+#ifdef SA1_TIMING
+            sa1_control(c, previous);
+#endif
             break;
+        }
         case 0x2201: d->sie = v & 0xa0; break;
         case 0x2224: d->bmaps = v & 31; break;
         case 0x2226: d->sbwe = v & 0x80; break;

@@ -59,9 +59,9 @@ export function program(entry, pal, stop = 0xcb) {
 
 // G44 state version 2 ends with the original 2,067-byte board state.
 // The CPU precedes its eleven private bus and control bytes.
-export function cpuState({ bytes }) {
+export function cpuState({ bytes }, extra = 0) {
   const b = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length)
-  const start = b.readUInt32LE(8) - 2067 - 11 - 29
+  const start = b.readUInt32LE(8) - 2067 - extra - 11 - 29
   return {
     e: b[start + 8], waiting: b[start + 9], stopped: b[start + 10],
     reset: b[start + 14], k: b[start + 15],

@@ -14,6 +14,9 @@ _Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__ && sizeof(bool) == 1 &&
 static __attribute__((noinline)) uint8_t snes_readFallback(Snes *s, uint32_t adr) {
     int cycles = snes_getAccessTime(s, adr);
     snes_checkDma(s->dma, cycles);
+#ifdef SA1_TIMING
+    if (s->cart->type == 7) sa1_host(s, adr, cycles, true);
+#endif
     snes_cpuCycles(s, cycles);
     return snes_readBus(s, adr);
 }
