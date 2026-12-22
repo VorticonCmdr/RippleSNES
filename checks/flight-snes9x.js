@@ -36,11 +36,14 @@ export function referencePorts(rom, pal) {
 
 // Consume the reference stream one picture at a time. Never write game
 // images, audio, states or cartridge bytes to disk or the player directory.
-export async function replay(rom, pads, onFrame, kart = false) {
-  const prefix = kart ? 72 * 4 : 0
-  const child = spawn(frontend(kart), [String(rom.length)], {
+export async function replay(rom, pads, onFrame, mode = false) {
+  const kart = mode === true, kirby = mode === 'kirby'
+  const prefix = kart ? 72 * 4 : kirby ? 16 * 4 : 0
+  const library = kirby ? resolve('build/g50') : lib
+  const binary = kirby ? resolve(library, 'kirby-reference') : frontend(kart)
+  const child = spawn(binary, [String(rom.length)], {
     stdio: ['pipe', 'ignore', 'inherit', 'pipe'],
-    env: { ...process.env, DYLD_LIBRARY_PATH: lib, LD_LIBRARY_PATH: lib },
+    env: { ...process.env, DYLD_LIBRARY_PATH: library, LD_LIBRARY_PATH: library },
   })
   const exit = once(child, 'close')
   child.stdin.on('error', (err) => { if (err.code !== 'EPIPE') throw err })
@@ -57,7 +60,7 @@ export async function replay(rom, pads, onFrame, kart = false) {
       const start = buffer.byteOffset + prefix + 2
       const pixels = new Uint16Array(buffer.buffer, start, area)
       const pcm = new Int16Array(buffer.buffer, start + area * 2, n * 2)
-      const trace = kart ? new Uint32Array(buffer.buffer.slice(buffer.byteOffset, start - 2)) : null
+      const trace = prefix ? new Uint32Array(buffer.buffer.slice(buffer.byteOffset, start - 2)) : null
       onFrame(++index, pixels, pcm, trace)
       buffer = buffer.subarray(size)
     }

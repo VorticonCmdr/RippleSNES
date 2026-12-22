@@ -6,6 +6,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef KIRBY
+#include "kirby-trace.h"
+#endif
 #ifdef KART
 #include "kart-trace.h"
 bool observe_dsp(void);
@@ -70,7 +73,7 @@ int main(int argc, char **argv) {
     static uint8_t rom[4 << 20];
     bool ports = argc == 3 && (!strcmp(argv[2], "ntsc") || !strcmp(argv[2], "pal"));
     size_t size = argc >= 2 ? strtoul(argv[1], NULL, 10) : 1 << 20;
-    require(size == (1 << 19) || size == (1 << 20) || size == (2 << 20) || (ports && size == sizeof rom), "ROM size");
+    require(size == (1 << 19) || size == (1 << 20) || size == (2 << 20) || size == sizeof rom, "ROM size");
     FILE *out = fdopen(3, "wb");
     require(out && fread(rom, 1, size, stdin) == size, "ROM input");
     retro_set_environment(environment);
@@ -130,6 +133,11 @@ int main(int argc, char **argv) {
         KartTrace trace;
         collect_dsp(&trace);
         require(fwrite(&trace, sizeof trace, 1, out) == 1, "DSP trace");
+#endif
+#ifdef KIRBY
+        KirbyTrace *trace = retro_get_memory_data(0x534131);
+        require(trace && fwrite(trace, sizeof *trace, 1, out) == 1, "SA-1 trace");
+        memset(trace, 0, sizeof *trace);
 #endif
         require(fputc(samples & 255, out) != EOF && fputc(samples >> 8, out) != EOF &&
                 fwrite(screen, sizeof screen, 1, out) == 1 &&

@@ -134,6 +134,9 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
 }
 
 static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
+#ifdef SA1_BUS_TRACE
+    sa1_bus_trace(c, true, (bank << 16) | a, v);
+#endif
     Sa1 *d = c->deviceState;
     unsigned i;
     if (bw_address(c, bank, a, &i)) {

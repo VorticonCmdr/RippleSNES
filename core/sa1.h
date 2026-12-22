@@ -157,6 +157,10 @@ void sa1_char_tick(Cart *c, uint64_t at);
 void sa1_char_state(Cart *c, StateHandler *sh);
 #endif
 
+#ifdef SA1_BUS_TRACE
+void sa1_bus_trace(Cart *c, bool host, unsigned address, uint8_t value);
+#endif
+
 const CartDevice *sa1_board(const uint8_t *header, unsigned offset, unsigned length);
 
 #endif
