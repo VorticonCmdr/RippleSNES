@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict'
+import { launch } from '../lab/engine.js'
+import { serve } from '../lab/serve.js'
+import { boards, expansion, extended } from './boards.js'
+import { cartridge } from './cartridge.js'
+
+const { server, url } = await serve(process.env.RIPPLE_SITE || 'build/site')
+async function exercise(browser, schedule) {
+  const page = await browser.newPage()
+  const errors = []
+  page.setDefaultTimeout(10000)
+  page.on('pageerror', (err) => errors.push(err.message))
+  const info = () => page.locator('#screen').evaluate((e) => ({ ...e.dataset }))
+  const file = (bytes, name) => ({ name, buffer: bytes, mimeType: 'application/octet-stream' })
+  try {
+    if (schedule === 'main')
+      await page.addInitScript(() => {
+        WebAssembly.validate = () => false
+      })
+    await page.goto(url + '?schedule=' + schedule)
+    await page.waitForSelector('#choose:enabled')
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#choose')])
+    await chooser.setFiles(file(extended(true, 512), 'extended.smc'))
+    await page.waitForSelector('#region:text("ExLoROM · PAL")')
+    await page.waitForSelector('#pause:enabled')
+    if (await page.isVisible('#resume')) await page.click('#resume')
+    await page.waitForFunction(() => +document.querySelector('#screen').dataset.frame >= 5)
+    const start = await info()
+    assert.equal(start.thread, schedule === 'main' ? 'main' : 'worker')
+    assert.equal(start.module, schedule === 'main' ? 'player.wasm' : 'player-simd.wasm')
+    for (const chip of ['DSP-2', 'SA-1', 'Super FX', 'CX4', 'S-DD1']) {
+      await page.setInputFiles(
+        '#rom',
+        file(expansion(boards.find((b) => b[2] === chip)), 'board.sfc'),
+      )
+      await page.locator('#error').filter({ hasText: chip }).waitFor()
+      assert.equal(await page.textContent('#session'), 'extended.smc')
+      assert.equal((await info()).state, 'running')
+    }
+    await page.waitForFunction(
+      (n) => +document.querySelector('#screen').dataset.frame > n,
+      +start.frame,
+    )
+    await page.click('#tools')
+    await page.click('#saveState')
+    await page.locator('#toolMessage').filter({ hasText: 'Saved frame' }).waitFor()
+    const position = (await info()).frame
+    await page.click('#closeTools')
+    await page.setInputFiles('#rom', file(cartridge(), 'base.sfc'))
+    await page.waitForSelector('#region:text("LoROM · NTSC")')
+    assert.equal(await page.isVisible('#error'), false)
+    await page.setInputFiles('#rom', file(extended(true), 'renamed.sfc'))
+    await page.waitForSelector('#region:text("ExLoROM · PAL")')
+    await page.waitForSelector('#pause:enabled')
+    await page.click('#tools')
+    await page.click('#loadState')
+    await page.locator('#toolMessage').filter({ hasText: 'Loaded frame' }).waitFor()
+    assert.equal((await info()).frame, position)
+    assert.deepEqual(errors, [])
+    console.log(
+      browser.version(),
+      start.thread,
+      start.module,
+      'PASS ExLoROM, unsupported boards, replacement and state',
+    )
+  } finally {
+    await page.close()
+  }
+}
+try {
+  for (const name of (process.env.RIPPLE_ENGINES || 'chrome').split(',')) {
+    const browser = await launch(name, 'build/g12')
+    try {
+      await exercise(browser, 'poll')
+      await exercise(browser, 'main')
+    } finally {
+      await browser.close()
+    }
+  }
+} finally {
+  server.close()
+}

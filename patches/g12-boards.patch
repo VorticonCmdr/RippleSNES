@@ -1,0 +1,112 @@
+--- a/snes/snes_other.c
++++ b/snes/snes_other.c
+@@ -11,7 +11,8 @@
+ #include "dsp.h"
+ #include "statehandler.h"
+ 
+-static const int stateVersion = 2;
++// Different I/O serialization from the reference core.
++static const int stateVersion = 3;
+ /*
+ 1: initial version
+ 2: change snes->cycles/syncCycle to uint64
+@@ -55,19 +56,36 @@
+   }
+   // The host strips copier headers. Compare only aligned candidate banks.
+   CartHeader selected = {0};
+-  const int offsets[] = {0x7fc0, 0xffc0, 0x40ffc0};
+-  for(int i = 0; i < 3; i++) {
++  const int offsets[] = {0x7fc0, 0xffc0, 0x407fc0, 0x40ffc0};
++  int selectedPos = 0;
++  bool ambiguous = false;
++  for(int i = 0; i < 4; i++) {
+     int pos = offsets[i];
+     if(pos + 64 > length) continue;
+     CartHeader candidate = {0};
+     readHeader(data, length, pos, &candidate);
+-    if(candidate.score > 0 && candidate.score >= selected.score) selected = candidate;
+-  }
+-  if(!selected.cartType || selected.coprocessor || selected.chips > 2) return false;
++    if(pos == 0x407fc0) {
++      // Only the unambiguous, non-interleaved 8 MiB big-first layout.
++      if(length != 0x800000 || data[pos + 0x17] != 13 ||
++          candidate.checksum + candidate.checksumComplement != 0xffff ||
++          (candidate.type != 0 && candidate.type != 2)) continue;
++      candidate.cartType = 4;
++    }
++    if(candidate.score > 0 && candidate.score >= selected.score) {
++      ambiguous = candidate.score == selected.score &&
++                  (candidate.cartType == 4 || selected.cartType == 4);
++      selected = candidate;
++      selectedPos = pos;
++    }
++  }
++  if(!selected.cartType || ambiguous) return false;
++  const uint8_t* h = data + selectedPos;
++  snes->cart->board = h[0x15] | (h[0x16] << 8) | (h[0x17] << 16) | ((uint32_t)h[0x1a] << 24);
++  if(selected.coprocessor || selected.chips > 2) return false;
+   if(selected.speed != 2 && selected.speed != 3) return false;
+   const int types[] = {0, 0, 1, 5};
+-  if(selected.type != types[selected.cartType]) return false;
+-  if(selected.cartType != 3 && length > 0x400000) return false;
++  if(selected.cartType != 4 && selected.type != types[selected.cartType]) return false;
++  if(selected.cartType < 3 && length > 0x400000) return false;
+   if(selected.chips && selected.ramSize > 0x80000) return false;
+   // expand to a power of 2
+   int newLength = 0x8000;
+--- a/snes/cart.h
++++ b/snes/cart.h
+@@ -21,6 +21,7 @@
+ struct Cart {
+   Snes* snes;
+   uint8_t type;
++  uint32_t board; // selected header for diagnostics, even on unsupported boards
+ 
+   uint8_t* rom;
+   uint32_t romSize;
+--- a/snes/cart.c
++++ b/snes/cart.c
+@@ -19,6 +19,7 @@
+   Cart* cart = malloc(sizeof(Cart));
+   cart->snes = snes;
+   cart->type = 0;
++  cart->board = 0;
+ #ifdef BUS_MAP
+   memset(cart->pages, 0, sizeof(cart->pages));
+ #endif
+@@ -99,6 +100,7 @@
+ uint8_t cart_read(Cart* cart, uint8_t bank, uint16_t adr) {
+   switch(cart->type) {
+     case 0: return cart->snes->openBus;
++    case 4:
+     case 1: return cart_readLorom(cart, bank, adr);
+     case 2: return cart_readHirom(cart, bank, adr);
+     case 3: return cart_readExHirom(cart, bank, adr);
+@@ -109,6 +111,7 @@
+ void cart_write(Cart* cart, uint8_t bank, uint16_t adr, uint8_t val) {
+   switch(cart->type) {
+     case 0: break;
++    case 4:
+     case 1: cart_writeLorom(cart, bank, adr, val); break;
+     case 2: cart_writeHirom(cart, bank, adr, val); break;
+     case 3: cart_writeHirom(cart, bank, adr, val); break;
+@@ -120,16 +123,17 @@
+     // banks 70-7e and f0-ff, adr 0000-7fff
+     return cart->ram[(((bank & 0xf) << 15) | adr) & (cart->ramSize - 1)];
+   }
++  unsigned half = cart->type == 4 && bank < 0x80 ? 0x400000 : 0;
+   bank &= 0x7f;
+   if(adr >= 0x8000 || bank >= 0x40) {
+     // adr 8000-ffff in all banks or all addresses in banks 40-7f and c0-ff
+-    return cart->rom[((bank << 15) | (adr & 0x7fff)) & (cart->romSize - 1)];
++    return cart->rom[(half | (bank << 15) | (adr & 0x7fff)) & (cart->romSize - 1)];
+   }
+   return cart->snes->openBus;
+ }
+ 
+ static void cart_writeLorom(Cart* cart, uint8_t bank, uint16_t adr, uint8_t val) {
+-  if(((bank >= 0x70 && bank < 0x7e) || bank > 0xf0) && adr < 0x8000 && cart->ramSize > 0) {
++  if(((bank >= 0x70 && bank < 0x7e) || bank >= 0xf0) && adr < 0x8000 && cart->ramSize > 0) {
+     // banks 70-7e and f0-ff, adr 0000-7fff
+     cart->ram[(((bank & 0xf) << 15) | adr) & (cart->ramSize - 1)] = val;
+   }

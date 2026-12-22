@@ -79,7 +79,9 @@ export function playerTools(api) {
   }
   async function open(info) {
     flush()
-    session = info
+    // G12 serializes the whole I/O port. Keep the two slot formats
+    // separate while continuing to share the raw battery by payload.
+    session = { ...info, slot: info.compat ? 'g12:' + info.key : info.key }
     recording = info.recording
     movie = finished = blocked = false
     speed = 1
@@ -165,12 +167,12 @@ export function playerTools(api) {
   $('saveState').onclick = () =>
     task(async () => {
       const state = await api.call('save')
-      await saveSlot(session.key, state)
+      await saveSlot(session.slot, state)
       message('Saved frame ' + state.position + ' on this device.')
     })
   $('loadState').onclick = () =>
     task(async () => {
-      await move('restore', await readSlot(session.key))
+      await move('restore', await readSlot(session.slot))
       message('Loaded frame ' + api.frame() + '.')
     })
   $('exportRam').onclick = () => {

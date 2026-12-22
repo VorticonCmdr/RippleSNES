@@ -45,7 +45,7 @@ player makes no upload, ROM download or persistence requests.
 ## Build variants and tests
 
 The default build keeps LakeSnes CPU, rendering and clock behavior. Every
-variant applies the same bounded cartridge loader to a temporary source copy.
+variant applies a bounded cartridge loader to a temporary source copy.
 Use `--mode1` and `--events` independently or together to opt into the
 guarded renderer and event-driven clock. Each build replaces the local site.
 
@@ -253,6 +253,20 @@ frame advance. Battery saves and state slots stay in this browser on
 this origin. Loading an older state or rewinding also restores its RAM.
 
 See the [G11 guide](docs/g11.md) and [verification results](docs/g11-results.md).
+
+## G12 Compatibility
+
+```sh
+npm run g12:build
+npm run g12:check
+npm run start:isolated
+```
+
+[G12](docs/g12.md) adds emulation-mode CPU fixes, corrected controller
+and counter latches, DMA restrictions, LoROM SRAM writes through bank
+`$F0` and 8 MiB big-first ExLoROM. The player identifies several
+unsupported expansion chips. G12 shares G11 battery saves and keeps
+a separate state slot. See [tests and limits](docs/g12-results.md).
 
 ## Sources and licenses
 

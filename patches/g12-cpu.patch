@@ -1,0 +1,156 @@
+--- a/snes/cpu.c
++++ b/snes/cpu.c
+@@ -209,6 +209,7 @@
+   if(!check) cpu_checkInt(cpu);
+   uint8_t value = cpu_readOpcode(cpu);
+   if(check) {
++    if(cpu->e && ((cpu->pc ^ (cpu->pc + (int8_t)value)) & 0x100)) cpu_idle(cpu);
+     cpu_checkInt(cpu);
+     cpu_idle(cpu); // taken branch: 1 extra cycle
+     cpu->pc += (int8_t) value;
+@@ -259,18 +260,19 @@
+ 
+ static void cpu_doInterrupt(Cpu* cpu) {
+   cpu_idle(cpu);
+-  cpu_pushByte(cpu, cpu->k);
++  if(!cpu->e) cpu_pushByte(cpu, cpu->k);
+   cpu_pushWord(cpu, cpu->pc, false);
+-  cpu_pushByte(cpu, cpu_getFlags(cpu));
++  // In emulation mode hardware interrupts stack B clear.
++  cpu_pushByte(cpu, cpu_getFlags(cpu) & (cpu->e ? 0xef : 0xff));
+   cpu->i = true;
+   cpu->d = false;
+   cpu->k = 0;
+   cpu->intWanted = false;
+   if(cpu->nmiWanted) {
+     cpu->nmiWanted = false;
+-    cpu->pc = cpu_readWord(cpu, 0xffea, 0xffeb, false);
++    cpu->pc = cpu_readWord(cpu, cpu->e ? 0xfffa : 0xffea, cpu->e ? 0xfffb : 0xffeb, false);
+   } else { // irq
+-    cpu->pc = cpu_readWord(cpu, 0xffee, 0xffef, false);
++    cpu->pc = cpu_readWord(cpu, cpu->e ? 0xfffe : 0xffee, cpu->e ? 0xffff : 0xffef, false);
+   }
+ }
+ 
+@@ -305,26 +307,33 @@
+   return (cpu->dp + adr + 1) & 0xffff;
+ }
+ 
++// Legacy short direct modes wrap within an aligned page in emulation.
++// Long indirect and PEI deliberately retain their 16-bit increment.
++static inline uint16_t cpu_direct(Cpu* cpu, unsigned offset) {
++  if(cpu->e && !(cpu->dp & 0xff)) return cpu->dp | (offset & 0xff);
++  return cpu->dp + offset;
++}
++
+ static uint32_t cpu_adrDpx(Cpu* cpu, uint32_t* low) {
+   uint8_t adr = cpu_readOpcode(cpu);
+   if(cpu->dp & 0xff) cpu_idle(cpu); // dpr not 0: 1 extra cycle
+   cpu_idle(cpu);
+-  *low = (cpu->dp + adr + cpu->x) & 0xffff;
+-  return (cpu->dp + adr + cpu->x + 1) & 0xffff;
++  *low = cpu_direct(cpu, adr + cpu->x);
++  return cpu_direct(cpu, adr + cpu->x + 1);
+ }
+ 
+ static uint32_t cpu_adrDpy(Cpu* cpu, uint32_t* low) {
+   uint8_t adr = cpu_readOpcode(cpu);
+   if(cpu->dp & 0xff) cpu_idle(cpu); // dpr not 0: 1 extra cycle
+   cpu_idle(cpu);
+-  *low = (cpu->dp + adr + cpu->y) & 0xffff;
+-  return (cpu->dp + adr + cpu->y + 1) & 0xffff;
++  *low = cpu_direct(cpu, adr + cpu->y);
++  return cpu_direct(cpu, adr + cpu->y + 1);
+ }
+ 
+ static uint32_t cpu_adrIdp(Cpu* cpu, uint32_t* low) {
+   uint8_t adr = cpu_readOpcode(cpu);
+   if(cpu->dp & 0xff) cpu_idle(cpu); // dpr not 0: 1 extra cycle
+-  uint16_t pointer = cpu_readWord(cpu, (cpu->dp + adr) & 0xffff, (cpu->dp + adr + 1) & 0xffff, false);
++  uint16_t pointer = cpu_readWord(cpu, cpu_direct(cpu, adr), cpu_direct(cpu, adr + 1), false);
+   *low = (cpu->db << 16) + pointer;
+   return ((cpu->db << 16) + pointer + 1) & 0xffffff;
+ }
+@@ -333,7 +342,7 @@
+   uint8_t adr = cpu_readOpcode(cpu);
+   if(cpu->dp & 0xff) cpu_idle(cpu); // dpr not 0: 1 extra cycle
+   cpu_idle(cpu);
+-  uint16_t pointer = cpu_readWord(cpu, (cpu->dp + adr + cpu->x) & 0xffff, (cpu->dp + adr + cpu->x + 1) & 0xffff, false);
++  uint16_t pointer = cpu_readWord(cpu, cpu_direct(cpu, adr + cpu->x), cpu_direct(cpu, adr + cpu->x + 1), false);
+   *low = (cpu->db << 16) + pointer;
+   return ((cpu->db << 16) + pointer + 1) & 0xffffff;
+ }
+@@ -341,7 +350,7 @@
+ static uint32_t cpu_adrIdy(Cpu* cpu, uint32_t* low, bool write) {
+   uint8_t adr = cpu_readOpcode(cpu);
+   if(cpu->dp & 0xff) cpu_idle(cpu); // dpr not 0: 1 extra cycle
+-  uint16_t pointer = cpu_readWord(cpu, (cpu->dp + adr) & 0xffff, (cpu->dp + adr + 1) & 0xffff, false);
++  uint16_t pointer = cpu_readWord(cpu, cpu_direct(cpu, adr), cpu_direct(cpu, adr + 1), false);
+   // writing opcode or x = 0 or page crossed: 1 extra cycle
+   if(write || !cpu->xf || ((pointer >> 8) != ((pointer + cpu->y) >> 8))) cpu_idle(cpu);
+   *low = ((cpu->db << 16) + pointer + cpu->y) & 0xffffff;
+@@ -798,13 +807,13 @@
+   switch(opcode) {
+     case 0x00: { // brk imm(s)
+       cpu_readOpcode(cpu);
+-      cpu_pushByte(cpu, cpu->k);
++      if(!cpu->e) cpu_pushByte(cpu, cpu->k);
+       cpu_pushWord(cpu, cpu->pc, false);
+       cpu_pushByte(cpu, cpu_getFlags(cpu));
+       cpu->i = true;
+       cpu->d = false;
+       cpu->k = 0;
+-      cpu->pc = cpu_readWord(cpu, 0xffe6, 0xffe7, true);
++      cpu->pc = cpu_readWord(cpu, cpu->e ? 0xfffe : 0xffe6, cpu->e ? 0xffff : 0xffe7, true);
+       break;
+     }
+     case 0x01: { // ora idx
+@@ -815,13 +824,13 @@
+     }
+     case 0x02: { // cop imm(s)
+       cpu_readOpcode(cpu);
+-      cpu_pushByte(cpu, cpu->k);
++      if(!cpu->e) cpu_pushByte(cpu, cpu->k);
+       cpu_pushWord(cpu, cpu->pc, false);
+       cpu_pushByte(cpu, cpu_getFlags(cpu));
+       cpu->i = true;
+       cpu->d = false;
+       cpu->k = 0;
+-      cpu->pc = cpu_readWord(cpu, 0xffe4, 0xffe5, true);
++      cpu->pc = cpu_readWord(cpu, cpu->e ? 0xfff4 : 0xffe4, cpu->e ? 0xfff5 : 0xffe5, true);
+       break;
+     }
+     case 0x03: { // ora sr
+@@ -976,7 +985,7 @@
+     }
+     case 0x1b: { // tcs imp
+       cpu_adrImp(cpu);
+-      cpu->sp = cpu->a;
++      cpu->sp = cpu->e ? 0x100 | (cpu->a & 0xff) : cpu->a;
+       break;
+     }
+     case 0x1c: { // trb abs
+@@ -1214,9 +1223,11 @@
+       cpu_idle(cpu);
+       cpu_idle(cpu);
+       cpu_setFlags(cpu, cpu_pullByte(cpu));
+-      cpu->pc = cpu_pullWord(cpu, false);
+-      cpu_checkInt(cpu);
+-      cpu->k = cpu_pullByte(cpu);
++      cpu->pc = cpu_pullWord(cpu, cpu->e);
++      if(!cpu->e) {
++        cpu_checkInt(cpu);
++        cpu->k = cpu_pullByte(cpu);
++      }
+       break;
+     }
+     case 0x41: { // eor idx
+@@ -1822,7 +1833,7 @@
+     }
+     case 0x9a: { // txs imp
+       cpu_adrImp(cpu);
+-      cpu->sp = cpu->x;
++      cpu->sp = cpu->e ? 0x100 | (cpu->x & 0xff) : cpu->x;
+       break;
+     }
+     case 0x9b: { // txy imp

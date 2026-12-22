@@ -1,0 +1,181 @@
+--- a/snes/snes.h
++++ b/snes/snes.h
+@@ -50,7 +50,7 @@
+   uint16_t portAutoRead[4]; // as read by auto-joypad read
+   bool autoJoyRead;
+   uint16_t autoJoyTimer; // times how long until reading is done
+-  bool ppuLatch;
++  uint8_t ioPort;
+   // multiplication/division
+   uint8_t multiplyA;
+   uint16_t multiplyResult;
+--- a/snes/snes.c
++++ b/snes/snes.c
+@@ -80,7 +80,7 @@
+   memset(snes->portAutoRead, 0, sizeof(snes->portAutoRead));
+   snes->autoJoyRead = false;
+   snes->autoJoyTimer = 0;
+-  snes->ppuLatch = false;
++  snes->ioPort = 0xff;
+   snes->multiplyA = 0xff;
+   snes->multiplyResult = 0xfe01;
+   snes->divideA = 0xffff;
+@@ -93,9 +93,9 @@
+   snes->clockEvent = 0;
+   sh_handleBools(sh,
+     &snes->palTiming, &snes->hIrqEnabled, &snes->vIrqEnabled, &snes->nmiEnabled, &snes->inNmi, &snes->irqCondition,
+-    &snes->inIrq, &snes->inVblank, &snes->autoJoyRead, &snes->ppuLatch, &snes->fastMem, NULL
++    &snes->inIrq, &snes->inVblank, &snes->autoJoyRead, &snes->fastMem, NULL
+   );
+-  sh_handleBytes(sh, &snes->multiplyA, &snes->openBus, NULL);
++  sh_handleBytes(sh, &snes->multiplyA, &snes->openBus, &snes->ioPort, NULL);
+   sh_handleWords(sh,
+     &snes->hPos, &snes->vPos, &snes->hTimer, &snes->vTimer,
+     &snes->portAutoRead[0], &snes->portAutoRead[1], &snes->portAutoRead[2], &snes->portAutoRead[3],
+@@ -347,7 +347,7 @@
+       return val | (snes->openBus & 0x3e);
+     }
+     case 0x4213: {
+-      return snes->ppuLatch << 7; // IO-port
++      return snes->ioPort; // standard pads do not drive either I/O pin
+     }
+     case 0x4214: {
+       return snes->divideResult & 0xff;
+@@ -400,11 +400,11 @@
+       break;
+     }
+     case 0x4201: {
+-      if(!(val & 0x80) && snes->ppuLatch) {
++      if(!(val & 0x80) && (snes->ioPort & 0x80)) {
+         // latch the ppu
+         ppu_read(snes->ppu, 0x37);
+       }
+-      snes->ppuLatch = val & 0x80;
++      snes->ioPort = val;
+       break;
+     }
+     case 0x4202: {
+--- a/snes/ppu.c
++++ b/snes/ppu.c
+@@ -751,7 +751,7 @@
+       return ppu->ppu1openBus;
+     }
+     case 0x37: {
+-      // TODO: only when ppulatch is set
++      if(!(ppu->snes->ioPort & 0x80)) return ppu->snes->openBus;
+       ppu->hCount = ppu->snes->hPos / 4;
+       ppu->vCount = ppu->snes->vPos;
+       ppu->countersLatched = true;
+@@ -842,7 +842,7 @@
+       val |= ppu->ppu2openBus & 0x20;
+       val |= ppu->countersLatched << 6;
+       val |= ppu->evenFrame << 7;
+-      ppu->countersLatched = false; // TODO: only when ppulatch is set
++      if(ppu->snes->ioPort & 0x80) ppu->countersLatched = false;
+       ppu->hCountSecond = false;
+       ppu->vCountSecond = false;
+       ppu->ppu2openBus = val;
+--- a/snes/input.c
++++ b/snes/input.c
+@@ -36,12 +36,12 @@
+ }
+ 
+ void input_latch(Input* input, bool value) {
++  if(input->latchLine && !value) input->latchedState = input->currentState;
+   input->latchLine = value;
+-  if(input->latchLine) input->latchedState = input->currentState;
+ }
+ 
+ uint8_t input_read(Input* input) {
+-  if(input->latchLine) input->latchedState = input->currentState;
++  if(input->latchLine) return input->currentState & 1;
+   uint8_t ret = input->latchedState & 1;
+   input->latchedState >>= 1;
+   input->latchedState |= 0x8000;
+--- a/snes/dma.c
++++ b/snes/dma.c
+@@ -271,6 +271,19 @@
+   snes_syncCycles(dma->snes, false, cpuCycles);
+ }
+ 
++// Apply the same A-bus restrictions to table fetches and transfer data.
++static bool dma_validA(uint32_t address) {
++  if(address & 0x400000) return true;
++  uint16_t a = address;
++  return !((a >= 0x2100 && a < 0x2200) || (a >= 0x4000 && a < 0x4220) ||
++           (a >= 0x4300 && a < 0x4380));
++}
++
++static uint8_t dma_readA(Snes* snes, uint32_t address) {
++  if(!dma_validA(address)) return snes->openBus = 0;
++  return snes_read(snes, address);
++}
++
+ static void dma_initHdma(Dma* dma, bool doSync, int cpuCycles) {
+   dma->hdmaInitRequested = false;
+   bool hdmaEnabled = false;
+@@ -291,13 +304,13 @@
+       // load address, repCount, and indirect address if needed
+       snes_runCycles(dma->snes, 8);
+       dma->channel[i].tableAdr = dma->channel[i].aAdr;
+-      dma->channel[i].repCount = snes_read(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr++);
++      dma->channel[i].repCount = dma_readA(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr++);
+       if(dma->channel[i].repCount == 0) dma->channel[i].terminated = true;
+       if(dma->channel[i].indirect) {
+         snes_runCycles(dma->snes, 8);
+-        dma->channel[i].size = snes_read(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr++);
++        dma->channel[i].size = dma_readA(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr++);
+         snes_runCycles(dma->snes, 8);
+-        dma->channel[i].size |= snes_read(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr++) << 8;
++        dma->channel[i].size |= dma_readA(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr++) << 8;
+       }
+       dma->channel[i].doTransfer = true;
+     }
+@@ -369,7 +382,7 @@
+       dma->channel[i].repCount--;
+       dma->channel[i].doTransfer = dma->channel[i].repCount & 0x80;
+       snes_runCycles(dma->snes, 8);
+-      uint8_t newRepCount = snes_read(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr);
++      uint8_t newRepCount = dma_readA(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr);
+       if((dma->channel[i].repCount & 0x7f) == 0) {
+         dma->channel[i].repCount = newRepCount;
+         dma->channel[i].tableAdr++;
+@@ -379,10 +392,10 @@
+             dma->channel[i].size = 0;
+           } else {
+             snes_runCycles(dma->snes, 8);
+-            dma->channel[i].size = snes_read(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr++);
++            dma->channel[i].size = dma_readA(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr++);
+           }
+           snes_runCycles(dma->snes, 8);
+-          dma->channel[i].size |= snes_read(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr++) << 8;
++          dma->channel[i].size |= dma_readA(dma->snes, (dma->channel[i].aBank << 16) | dma->channel[i].tableAdr++) << 8;
+         }
+         if(dma->channel[i].repCount == 0) dma->channel[i].terminated = true;
+         dma->channel[i].doTransfer = true;
+@@ -393,19 +406,17 @@
+ }
+ 
+ static void dma_transferByte(Dma* dma, uint16_t aAdr, uint8_t aBank, uint8_t bAdr, bool fromB) {
+-  // accessing 0x2180 via b-bus while a-bus accesses ram gives open bus
++  // WRAM cannot drive both buses during a transfer through WMDATA.
+   bool validB = !(bAdr == 0x80 && (aBank == 0x7e || aBank == 0x7f || (
+     (aBank < 0x40 || (aBank >= 0x80 && aBank < 0xc0)) && aAdr < 0x2000
+   )));
+-  // accesing b-bus, or dma regs via a-bus gives open bus
+-  bool validA = !((aBank < 0x40 || (aBank >= 0x80 && aBank < 0xc0)) && (
+-    aAdr == 0x420b || aAdr == 0x420c || (aAdr >= 0x4300 && aAdr < 0x4380) || (aAdr >= 0x2100 && aAdr < 0x2200)
+-  ));
++  uint32_t address = (aBank << 16) | aAdr;
+   if(fromB) {
+-    uint8_t val = validB ? snes_readBBus(dma->snes, bAdr) : dma->snes->openBus;
+-    if(validA) snes_write(dma->snes, (aBank << 16) | aAdr, val);
++    uint8_t val = validB ? snes_readBBus(dma->snes, bAdr) : 0;
++    dma->snes->openBus = val;
++    if(dma_validA(address)) snes_write(dma->snes, address, val);
+   } else {
+-    uint8_t val = validA ? snes_read(dma->snes, (aBank << 16) | aAdr) : dma->snes->openBus;
++    uint8_t val = dma_readA(dma->snes, address);
+     if(validB) snes_writeBBus(dma->snes, bAdr, val);
+   }
+ }

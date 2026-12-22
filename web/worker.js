@@ -220,6 +220,7 @@ async function command(data) {
       return {
         capacity: core.rom_capacity(),
         tools: !!core.save_state,
+        compat: !!core.cartridge_board,
         module: loadedModule,
         offscreen:
           config.offscreen &&
@@ -241,7 +242,12 @@ async function command(data) {
         config.record = data.record ?? config.record
         if (core.save_state) timeline = playback(core, config.record)
       }
-      return { mapper, pal: !!core.is_pal(), batterySize: core.battery_size?.() }
+      return {
+        mapper,
+        pal: !!core.is_pal(),
+        batterySize: core.battery_size?.(),
+        board: core.cartridge_board?.(),
+      }
     }
     case 'tool':
       return timeline.action(data.action, data.value)

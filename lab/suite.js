@@ -148,7 +148,7 @@ export function videoSwitch(mixed = false) {
 }
 
 // Upload a tiny original SPC700 noise instrument through the IPL port handshake.
-export function sound(echo = false) {
+export function sound(echo = false, uploadDelay = 0) {
   const spc = []
   for (const [reg, value] of [
     [0x6c, 0x3c],
@@ -179,7 +179,7 @@ export function sound(echo = false) {
     spc.push(0x8f, reg, 0xf2, 0x8f, value, 0xf3) // MOV dp,#imm
   }
   spc.push(0x2f, 0xfe) // BRA forever
-  return upload(spc)
+  return upload(spc, false, uploadDelay)
 }
 
 // Three voices share a looping four-block sample. Vary pitch, signed
@@ -220,7 +220,7 @@ function instrument() {
   return upload(spc, true)
 }
 
-function upload(spc, timers = false) {
+function upload(spc, timers = false, uploadDelay = 0) {
   const rom = cartridge()
   const code = [0x78]
   const port = (index, v) => code.push(0xa9, v, 0x8d, 0x40 + index, 0x21)
@@ -233,6 +233,7 @@ function upload(spc, timers = false) {
   wait(0xcc)
   spc.forEach((v, i) => {
     port(1, v)
+    for (let n = 0; n < uploadDelay; n++) code.push(0xea) // CPU NOP before byte index
     port(0, i)
     wait(i)
   })

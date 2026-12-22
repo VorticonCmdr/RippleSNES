@@ -52,6 +52,10 @@
     "g11:check": "node --test checks/playback.js",
     "g11:browser": "node checks/playback-browser.js",
     "g11:bench": "node lab/playback.js",
+    "g12:build": "python3 build.py --g12",
+    "g12:check": "python3 checks/compatibility.py && node --test checks/compatibility.js",
+    "g12:vectors": "python3 checks/vectors.py",
+    "g12:browser": "node checks/compatibility-browser.js",
     "start:isolated": "node lab/serve.js"
   },
   "devDependencies": {

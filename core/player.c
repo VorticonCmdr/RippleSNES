@@ -11,6 +11,10 @@ int printf(const char *format, ...) {
 #endif
 
 static Snes *console;
+#ifdef G12_COMPAT
+static uint32_t board;
+uint32_t cartridge_board(void) { return board; }
+#endif
 static uint8_t input[0x800000 + 512];
 static uint32_t pixels[512 * 480];
 static int16_t pcm[960 * 2];
@@ -52,11 +56,18 @@ static void clear_output(void) {
 
 // Return the mapper number on success. A rejected file leaves the old game intact.
 int load_rom(unsigned length) {
+#ifdef G12_COMPAT
+    board = 0;
+#endif
     if (length > sizeof input || length < 0x8000) return 0;
     unsigned prefix = length % 0x8000;
     if (prefix != 0 && prefix != 512) return 0;
     Snes *next = snes_init();
-    if (!snes_loadRom(next, input + prefix, length - prefix)) {
+    bool accepted = snes_loadRom(next, input + prefix, length - prefix);
+#ifdef G12_COMPAT
+    board = next->cart->board;
+#endif
+    if (!accepted) {
         snes_free(next);
         return 0;
     }
@@ -64,9 +75,13 @@ int load_rom(unsigned length) {
     console = next;
 #ifdef PLAYER_TOOLS
     // Only header type 02 has battery-backed SRAM. Type 01 is volatile.
+#ifdef G12_COMPAT
+    battery = ((board >> 8) & 255) == 2 ? console->cart->ramSize : 0;
+#else
     const unsigned headers[] = {0, 0x7fc0, 0xffc0, 0x40ffc0};
     unsigned header = prefix + headers[console->cart->type];
     battery = input[header + 0x16] == 2 ? console->cart->ramSize : 0;
+#endif
     lake_size = 0;
 #endif
     clear_output();

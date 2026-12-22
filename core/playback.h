@@ -9,7 +9,7 @@ void power_on(void) {
     reset();
 }
 
-// LakeSnes v2 covers hardware and cart RAM. Append the host sample phase,
+// The LakeSnes state covers hardware and cart RAM. Append the host sample phase,
 // DSP history and both fields (including the other interlace field).
 // Serialize no host pointers, derived caches or struct padding.
 static unsigned extra_state(uint8_t *dst, bool loading) {

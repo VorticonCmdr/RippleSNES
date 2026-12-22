@@ -2,7 +2,7 @@ import { playback } from './playback.js'
 import { playerTools, identify } from './tools.js'
 import { client } from './client.js'
 import { policy } from './scheduling.js'
-import { loadCore, loadedModule, supportsSimd } from './loader.js'
+import { boardName, loadCore, loadedModule, supportsSimd } from './loader.js'
 import { presenter } from './video.js'
 import { recorder } from './recorder.js'
 import { touchInput } from './touch.js'
@@ -56,7 +56,7 @@ let screen = $('screen'),
   drawing,
   worker,
   capacity
-let tools, timeline, endAt
+let tools, timeline, endAt, compat
 let lastSent = -1
 const pressed = new Set(),
   pointers = new Map()
@@ -254,6 +254,7 @@ async function prepare() {
         config: { ...config, record: !!capture },
       })
       capacity = ready.capacity
+      compat = ready.compat
       if (ready.tools) enableTools()
       screen.dataset.module = ready.module
       if (ready.offscreen) {
@@ -277,9 +278,11 @@ async function prepare() {
   if (!worker) {
     core = await loadCore(simd)
     capacity = core.rom_capacity()
+    compat = !!core.cartridge_board
     if (core.save_state) enableTools()
     screen.dataset.module = loadedModule
   }
+  if (compat) $('maps').textContent = 'LoROM, HiROM, ExHiROM and 8 MiB big-first ExLoROM'
   if (!worker || !config.offscreen) drawing = presenter(screen)
   screen.dataset.thread = worker ? 'worker' : 'main'
   screen.dataset.video = drawing ? 'canvas' : 'offscreen'
@@ -551,22 +554,30 @@ async function load(file, record = recordingMode) {
     const bytes = new Uint8Array(await file.arrayBuffer())
     const id = tools ? await identify(bytes) : null
     const digest = id?.sha256 ?? (await capture?.identify(bytes))
-    let mapper, pal, batterySize
+    let mapper, pal, batterySize, board
     if (worker) {
       const info = await worker.call('load', { bytes, record }, record ? [] : [bytes.buffer])
+      board = info.board
       mapper = info.mapper
       pal = info.pal
       batterySize = info.batterySize
     } else {
       new Uint8Array(core.memory.buffer, core.rom_buffer(), bytes.length).set(bytes)
       mapper = core.load_rom(bytes.length)
+      board = core.cartridge_board?.()
       pal = !!core.is_pal()
       batterySize = core.battery_size?.()
     }
-    if (!mapper)
+    if (!mapper) {
+      const chip = boardName(board)
+      if (chip)
+        throw Error('This header indicates ' + chip + '. This expansion chip is unsupported.')
       throw Error(
-        'Invalid header or unsupported cartridge. Use standard LoROM, HiROM or ExHiROM without expansion chips.',
+        'Invalid header or unsupported cartridge. Supported maps include ' +
+          $('maps').textContent +
+          '.',
       )
+    }
     let warning
     if (tools) {
       if (!worker) timeline = playback(core, record)
@@ -576,13 +587,21 @@ async function load(file, record = recordingMode) {
         $('saveReplay').hidden = true
         $('saveReplay').onclick = null
       }
-      warning = await tools.open({ ...id, mapper, pal, batterySize, file, recording: record })
+      warning = await tools.open({
+        ...id,
+        compat,
+        mapper,
+        pal,
+        batterySize,
+        file,
+        recording: record,
+      })
     }
     capture?.begin(file.name, digest, mapper, pal, bytes)
     loaded = true
     $('session').textContent = file.name
     $('region').textContent =
-      ['', 'LoROM', 'HiROM', 'ExHiROM'][mapper] + (pal ? ' · PAL' : ' · NTSC')
+      ['', 'LoROM', 'HiROM', 'ExHiROM', 'ExLoROM'][mapper] + (pal ? ' · PAL' : ' · NTSC')
     await start()
     if (warning) error(warning)
   } catch (err) {
