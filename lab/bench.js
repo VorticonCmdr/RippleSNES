@@ -6,6 +6,7 @@ import { cpus } from 'node:os'
 import { parseArgs } from 'node:util'
 import { brotliCompressSync } from 'node:zlib'
 import { padText, select, sha } from './suite.js'
+import { playback } from '../web/playback.js'
 import { matrix, holdout } from './matrix.js'
 
 const { values } = parseArgs({
@@ -18,6 +19,8 @@ const { values } = parseArgs({
     g7: { type: 'boolean' },
     g8: { type: 'boolean' },
     g9: { type: 'boolean' },
+    overall: { type: 'boolean' },
+    original: { type: 'string' },
     variants: { type: 'string' },
     engines: { type: 'string', default: 'chrome' },
     cases: { type: 'string' },
@@ -26,15 +29,37 @@ const { values } = parseArgs({
     blocks: { type: 'string', default: '4' },
   },
 })
+const { overall, original } = values
+if (values.original !== undefined && (!overall || !original))
+  throw Error('--original needs --overall and a path to the original stock Wasm')
+if (overall && (values.variants || Object.keys(values).some((k) => /^g[2-9]$/.test(k))))
+  throw Error('--overall uses its own set of players')
+const full = overall && values.blocks === 'all'
 const repeats = Number(values.repeats),
-  blocks = Number(values.blocks)
+  blocks = full ? 1 : Number(values.blocks)
 if (![repeats, blocks].every((n) => Number.isSafeInteger(n) && n >= 1))
   throw Error('Expected positive counts')
 const warmup = 600,
   span = 100,
   end = warmup + span * blocks
-const { root: out, variants, toolchain, stage } = matrix(values)
+const {
+  root: out,
+  variants,
+  toolchain,
+  stage,
+} = overall
+  ? { root: 'build/overall', variants: ['stock', 'scalar', 'simd', 'rewind'], stage: 'overall' }
+  : matrix(values)
 const defaults = {
+  overall: [
+    'cpu-loop',
+    'bus-copy',
+    'dma-stream',
+    'lo-tiles-ntsc',
+    'hi-modes-pal',
+    'raster-mix',
+    'brr',
+  ],
   g9: ['cpu-loop', 'bus-copy', 'ram-code', 'lo-tiles-ntsc'],
   g8: ['lo-tiles-ntsc', 'bus-copy', 'echo', 'brr'],
   g7: ['layer-mix', 'raster-mix', 'video-switch', 'echo'],
@@ -43,28 +68,41 @@ const defaults = {
   g4: ['lo-tiles-ntsc', 'video-switch'],
   g3: ['bus-copy', 'dma-stream', 'hi-modes-pal'],
 }[stage] ?? ['lo-tiles-ntsc', 'hi-modes-pal', 'noise']
-const workloads = select(values.manifest, values.cases, defaults, values)
+const workloads = select(values.manifest, values.cases, defaults, overall ? { g9: true } : values)
+if (original && workloads.some((w) => w.pal || w.mapper !== 1 || w.rom.length !== 1048576))
+  throw Error('The original stock ABI requires 1 MiB NTSC LoROM inputs')
+if (overall && new Set(workloads.map((w) => w.id)).size !== workloads.length)
+  throw Error('Use distinct workloads to avoid double counting')
 if (toolchain)
   for (const name of variants) {
     const variant = toolchain.variants[name]
     if (variant.train) holdout(workloads, variant.training)
   }
-const profiles = !toolchain
+const profiles = !toolchain && !overall
+const finalPaths = {
+  stock: original || out + '/stock/player.wasm',
+  scalar: out + '/g12/player.wasm',
+  simd: out + '/g12/player-simd.wasm',
+}
 const modules = Object.fromEntries(
-  variants.concat(profiles ? ['profile'] : []).map((name) => {
-    const file = name === 'profile' ? 'stock/profile' : name + '/player'
-    const bytes = readFileSync(out + '/' + file + '.wasm')
-    return [
-      name,
-      {
-        bytes: bytes.length,
-        brotli: brotliCompressSync(bytes).length,
-        sha256: sha(bytes),
-        data: bytes.toString('base64'),
-      },
-    ]
-  }),
+  variants
+    .filter((name) => !overall || name !== 'rewind')
+    .concat(profiles ? ['profile'] : [])
+    .map((name) => {
+      const file = name === 'profile' ? 'stock/profile' : name + '/player'
+      const bytes = readFileSync(overall ? finalPaths[name] : out + '/' + file + '.wasm')
+      return [
+        name,
+        {
+          bytes: bytes.length,
+          brotli: brotliCompressSync(bytes).length,
+          sha256: sha(bytes),
+          data: bytes.toString('base64'),
+        },
+      ]
+    }),
 )
+if (overall) modules.rewind = modules.simd
 const meta = Object.fromEntries(Object.entries(modules).map(([k, { data, ...rest }]) => [k, rest]))
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length
 function summarize(rows) {
@@ -99,24 +137,39 @@ for (const engine of values.engines.split(',')) {
       span,
       repeats,
       modules: meta,
+      ...(overall && {
+        baseline: original ? 'original' : 'G0',
+        playback: sha(readFileSync('web/playback.js')),
+        checks:
+          'WRAM, normalized RGBA, stereo sample count and PCM every 100 frames including warmup',
+      }),
       toolchain,
       workloads: [],
     }
     console.log(engine, report.version, report.cpu, variants.join(','))
     for (const item of workloads) {
       const { id, mapper, pal, rom } = item
-      const frames = item.frames.slice(0, end)
+      const frames = item.frames.slice(0, full ? Math.floor(item.frames.length / span) * span : end)
       if (frames.length < end) throw Error(id + ' needs ' + end + ' frames')
-      const row = { id, rom: sha(rom), pads: sha(padText(frames)), runs: [] }
+      const row = {
+        id,
+        ...(overall && { mapper, pal, frames: frames.length }),
+        rom: sha(rom),
+        pads: sha(padText(frames)),
+        runs: [],
+      }
       for (let round = 0; round < repeats + Number(profiles); round++) {
         const profile = round === repeats
         const names = profile ? ['profile'] : [...variants]
         // Rotate module initialization as well as interleaved timing order.
-        if (toolchain && round % 2) names.reverse()
+        if ((toolchain || overall) && round % 2) names.reverse()
         const images = names.map((name) => [name, modules[name].data])
         const page = await browser.newPage()
         await page.addScriptTag({
-          content: 'window.normalizedPixels = ' + normalizedPixels.toString(),
+          content:
+            'window.normalizedPixels = ' +
+            normalizedPixels.toString() +
+            (overall ? '; window.playback = ' + playback.toString() : ''),
         })
         const result = await page.evaluate(measure, {
           images,
@@ -128,7 +181,9 @@ for (const engine of values.engines.split(',')) {
           span,
           round,
           profile,
-          splitCompile: stage === 'g9',
+          splitCompile: stage === 'g9' || !!overall,
+          original: !!original,
+          overall: !!overall,
         })
         await page.close()
         if (profile) row.profile = result[0]
@@ -140,14 +195,31 @@ for (const engine of values.engines.split(',')) {
       report.equalTitle = Object.fromEntries(
         variants.map((name) => [name, mean(report.workloads.map((r) => r.summary[name].mean))]),
       )
-      writeFileSync(
-        out + '/' + engine + (values.variants ? '-subset' : '') + '.json',
-        JSON.stringify(report, null, 2) + '\n',
-      )
+      // Publish an overall result only after every requested workload passes.
+      if (!overall || report.workloads.length === workloads.length) {
+        const suffix = original ? '-original' : values.variants ? '-subset' : ''
+        writeFileSync(out + '/' + engine + suffix + '.json', JSON.stringify(report, null, 2) + '\n')
+      }
       console.log(
         id,
         variants.map((k) => row.summary[k].mean.toFixed(3)),
         row.profile?.breakdown ?? '',
+      )
+    }
+    if (overall) {
+      console.table(
+        variants.map((name) => {
+          const r = report.weighted[name]
+          return {
+            name,
+            'ms/frame': r.mean.toFixed(3),
+            'p95 block': r.p95.toFixed(3),
+            'weighted speedup': r.speedup.toFixed(2) + '×',
+            'equal case speedup':
+              (report.equalTitle.stock / report.equalTitle[name]).toFixed(2) + '×',
+            'faster blocks': name === 'stock' ? '—' : r.wins + '/' + r.blocks,
+          }
+        }),
       )
     }
   } finally {

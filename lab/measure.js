@@ -1,6 +1,17 @@
 // Runs on a blank page. No web server or file URLs for private inputs.
 export async function measure({
-  images, rom, frames, warmup, span, round, mapper, pal, profile, splitCompile,
+  images,
+  rom,
+  frames,
+  warmup,
+  span,
+  round,
+  mapper,
+  pal,
+  profile,
+  splitCompile,
+  original,
+  overall,
 }) {
   const decode = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0))
   const cart = decode(rom)
@@ -10,27 +21,48 @@ export async function measure({
     const bytes = decode(b64)
     const begin = now()
     const imports = { lab: { now } }
-    let compiled = begin, c
+    let compiled = begin,
+      c
     if (splitCompile) {
       const module = await WebAssembly.compile(bytes)
       compiled = now()
       c = (await WebAssembly.instantiate(module, imports)).exports
     } else c = (await WebAssembly.instantiate(bytes, imports)).instance.exports
     const ready = now()
-    new Uint8Array(c.memory.buffer, c.rom_buffer(), cart.length).set(cart)
-    if (c.load_rom(cart.length) !== mapper || !!c.is_pal() !== pal)
+    const legacy = original && name === 'stock'
+    const io = legacy ? c.transfer.value : c.rom_buffer()
+    new Uint8Array(c.memory.buffer, io, cart.length).set(cart)
+    if (legacy) {
+      if (c.init(io, cart.length) !== 0) throw Error('Original LakeSnes init failed')
+    } else if (c.load_rom(cart.length) !== mapper || !!c.is_pal() !== pal) {
       throw Error('Mapper or region mismatch')
+    }
     const loaded = now()
     const memory = c.memory.buffer
-    const ram = new Uint8Array(memory, c.wram(), 131072)
     const scratch = c.frame_width && new Uint32Array(512 * 480)
-    const pcm = new Uint32Array(memory, c.audio_buffer(), 960)
+    let run = c.run_frame
+    if (legacy) {
+      run = (p1, p2) => {
+        c.set_pad(1, p1)
+        c.set_pad(2, p2)
+        c.run_frame()
+        return c.audio_pull(io, 800)
+      }
+    } else if (overall && name === 'rewind') {
+      const timeline = window.playback(c)
+      run = (p1, p2) => {
+        const samples = timeline.run(p1, p2)
+        timeline.changed()
+        return samples.length / 2
+      }
+    }
     players.push({
       name,
+      run,
       c,
-      ram,
+      legacy,
       scratch,
-      pcm,
+      io,
       stats: {
         name,
         ...(splitCompile && { compile: compiled - begin }),
@@ -49,13 +81,21 @@ export async function measure({
     for (const p of order) {
       const c = p.c
       if (profile && start === warmup) startCounters = counters(c)
+      const run = p.run
       let count = 0
       const t = now()
-      for (let j = start; j < start + span; j++) count = c.run_frame(frames[j][0], frames[j][1])
+      for (let j = start; j < start + span; j++) count = run(frames[j][0], frames[j][1])
       const ms = now() - t
       if (start >= warmup) p.stats.times.push(ms / span)
       p.count = count
-      p.pixels = window.normalizedPixels(c, p.scratch)
+      // A first rewind snapshot can grow linear memory and detach earlier views.
+      const memory = c.memory.buffer
+      if (p.ram?.buffer !== memory) {
+        p.ram = new Uint8Array(memory, p.legacy ? c.wram_ptr() : c.wram(), 131072)
+        p.pcm = new Uint32Array(memory, p.legacy ? p.io : c.audio_buffer(), p.legacy ? 800 : 960)
+        if (p.legacy) p.pixels = new Uint32Array(memory, c.framebuffer_ptr(), 512 * 480)
+      }
+      if (!p.legacy) p.pixels = window.normalizedPixels(c, p.scratch)
     }
     const a = players.find((p) => p.name === 'stock') ?? players[0]
     for (const b of players) {
@@ -70,8 +110,7 @@ export async function measure({
     }
     order.push(order.shift())
   }
-  if (splitCompile)
-    for (const p of players) p.stats.endMemory = p.c.memory.buffer.byteLength
+  if (splitCompile) for (const p of players) p.stats.endMemory = p.c.memory.buffer.byteLength
   if (profile) {
     const p = players[0]
     const n = p.stats.times.length

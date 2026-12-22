@@ -37,6 +37,11 @@ effects, CPU/APU synchronization and expansion chips remain open.
 Preserve the reference clock arithmetic pending independent timing traces.
 Keep the original callback interpreter as the default reference.
 
+The [final benchmark](overall-results.md) reruns the original archived
+LakeSnes Wasm alongside G12, then compares the G0 and G12 builds on a
+broader suite. The two comparisons use different workloads and report
+their results separately.
+
 ## Starting evidence and goals
 
 In the precursor experiment on Apple M1 Max, Chrome 159 measured the following

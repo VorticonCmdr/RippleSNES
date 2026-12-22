@@ -161,6 +161,7 @@ if __name__ == '__main__':
     parser.add_argument('--g7', action='store_true', help='build the Wasm SIMD matrix')
     parser.add_argument('--simd', choices=bus.INTRINSICS, help='build a G6 hybrid site with SIMD and scalar fallback')
     parser.add_argument('--g8', action='store_true', help='build the time and audio matrix')
+    parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
     parser.add_argument('--g12', action='store_true', help='build the G11 player with compatibility fixes')
     parser.add_argument('--g11', action='store_true', help='build the worker player with saves and playback tools')
     parser.add_argument('--g10', action='store_true', help='build the G9 batch pair with worker scheduling')
@@ -178,16 +179,20 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    if len(stages) + args.lab + args.g10 + args.g11 + args.g12 > 1:
+    if len(stages) + args.lab + args.g10 + args.g11 + args.g12 + args.overall > 1:
         parser.error('choose one matrix')
-    if args.lab or stages or args.g10 or args.g11 or args.g12:
+    if args.lab or stages or args.g10 or args.g11 or args.g12 or args.overall:
         if (options or ppu or args.variant or args.video or args.mode1 or args.scanlines
                 or args.events or args.simd or args.timing or args.interpreter):
             parser.error('matrix builds select their own options')
     timing = bus.TIMING[args.timing][1] if args.timing else ()
-    if args.g10 or args.g11 or args.g12:
+    if args.g10 or args.g11 or args.g12 or args.overall:
+        compat = args.g12 or args.overall
         site = ROOT / 'build/site'
-        simd_site(site, 'full', bus.FAST, 'batch', tools=args.g11 or args.g12, compat=args.g12)
+        if args.overall:
+            build(ROOT / 'build/overall/stock')
+            site = ROOT / 'build/overall/g12'
+        simd_site(site, 'full', bus.FAST, 'batch', tools=args.g11 or compat, compat=compat)
         index = site / 'index.html'
         index.write_text(index.read_text().replace('<html ', '<html data-worker ', 1))
     elif args.g2:

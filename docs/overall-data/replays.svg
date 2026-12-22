@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="434" viewBox="0 0 1080 434" role="img" aria-labelledby="title description">
+<title id="title">Time per emulated frame on the four original replays</title>
+<desc id="description">Mean of two runs per 100-frame block. In Chrome on an Apple M1 Max, stock LakeSnes averaged 4.704 milliseconds per frame, RippleSNES scalar 1.225 and RippleSNES SIMD with rewind 0.878. Lower is better.</desc>
+<rect width="1080" height="434" rx="14" fill="#f7fafb"/>
+<g font-family="Helvetica Neue,Arial,sans-serif" fill="#183648">
+<text x="34" y="40" font-weight="700" font-size="24">Time per emulated frame</text>
+<text x="1046" y="39" text-anchor="end" fill="#4a6374" font-size="16">Chrome 159  ·  Apple M1 Max  ·  Lower is better</text>
+<path d="M34 73h33" stroke="#bd502a" stroke-width="4"/><text x="78" y="78" font-size="17">Original LakeSnes <tspan fill="#bd502a" font-weight="700">4.704 ms</tspan></text>
+<path d="M363 73h33" stroke="#6e6a99" stroke-width="4"/><text x="407" y="78" font-size="17">G12 scalar <tspan fill="#6e6a99" font-weight="700">1.225 ms</tspan></text>
+<path d="M615 73h33" stroke="#00796d" stroke-width="4"/><text x="659" y="78" font-size="17">G12 SIMD with rewind <tspan fill="#00796d" font-weight="700">0.878 ms</tspan></text>
+<text x="48" y="336" text-anchor="end" font-size="14" fill="#4a6374">0</text>
+<text x="48" y="301" text-anchor="end" font-size="14" fill="#4a6374">1</text>
+<text x="48" y="266" text-anchor="end" font-size="14" fill="#4a6374">2</text>
+<text x="48" y="231" text-anchor="end" font-size="14" fill="#4a6374">3</text>
+<text x="48" y="196" text-anchor="end" font-size="14" fill="#4a6374">4</text>
+<text x="48" y="161" text-anchor="end" font-size="14" fill="#4a6374">5</text>
+<text x="48" y="126" text-anchor="end" font-size="14" fill="#4a6374">6</text>
+<path d="M61.0 331h273.0" stroke="#bccbd3"/>
+<path d="M61.0 296h273.0" stroke="#d7e1e6"/>
+<path d="M61.0 261h273.0" stroke="#d7e1e6"/>
+<path d="M61.0 226h273.0" stroke="#d7e1e6"/>
+<path d="M61.0 191h273.0" stroke="#d7e1e6"/>
+<path d="M61.0 156h273.0" stroke="#d7e1e6"/>
+<path d="M61.0 121h273.0" stroke="#d7e1e6"/>
+<polyline points="64.9,190.1 72.7,207.5 80.5,182.9 88.3,182.7 96.1,183.2 103.9,197.2 111.7,145.0 119.5,143.7 127.3,144.6 135.1,144.6 142.9,145.0 150.7,144.7 158.5,145.1 166.3,144.3 174.1,144.5 181.9,144.4 189.7,144.7 197.5,144.1 205.3,144.9 213.1,144.3 220.9,143.9 228.7,144.4 236.5,144.3 244.3,144.7 252.1,144.2 259.9,144.4 267.7,144.0 275.5,144.5 283.3,144.1 291.1,144.4 298.9,144.2 306.7,144.3 314.5,144.2 322.3,188.1 330.1,189.8" stroke="#bd502a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="64.9,288.4 72.7,291.0 80.5,287.1 88.3,286.5 96.1,286.4 103.9,291.2 111.7,292.1 119.5,292.1 127.3,291.4 135.1,291.7 142.9,291.0 150.7,291.2 158.5,291.1 166.3,291.4 174.1,290.6 181.9,290.7 189.7,290.7 197.5,290.8 205.3,290.5 213.1,290.5 220.9,290.3 228.7,290.4 236.5,291.2 244.3,290.8 252.1,291.0 259.9,290.6 267.7,291.1 275.5,290.8 283.3,291.1 291.1,291.1 298.9,291.1 306.7,291.2 314.5,290.9 322.3,294.8 330.1,286.9" stroke="#6e6a99" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="64.9,303.8 72.7,301.6 80.5,303.6 88.3,303.4 96.1,302.9 103.9,301.7 111.7,300.2 119.5,300.0 127.3,299.4 135.1,298.9 142.9,299.5 150.7,299.6 158.5,299.2 166.3,299.2 174.1,299.2 181.9,299.1 189.7,298.6 197.5,298.5 205.3,299.0 213.1,298.6 220.9,298.9 228.7,299.1 236.5,298.9 244.3,298.5 252.1,299.4 259.9,299.0 267.7,298.8 275.5,299.0 283.3,299.4 291.1,299.1 298.9,299.0 306.7,299.2 314.5,298.8 322.3,300.9 330.1,302.8" stroke="#00796d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<g text-anchor="middle" font-size="16"><text x="197.5" y="356" font-weight="600">Level 1</text><text x="197.5" y="376" font-size="14" fill="#4a6374">35 blocks</text></g>
+<path d="M358.0 331h109.2" stroke="#bccbd3"/>
+<path d="M358.0 296h109.2" stroke="#d7e1e6"/>
+<path d="M358.0 261h109.2" stroke="#d7e1e6"/>
+<path d="M358.0 226h109.2" stroke="#d7e1e6"/>
+<path d="M358.0 191h109.2" stroke="#d7e1e6"/>
+<path d="M358.0 156h109.2" stroke="#d7e1e6"/>
+<path d="M358.0 121h109.2" stroke="#d7e1e6"/>
+<polyline points="361.9,188.1 369.7,209.5 377.5,182.5 385.3,183.1 393.1,183.5 400.9,174.5 408.7,131.5 416.5,131.5 424.3,131.8 432.1,133.4 439.9,133.3 447.7,133.2 455.5,204.6 463.3,185.9" stroke="#bd502a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="361.9,287.9 369.7,291.1 377.5,286.9 385.3,287.1 393.1,287.5 400.9,286.8 408.7,289.4 416.5,289.1 424.3,288.2 432.1,288.2 439.9,288.3 447.7,288.4 455.5,292.3 463.3,286.7" stroke="#6e6a99" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="361.9,304.2 369.7,301.9 377.5,302.9 385.3,303.5 393.1,303.4 400.9,299.9 408.7,298.6 416.5,298.6 424.3,298.2 432.1,297.7 439.9,298.2 447.7,298.1 455.5,301.2 463.3,303.8" stroke="#00796d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<g text-anchor="middle" font-size="16"><text x="412.6" y="356" font-weight="600">Two players</text><text x="412.6" y="376" font-size="14" fill="#4a6374">14 blocks</text></g>
+<path d="M491.2 331h93.6" stroke="#bccbd3"/>
+<path d="M491.2 296h93.6" stroke="#d7e1e6"/>
+<path d="M491.2 261h93.6" stroke="#d7e1e6"/>
+<path d="M491.2 226h93.6" stroke="#d7e1e6"/>
+<path d="M491.2 191h93.6" stroke="#d7e1e6"/>
+<path d="M491.2 156h93.6" stroke="#d7e1e6"/>
+<path d="M491.2 121h93.6" stroke="#d7e1e6"/>
+<polyline points="495.1,188.0 502.9,209.0 510.7,182.8 518.5,182.7 526.3,183.3 534.1,207.9 541.9,183.7 549.7,182.4 557.5,183.4 565.3,197.1 573.1,130.2 580.9,129.8" stroke="#bd502a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="495.1,288.3 502.9,294.7 510.7,290.3 518.5,289.9 526.3,290.3 534.1,293.0 541.9,287.5 549.7,286.6 557.5,286.3 565.3,291.0 573.1,291.5 580.9,291.3" stroke="#6e6a99" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="495.1,303.9 502.9,304.3 510.7,305.0 518.5,305.6 526.3,305.3 534.1,302.9 541.9,303.4 549.7,303.2 557.5,302.5 565.3,301.0 573.1,300.2 580.9,299.7" stroke="#00796d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<g text-anchor="middle" font-size="16"><text x="538.0" y="356" font-weight="600">Password</text><text x="538.0" y="376" font-size="14" fill="#4a6374">12 blocks</text></g>
+<path d="M608.8 331h436.8" stroke="#bccbd3"/>
+<path d="M608.8 296h436.8" stroke="#d7e1e6"/>
+<path d="M608.8 261h436.8" stroke="#d7e1e6"/>
+<path d="M608.8 226h436.8" stroke="#d7e1e6"/>
+<path d="M608.8 191h436.8" stroke="#d7e1e6"/>
+<path d="M608.8 156h436.8" stroke="#d7e1e6"/>
+<path d="M608.8 121h436.8" stroke="#d7e1e6"/>
+<polyline points="612.7,141.1 620.5,140.8 628.3,140.4 636.1,142.0 643.9,142.9 651.7,143.8 659.5,255.9 667.3,174.8 675.1,143.4 682.9,143.9 690.7,145.3 698.5,158.9 706.3,260.7 714.1,142.0 721.9,143.5 729.7,144.1 737.5,146.2 745.3,146.5 753.1,146.1 760.9,146.1 768.7,145.9 776.5,146.3 784.3,145.8 792.1,146.1 799.9,146.2 807.7,145.2 815.5,145.9 823.3,145.0 831.1,193.6 838.9,231.1 846.7,167.7 854.5,167.0 862.3,165.9 870.1,165.5 877.9,213.3 885.7,197.5 893.5,188.1 901.3,186.5 909.1,187.8 916.9,188.1 924.7,188.2 932.5,187.9 940.3,188.0 948.1,187.8 955.9,188.1 963.7,188.1 971.5,188.1 979.3,188.3 987.1,188.3 994.9,188.4 1002.7,188.4 1010.5,188.0 1018.3,188.0 1026.1,188.3 1033.9,188.2 1041.7,188.1" stroke="#bd502a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="612.7,283.1 620.5,283.2 628.3,282.4 636.1,282.6 643.9,282.3 651.7,282.5 659.5,302.5 667.3,287.9 675.1,281.9 682.9,281.9 690.7,282.0 698.5,284.3 706.3,303.0 714.1,282.1 721.9,281.3 729.7,281.7 737.5,281.5 745.3,281.6 753.1,281.3 760.9,281.3 768.7,281.7 776.5,281.3 784.3,281.8 792.1,281.3 799.9,281.4 807.7,281.1 815.5,281.2 823.3,281.5 831.1,290.9 838.9,298.1 846.7,286.1 854.5,287.5 862.3,286.0 870.1,286.5 877.9,295.3 885.7,289.9 893.5,287.9 901.3,287.8 909.1,288.3 916.9,288.2 924.7,288.4 932.5,288.1 940.3,288.5 948.1,288.2 955.9,288.3 963.7,288.0 971.5,287.8 979.3,287.9 987.1,287.7 994.9,287.9 1002.7,287.9 1010.5,287.6 1018.3,288.0 1026.1,288.1 1033.9,288.2 1041.7,288.4" stroke="#6e6a99" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<polyline points="612.7,297.4 620.5,297.2 628.3,296.0 636.1,296.4 643.9,296.8 651.7,296.4 659.5,302.7 667.3,298.8 675.1,296.3 682.9,295.9 690.7,296.3 698.5,296.6 706.3,302.9 714.1,296.7 721.9,295.4 729.7,295.8 737.5,295.6 745.3,295.3 753.1,295.8 760.9,295.7 768.7,295.4 776.5,295.4 784.3,295.6 792.1,295.4 799.9,295.4 807.7,295.6 815.5,295.0 823.3,295.4 831.1,298.9 838.9,301.6 846.7,298.5 854.5,299.8 862.3,299.7 870.1,300.5 877.9,301.9 885.7,303.5 893.5,304.1 901.3,303.9 909.1,303.4 916.9,303.7 924.7,303.8 932.5,303.5 940.3,304.2 948.1,304.3 955.9,303.5 963.7,304.0 971.5,304.3 979.3,304.0 987.1,304.4 994.9,304.6 1002.7,304.2 1010.5,304.2 1018.3,304.2 1026.1,304.0 1033.9,303.7 1041.7,304.0" stroke="#00796d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<g text-anchor="middle" font-size="16"><text x="827.2" y="356" font-weight="600">Boot and title</text><text x="827.2" y="376" font-size="14" fill="#4a6374">56 blocks</text></g>
+<text x="34" y="411" font-size="15" fill="#4a6374">Each point averages two runs of the same 100 frames. Each replay starts after 600 warmup frames.</text>
+</g>
+</svg>

@@ -5,6 +5,13 @@ nod to the lake that started the ripples. One local Wasm module runs
 supported cartridges. No ROM, per-game build or external service is required
 to build the player. See the [G0–G12 work plan](docs/work-plan.md).
 
+## Overall performance
+
+On Apple M1 Max in Chrome, G12 SIMD ran the four original replays
+5.52× as fast as stock LakeSnes Wasm, or 5.36× with rewind history.
+See the [overall comparison](docs/overall-results.md) for the broader
+three-browser suite, controls, raw timings and reproduction commands.
+
 ## Build and play
 
 Use Python 3.10+, the patch utility, and a WASI SDK with Clang, wasm-ld

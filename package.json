@@ -56,6 +56,9 @@
     "g12:check": "python3 checks/compatibility.py && node --test checks/compatibility.js",
     "g12:vectors": "python3 checks/vectors.py",
     "g12:browser": "node checks/compatibility-browser.js",
+    "overall:build": "python3 build.py --overall",
+    "overall:check": "node --test checks/overall.js",
+    "overall:bench": "node lab/bench.js --overall",
     "start:isolated": "node lab/serve.js"
   },
   "devDependencies": {
