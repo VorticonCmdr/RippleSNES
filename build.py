@@ -37,7 +37,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           video='stock', ppu=(), scanlines=None, simd=None, timing=(),
           interpreter=None, costs=None, tools=False, compat=False, shortcuts=False, bulk=False,
           blank=False, sprite_groups=False, palette=False, reuse_priorities=False, mapped_reads=False,
-          pointing=False, mouse=False, line_probe=None, symbols=None, trials=(), prepare_sources=None):
+          pointing=False, mouse=False, devices=False, test_device=False, line_probe=None, symbols=None,
+          trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
     config = experiments.MATRIX[variant]
@@ -84,6 +85,12 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         patches.append('forced-blank')
     if palette:
         patches.append('g17-palette')
+    if test_device and not devices:
+        raise ValueError('The test device requires cartridge support')
+    if devices:
+        if not mouse:
+            raise ValueError('Cartridge devices require the G22 base player')
+        patches.append('g26-devices')
     if set(trials) - {'blank'}:
         patches.append('profile-trials')
     if 'blank' in trials:
@@ -140,6 +147,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             defines.append('-DVIDEO_COMPACT')
             exports += ('frame_width', 'frame_height')
         sources = [*defines, '-I', ROOT / 'core', '-I', core, *sorted(core.glob('*.c'))]
+        if devices:
+            sources.extend(['-DCART_DEVICES', ROOT / 'core/expansion.c'])
+        if test_device:
+            sources.extend(['-DTEST_DEVICE', ROOT / 'checks/device.c'])
         flags, training = experiments.flags(config, Path(tmp), compiler, sources)
         target = [compiler, '--target=wasm32-wasi', f'--sysroot={sysroot}', *flags,
                   '-nostdlib', '-fno-builtin-printf', '-Wl,--no-entry,--strip-all',
@@ -191,11 +202,12 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
 
 
 def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=False,
-              line_probe=None, scalar_trial=None):
+              line_probe=None, scalar_trial=None, test_device=False):
     config = dict(tools=version >= 11, compat=version >= 12, shortcuts=version >= 13,
                   bulk=version >= 14, blank=version >= 15, sprite_groups=version >= 16,
                   palette=version >= 17, mapped_reads=version >= 19,
                   pointing=version >= 20, mouse=version >= 22, variant='direct',
+                  devices=version >= 26, test_device=test_device,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -251,11 +263,11 @@ def mouse_ports(root):
     return ports
 
 
-def worker_site(site, version, *, profile=False, line_probe=None, scalar_trial=None):
+def worker_site(site, version, *, profile=False, line_probe=None, scalar_trial=None, test_device=False):
     catalog = verified_catalog(ROOT) if version >= 20 else None
     ports = mouse_ports(ROOT) if version >= 22 else None
     simd_site(site, 'full', bus.FAST, 'batch', version=version, profile=profile,
-              line_probe=line_probe, scalar_trial=scalar_trial)
+              line_probe=line_probe, scalar_trial=scalar_trial, test_device=test_device)
     index = site / 'index.html'
     html = index.read_text().replace('<html ', '<html data-worker ', 1)
     if version >= 21:
@@ -295,6 +307,8 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g26', action='store_true', help='build the player with cartridge device support')
+    parser.add_argument('--g26-pair', action='store_true', help='build G25, G26 and an isolated test device')
     parser.add_argument('--g22', action='store_true', help='build the player with native SNES mouse ports')
     parser.add_argument('--g21', action='store_true', help='build the player with touch pointing and button mappings')
     parser.add_argument('--g20', action='store_true', help='build the player with direct mouse pointing')
@@ -329,8 +343,8 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in range(10, 23) if getattr(args, f'g{n}')]
-    pairs = [n for n in range(13, 20) if getattr(args, f'g{n}_pair')]
+    players = [n for n in (*range(10, 23), 26) if getattr(args, f'g{n}')]
+    pairs = [n for n in (*range(13, 20), 26) if getattr(args, f'g{n}_pair')]
     selections = len(stages + players + pairs) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')
@@ -344,6 +358,8 @@ if __name__ == '__main__':
     elif pairs:
         version = pairs[0]
         root = ROOT / f'build/g{version}'
+        if args.g26_pair:
+            worker_site(root / 'fixture', version, test_device=True)
         worker_site(root / f'g{version - 1}', version - 1)
         worker_site(root / 'site', version,
                     line_probe=root / 'lines.wasm' if args.g15_pair else None,

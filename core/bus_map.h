@@ -21,6 +21,12 @@ static void bus_map(Cart *cart) {
         } else if (low && addr < 0x6000) {
             // $4000-$41ff takes 12 cycles. Distinguish it at access time.
             p->cycles[0] = p->cycles[1] = addr == 0x4000 ? 0 : 6;
+#ifdef CART_DEVICES
+        } else if (cart->device) {
+            // Access grants may change between bytes. Leave cartridge
+            // windows on the decoder for both CPU reads and DMA spans.
+            continue;
+#endif
         } else if (bus_lorom(cart) && cart->ramSize && addr < 0x8000 &&
                    (bank & 0x7f) >= 0x70) {
             unsigned offset = ((bank & 15) << 15) | addr;

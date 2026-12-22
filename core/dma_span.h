@@ -9,7 +9,14 @@ unsigned snes_dmaSpan(Snes *s, DmaChannel *c, unsigned phase) {
     // The IRQ comparator must already have the value for a quiet tick.
     bool vertical = s->vIrqEnabled && s->vTimer == s->vPos;
     if (s->irqCondition != (vertical && !s->hIrqEnabled)) return 0;
+#ifdef CART_DEVICES
+    // G26 always has the event clock. Reuse its bound, including any
+    // earlier cartridge deadline. An invalidation forces the byte path.
+    unsigned h = s->hPos, end = s->clockEvent;
+    if (end <= h) return 0;
+#else
     unsigned h = s->hPos, end = clock_horizon(s);
+#endif
     if (h < 536 && end >= 536) end = 534; // refresh on reaching 536
     unsigned n = (end - h) / 8;
     if (c->size && n > c->size) n = c->size;

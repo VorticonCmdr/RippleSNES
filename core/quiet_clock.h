@@ -16,6 +16,15 @@ static inline unsigned clock_horizon(const Snes *snes) {
         unsigned match = snes->hTimer * 4u;
         if (match >= h && match < next) next = match;
     }
+#ifdef CART_DEVICES
+    // snes_runCycle advances two clocks before checking the cartridge.
+    // Leave the tick reaching the deadline to that handler.
+    if (snes->cartEvent <= snes->cycles + (next - h)) {
+        uint64_t delta = snes->cartEvent - snes->cycles;
+        if (snes->cartEvent <= snes->cycles) return h;
+        next = h + ((unsigned)(delta - 1) & ~1u);
+    }
+#endif
     return next;
 }
 

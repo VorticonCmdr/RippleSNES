@@ -3,7 +3,11 @@
 A browser SNES player built on the LakeSnes C interpreter. The name is a
 nod to the lake that started the ripples. One local Wasm module runs
 supported cartridges. No ROM, per-game build or external service is required
-to build the player. See the [G0–G25 work plan](work-plan.md).
+to build the player. See the [work plan](work-plan.md).
+
+The [cartridge expansion roadmap](work-plan.md#cartridge-expansion-roadmap)
+starts with the [G26 device interface](g26.md). The public player still
+rejects cartridges that require a coprocessor.
 
 ## Touch and mouse pointing
 

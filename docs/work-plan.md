@@ -26,6 +26,9 @@ translated game code or assets belong in the core.
 [G24 catalog expansion](g24.md) and
 [G25 community profiles](g25.md) are complete.
 The [input roadmap](#player-input-roadmap) is complete through G25.
+[G26](g26.md) adds the tested cartridge device interface. Next is the
+[G27 Super FX board](#cartridge-expansion-roadmap). G25 remains the
+public player while expansion support is under development.
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -142,6 +145,43 @@ without simulating a sequence of direction presses.
 | [G23 · Profile development](g23.md) | Use disposable state forks, controlled pad input, WRAM comparisons and cursor tracking to suggest coordinates and export candidate profiles. | Recover known coordinates without hints, reject ambiguous results and leave live play untouched. Require verification before publication. |
 | [G24 · Catalog expansion](g24.md) | Verify further games, regional releases and revisions. Share definitions only after testing each exact digest. | Record per-revision evidence for movement, clicks, bounds, transitions and unsupported modes. |
 | [G25 · Community profiles](g25.md) | Add local import, export, validation and contribution guidance. | Reject invalid or executable profiles, resolve conflicts explicitly and allow removal. Test round trips without distributing cartridges or saves. |
+
+## Cartridge expansion roadmap
+
+Start with the original Super FX board used by Star Fox. Build a C
+interpreter alongside LakeSnes and compile it into the same import-free
+Wasm player. Select hardware by verified board characteristics. Keep title
+names, ROM digests and pointing profiles out of the decision. Maintain
+G25 as the comparison build for ordinary cartridges. Keep rejecting
+unsupported boards in the public player until their compatibility checks
+pass. Generated programs exercise the hardware before private game tests.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| [G26 · Cartridge devices](g26.md) | Add per-cartridge state, board selection, bus ownership, timed events, IRQs and serialization. | A test device exercises CPU and DMA accesses, wait states, simultaneous interrupts, reset, hot swaps, rewind and prediction. Compare ordinary cartridges against G25. |
+| G27 · Super FX board | Describe the first board, ROM mirrors, shared work RAM, CPU registers, cache window and access grants. | Check header variants, unmapped reads, reset values, register side effects and ownership changes in both CPU and DMA paths. Keep development builds separate. |
+| G28 · Instruction interpreter | Implement the GSU registers, flags, prefix modes, arithmetic, branches and memory operations in C. | Compare generated instruction vectors and short programs against independent results. Cover pipeline-visible register changes. |
+| G29 · Pipeline and timing | Model instruction fetch, cache fills, ROM and RAM buffers, stalls, clock ratios, STOP and IRQ delivery. | Compare timestamped traces and hardware speed tests, including the first chip's cache behavior and simultaneous CPU requests. |
+| G30 · Pixel operations | Implement PLOT, RPIX, color modes, screen layout, pixel buffering and flushes. | Compare memory bytes and displayed test patterns after DMA to VRAM. Exercise partial tiles and read-after-write behavior. |
+| G31 · System integration | Run a local Star Fox cartridge through boot, menus and gameplay. | Record the tested revision, repeat a flight with deterministic inputs and compare video, audio and timing checkpoints against an independent emulator. |
+| G32 · Persistence and compatibility | Validate region timing, input, sound, save states, rewind, prediction and cartridge changes. | Restore in-flight work across scalar and SIMD builds. Publish only verified board support and document remaining limits. |
+| G33 · Super FX variants | Add later board layouts and Super FX 2 timing, RAM and clock options. | Test each variant independently and report per-revision results for additional locally supplied games. |
+| G34 · Profiling and optimization | Profile the new interpreter on desktop and mobile, then optimize measured bottlenecks. | Repeat correctness and ordinary-cartridge benchmarks. Report frame time, presentation, audio, download size and remaining device coverage. |
+
+Use [the original cartridge layout](https://snescentral.com/pcbboards.php?chip=SHVC-1C0N5S-01),
+[ares](https://github.com/ares-emulator/ares/tree/master/ares/sfc/coprocessor/superfx)
+and [hardware speed tests](https://github.com/paulb-nl/sfx_speed_test)
+as independent references. Preserve the MIT project and record provenance
+for any imported material. Aim for less than 1% ordinary-cartridge slowdown,
+under 100 KiB of added raw Wasm per module and under 5 ms on desktop or
+12 ms on mobile per emulated frame on the tested Super FX workloads.
+These are targets. Report noise and individual regressions. Keep stock
+hardware speed and distinguish console refresh from a game's 3D frame rate.
+
+After Super FX, prioritize DSP-1, SA-1, CX4 and S-DD1, followed by the
+[remaining expansion families](g12.md#expansion-board-decisions). Give
+each its own detection, firmware policy where applicable, timing tests and
+compatibility report. Revisit dynamic compilation only if profiles justify it.
 
 ## Measurement policy
 

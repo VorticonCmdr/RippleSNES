@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 from lab import bus, dispatch
 
 
-def prepare(work, compat, pages, shortcuts=False, mapped_reads=False):
+def prepare(work, compat, pages, shortcuts=False, mapped_reads=False, extra_patches=()):
     core = work / 'snes'
     shutil.copytree(ROOT / 'vendor/lakesnes/snes', core)
     patches = ['0001-loader', '0008-mode1', '0009-event-clock', 'direct-cpu',
@@ -27,7 +27,7 @@ def prepare(work, compat, pages, shortcuts=False, mapped_reads=False):
         patches.append('g13-access')
     if mapped_reads:
         patches.append('g19-mapped-read')
-    for name in patches:
+    for name in [*patches, *extra_patches]:
         subprocess.run(['patch', '-s', '-p1', '-i', ROOT / f'patches/{name}.patch'],
                        cwd=work, check=True)
     dispatch.apply(core, 'batch')

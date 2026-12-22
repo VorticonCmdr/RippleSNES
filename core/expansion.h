@@ -1,0 +1,23 @@
+#ifndef RIPPLE_EXPANSION_H
+#define RIPPLE_EXPANSION_H
+
+// Included by the patched cart.h. Descriptors are immutable. Each Cart
+// owns one zero-initialized block of private state and its own shared RAM.
+typedef struct {
+    uint8_t mapper;             // reserve 1..4 for existing boards
+    uint32_t version;           // device state format
+    unsigned bytes, ramBytes;
+    bool battery;
+    void (*reset)(Cart *);
+    void (*sync)(Cart *, uint64_t now);
+    uint8_t (*read)(Cart *, uint8_t bank, uint16_t address);
+    void (*write)(Cart *, uint8_t bank, uint16_t address, uint8_t value);
+    void (*state)(Cart *, StateHandler *);
+} CartDevice;
+
+const CartDevice *cart_device(const uint8_t *header, unsigned offset, unsigned length);
+void cart_schedule(Cart *cart, uint64_t deadline);
+void cart_irq(Cart *cart, bool asserted);
+void cart_sync(Cart *cart);
+
+#endif

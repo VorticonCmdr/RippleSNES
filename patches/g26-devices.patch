@@ -1,0 +1,242 @@
+--- a/snes/cart.h
++++ b/snes/cart.h
+@@ -18,6 +18,8 @@
+ } BusPage;
+ #endif
+ 
++#include "expansion.h"
++
+ struct Cart {
+   Snes* snes;
+   uint8_t type;
+@@ -30,6 +32,9 @@
+ #ifdef BUS_MAP
+   BusPage pages[2048];
+ #endif
++  const CartDevice *device;
++  void *deviceState;
++  bool irq;
+ };
+ 
+ // TODO: how to handle reset & load?
+--- a/snes/snes.h
++++ b/snes/snes.h
+@@ -59,6 +59,7 @@
+   // misc
+   bool fastMem;
+   uint8_t openBus;
++  uint64_t cartEvent; // absolute deadline, UINT64_MAX when idle
+   uint16_t clockEvent; // derived, never serialized
+ };
+ 
+--- a/snes/cart.c
++++ b/snes/cart.c
+@@ -20,6 +20,10 @@
+   cart->snes = snes;
+   cart->type = 0;
+   cart->board = 0;
++  cart->device = NULL;
++  cart->deviceState = NULL;
++  cart->irq = false;
++  snes->cartEvent = UINT64_MAX;
+ #ifdef BUS_MAP
+   memset(cart->pages, 0, sizeof(cart->pages));
+ #endif
+@@ -33,11 +37,14 @@
+ void cart_free(Cart* cart) {
+   if(cart->rom != NULL) free(cart->rom);
+   if(cart->ram != NULL) free(cart->ram);
++  free(cart->deviceState);
+   free(cart);
+ }
+ 
+ void cart_reset(Cart* cart) {
+-  // do not reset ram, assumed to be battery backed
++  cart->snes->cartEvent = UINT64_MAX;
++  cart_irq(cart, false);
++  if(cart->device) cart->device->reset(cart);
+ }
+ 
+ bool cart_handleTypeState(Cart* cart, StateHandler* sh) {
+@@ -45,6 +52,10 @@
+   if(sh->saving) {
+     sh_handleBytes(sh, &cart->type, NULL);
+     sh_handleInts(sh, &cart->romSize, &cart->ramSize, NULL);
++    if(cart->device) {
++      uint32_t version = cart->device->version;
++      sh_handleInts(sh, &cart->board, &version, NULL);
++    }
+     return true;
+   } else {
+     uint8_t type = 0;
+@@ -52,12 +63,24 @@
+     uint32_t ramSize = 0;
+     sh_handleBytes(sh, &type, NULL);
+     sh_handleInts(sh, &romSize, &ramSize, NULL);
+-    return !(type != cart->type || romSize != cart->romSize || ramSize != cart->ramSize);
++    if(type != cart->type || romSize != cart->romSize || ramSize != cart->ramSize) return false;
++    if(cart->device) {
++      uint32_t board = 0, version = 0;
++      sh_handleInts(sh, &board, &version, NULL);
++      return board == cart->board && version == cart->device->version;
++    }
++    return true;
+   }
+ }
+ 
+ void cart_handleState(Cart* cart, StateHandler* sh) {
+   if(cart->ram != NULL) sh_handleByteArray(sh, cart->ram, cart->ramSize);
++  if(cart->device) {
++    sh_handleLongLongs(sh, &cart->snes->cartEvent, NULL);
++    sh_handleBools(sh, &cart->irq, NULL);
++    cart->device->state(cart, sh);
++    if(!sh->saving) cart_irq(cart, cart->irq);
++  }
+ }
+ 
+ #ifdef BUS_MAP
+@@ -98,6 +121,10 @@
+ }
+ 
+ uint8_t cart_read(Cart* cart, uint8_t bank, uint16_t adr) {
++  if(cart->device) {
++    cart_sync(cart);
++    return cart->device->read(cart, bank, adr);
++  }
+   switch(cart->type) {
+     case 0: return cart->snes->openBus;
+     case 4:
+@@ -109,6 +136,11 @@
+ }
+ 
+ void cart_write(Cart* cart, uint8_t bank, uint16_t adr, uint8_t val) {
++  if(cart->device) {
++    cart_sync(cart);
++    cart->device->write(cart, bank, adr, val);
++    return;
++  }
+   switch(cart->type) {
+     case 0: break;
+     case 4:
+--- a/snes/snes_other.c
++++ b/snes/snes_other.c
+@@ -81,12 +81,22 @@
+   if(!selected.cartType || ambiguous) return false;
+   const uint8_t* h = data + selectedPos;
+   snes->cart->board = h[0x15] | (h[0x16] << 8) | (h[0x17] << 16) | ((uint32_t)h[0x1a] << 24);
+-  if(selected.coprocessor || selected.chips > 2) return false;
+   if(selected.speed != 2 && selected.speed != 3) return false;
+-  const int types[] = {0, 0, 1, 5};
+-  if(selected.cartType != 4 && selected.type != types[selected.cartType]) return false;
+-  if(selected.cartType < 3 && length > 0x400000) return false;
+-  if(selected.chips && selected.ramSize > 0x80000) return false;
++  const CartDevice *device = NULL;
++  unsigned ramSize = selected.chips ? selected.ramSize : 0;
++  if(selected.coprocessor || selected.chips > 2) {
++    device = cart_device(h, selectedPos, length);
++    if(!device || device->mapper <= 4 || device->ramBytes > 0x80000) return false;
++    selected.cartType = device->mapper;
++    ramSize = device->ramBytes;
++  } else {
++    const int types[] = {0, 0, 1, 5};
++    if(selected.cartType != 4 && selected.type != types[selected.cartType]) return false;
++    if(selected.cartType < 3 && length > 0x400000) return false;
++    if(ramSize > 0x80000) return false;
++  }
++  void *state = device ? calloc(1, device->bytes) : NULL;
++  if(device && !state) return false;
+   // expand to a power of 2
+   int newLength = 0x8000;
+   while(true) {
+@@ -105,10 +115,12 @@
+     }
+     test *= 2;
+   }
+-  cart_load(snes->cart, selected.cartType, newData, newLength,
+-            selected.chips ? selected.ramSize : 0);
++  free(snes->cart->deviceState);
++  snes->cart->deviceState = state;
++  snes->cart->device = device;
++  cart_load(snes->cart, selected.cartType, newData, newLength, ramSize);
++  snes->palTiming = selected.pal;
+   snes_reset(snes, true);
+-  snes->palTiming = selected.pal;
+   free(newData);
+   return true;
+ }
+--- a/snes/snes.c
++++ b/snes/snes.c
+@@ -58,7 +58,6 @@
+   ppu_reset(snes->ppu);
+   input_reset(snes->input1);
+   input_reset(snes->input2);
+-  cart_reset(snes->cart);
+   if(hard) memset(snes->ram, 0, sizeof(snes->ram));
+   snes->ramAdr = 0;
+   snes->clockEvent = 0;
+@@ -87,6 +86,7 @@
+   snes->divideResult = 0x101;
+   snes->fastMem = false;
+   snes->openBus = 0;
++  cart_reset(snes->cart);
+ }
+ 
+ void snes_handleState(Snes* snes, StateHandler* sh) {
+@@ -155,6 +155,7 @@
+   while(!snes->inVblank && frame == snes->frames) {
+     snes_runFrameStep(snes, p);
+   }
++  if(snes->cart->device) cart_sync(snes->cart);
+   snes_catchupApu(snes); // catch up the apu after running
+ }
+ 
+@@ -200,6 +201,10 @@
+ static void snes_runCycle(Snes* snes) {
+   snes->apuCatchupCycles += (snes->palTiming ? apuCyclesPerMasterPal : apuCyclesPerMaster) * 2.0;
+   snes->cycles += 2;
++  if(snes->cycles >= snes->cartEvent && snes->cart->device) {
++    snes->cartEvent = UINT64_MAX;
++    cart_sync(snes->cart);
++  }
+   // check for h/v timer irq's
+   bool condition = (
+     (snes->vIrqEnabled || snes->hIrqEnabled) &&
+@@ -359,7 +364,7 @@
+     case 0x4211: {
+       uint8_t val = snes->inIrq << 7;
+       snes->inIrq = false;
+-      cpu_setIrq(snes->cpu, false);
++      cpu_setIrq(snes->cpu, snes->cart->irq);
+       return val | (snes->openBus & 0x7f);
+     }
+     case 0x4212: {
+@@ -412,7 +417,7 @@
+       snes->vIrqEnabled = val & 0x20;
+       if(!snes->hIrqEnabled && !snes->vIrqEnabled) {
+         snes->inIrq = false;
+-        cpu_setIrq(snes->cpu, false);
++        cpu_setIrq(snes->cpu, snes->cart->irq);
+       }
+       // if nmi is enabled while inNmi is still set, immediately generate nmi
+       if(!snes->nmiEnabled && (val & 0x80) && snes->inNmi) {
+@@ -540,16 +545,20 @@
+     }
+     if(adr >= 0x2100 && adr < 0x2200) {
+       snes_writeBBus(snes, adr & 0xff, val); // B-bus
++      return;
+     }
+     if(adr == 0x4016) {
+       input_latch(snes->input1, val & 1); // input latch
+       input_latch(snes->input2, val & 1);
++      return;
+     }
+     if(adr >= 0x4200 && adr < 0x4220) {
+       snes_writeReg(snes, adr, val); // internal registers
++      return;
+     }
+     if(adr >= 0x4300 && adr < 0x4380) {
+       dma_write(snes->dma, adr, val); // dma registers
++      return;
+     }
+   }
+   // write to cart

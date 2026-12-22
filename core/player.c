@@ -74,9 +74,12 @@ int load_rom(unsigned length) {
     if (console) snes_free(console);
     console = next;
 #ifdef PLAYER_TOOLS
-    // Only header type 02 has battery-backed SRAM. Type 01 is volatile.
 #ifdef G12_COMPAT
-    battery = ((board >> 8) & 255) == 2 ? console->cart->ramSize : 0;
+    bool backed = ((board >> 8) & 255) == 2;
+#ifdef CART_DEVICES
+    if (console->cart->device) backed = console->cart->device->battery;
+#endif
+    battery = backed ? console->cart->ramSize : 0;
 #else
     const unsigned headers[] = {0, 0x7fc0, 0xffc0, 0x40ffc0};
     unsigned header = prefix + headers[console->cart->type];

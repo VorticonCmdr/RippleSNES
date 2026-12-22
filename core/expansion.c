@@ -1,0 +1,29 @@
+#include <stddef.h>
+#include "snes.h"
+
+// Only a winning expansion header reaches this registry. Keep unsupported
+// boards rejected until a device has its own admission checks and tests.
+const CartDevice *cart_device(const uint8_t *header, unsigned offset, unsigned length) {
+#ifdef TEST_DEVICE
+    extern const CartDevice *test_device(const uint8_t *, unsigned, unsigned);
+    return test_device(header, offset, length);
+#else
+    return NULL;
+#endif
+}
+
+// Absolute master clocks. UINT64_MAX disarms the next external event.
+// Changing a deadline invalidates the CPU read, WAI and idle horizon.
+void cart_schedule(Cart *cart, uint64_t deadline) {
+    cart->snes->cartEvent = deadline;
+    cart->snes->clockEvent = 0;
+}
+
+void cart_irq(Cart *cart, bool asserted) {
+    cart->irq = asserted;
+    cpu_setIrq(cart->snes->cpu, asserted || cart->snes->inIrq);
+}
+
+void cart_sync(Cart *cart) {
+    cart->device->sync(cart, cart->snes->cycles);
+}
