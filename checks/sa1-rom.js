@@ -1,7 +1,8 @@
 import { cartridge } from './cartridge.js'
 
-export const probe = 'build/g43/probe'
-export const control = 'build/g43/g42'
+const root = process.env.RIPPLE_SA1_CPU === '1' ? 'build/g44' : 'build/g43'
+export const probe = root + '/probe'
+export const control = root + '/g42'
 
 export function image(pal = false, size = 10, ram = 3, type = 0x35) {
   const rom = cartridge(1, pal, 0, 1024 << size)

@@ -11,6 +11,15 @@ int printf(const char *format, ...) {
 #endif
 
 static Snes *console;
+
+#ifdef SA1_STEP_PROBE
+#include "sa1.h"
+// G44 only. Keep the two CPUs independently controllable in test programs.
+unsigned step_sa1(void) {
+    if (!console || console->cart->type != 7) return 0;
+    return sa1_step(console->cart);
+}
+#endif
 #ifdef G12_COMPAT
 static uint32_t board;
 uint32_t cartridge_board(void) { return board; }

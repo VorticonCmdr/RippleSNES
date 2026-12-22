@@ -1,0 +1,33 @@
+Use the existing LakeSnes callback interface for the cartridge CPU. Keep
+the direct SNES call sites on the console path. Only the console uses
+cpu_runGroup, which assumes cpu->mem points to a Snes.
+
+--- a/snes/cpu.c
++++ b/snes/cpu.c
+@@ -134,19 +134,23 @@
+ }
+ 
+ static uint8_t cpu_read(Cpu* cpu, uint32_t adr) {
++  if(cpu->read != snes_cpuRead) return cpu->read(cpu->mem, adr);
+   return snes_cpuRead(cpu->mem, adr);
+ }
+ 
+ static void cpu_write(Cpu* cpu, uint32_t adr, uint8_t val) {
+-  snes_cpuWrite(cpu->mem, adr, val);
++  if(cpu->write == snes_cpuWrite) snes_cpuWrite(cpu->mem, adr, val);
++  else cpu->write(cpu->mem, adr, val);
+ }
+ 
+ static void cpu_idle(Cpu* cpu) {
+-  snes_cpuIdle(cpu->mem, false);
++  if(cpu->idle == snes_cpuIdle) snes_cpuIdle(cpu->mem, false);
++  else cpu->idle(cpu->mem, false);
+ }
+ 
+ static void cpu_idleWait(Cpu* cpu) {
+-  snes_cpuIdle(cpu->mem, true);
++  if(cpu->idle == snes_cpuIdle) snes_cpuIdle(cpu->mem, true);
++  else cpu->idle(cpu->mem, true);
+ }
+ 
+ static void cpu_checkInt(Cpu* cpu) {

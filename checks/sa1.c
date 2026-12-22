@@ -145,6 +145,11 @@ int main(int argc, char **argv) {
     Snes *s = board();
     banks(s);
     memory(s);
+#ifdef SA1_CPU
+    extern void check_sa1_cpu(Snes *);
+    snes_reset(s, true);
+    check_sa1_cpu(s);
+#endif
     snes_free(s);
     if (argc > 1) trace(argv[1]);
 }

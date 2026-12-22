@@ -2,8 +2,17 @@
 #include "sa1.h"
 #include <stddef.h>
 
+#ifdef SA1_CPU
+#define SA1_VERSION 2
+#else
+#define SA1_VERSION 1
+#endif
+
 static void reset(Cart *c) {
     *(Sa1 *)c->deviceState = (Sa1){ .banks = {0, 1, 2, 3}, .bwpa = 15, .ccnt = 0x20 };
+#ifdef SA1_CPU
+    sa1_cpu_init(c);
+#endif
 }
 
 static void sync_board(Cart *c, uint64_t now) {
@@ -14,6 +23,9 @@ static void sync_board(Cart *c, uint64_t now) {
 
 static void state(Cart *c, StateHandler *sh) {
     Sa1 *d = c->deviceState;
+#ifdef SA1_CPU
+    sa1_cpu_state(d, sh);
+#endif
     sh_handleByteArray(sh, d->iram, sizeof d->iram);
     sh_handleByteArray(sh, d->banks, sizeof d->banks);
     sh_handleBytes(sh, &d->bmaps, &d->sbwe, &d->bwpa, &d->siwp, NULL);
@@ -32,6 +44,12 @@ static unsigned rom_offset(const Sa1 *d, uint8_t bank, uint16_t a) {
     unsigned page = d->banks[slot] & 0x80 ? d->banks[slot] & 7 : slot;
     return (page << 20) | ((bank & 31u) << 15) | (a & 0x7fff);
 }
+
+#ifdef SA1_CPU
+uint8_t sa1_rom_read(const Cart *c, uint8_t bank, uint16_t a) {
+    return c->rom[rom_offset(c->deviceState, bank, a) & (c->romSize - 1)];
+}
+#endif
 
 static bool system_bank(uint8_t bank) {
     return !(bank & 0x40);
@@ -54,7 +72,11 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
     if (bank >= 0xc0 || (system_bank(bank) && a >= 0x8000))
         return c->rom[rom_offset(d, bank, a) & (c->romSize - 1)];
     if (system_bank(bank)) {
-        if (a == 0x2300) return 0; // No outgoing flags or messages yet.
+#ifdef SA1_CPU
+        if (a == 0x2300) return d->scnt;
+#else
+        if (a == 0x2300) return 0;
+#endif
         if (a >= 0x3000 && a < 0x3800) return d->iram[a & 0x7ff];
     }
     unsigned i;
@@ -79,9 +101,15 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
         d->banks[a - 0x2220] = v & 0x87;
     } else switch (a) {
         case 0x2200:
-            // Capture the first falling reset edge. Never manufacture a
-            // response to let the host escape a polling loop.
+#ifdef SA1_CPU
+            // Latch the entry at the edge, even if the host edits CRV again
+            // before the first CPU step. A level write never restarts STP.
+            if ((d->ccnt & 0x20) && !(v & 0x20)) {
+                cpu_reset(&d->cpu, true);
+#else
+            // G43 stops at the first reset release.
             if (!d->released && (d->ccnt & 0x20) && !(v & 0x20)) {
+#endif
                 d->entry = d->vectors[0] | (d->vectors[1] << 8);
                 d->released = true;
             }
@@ -101,7 +129,7 @@ const CartDevice *sa1_board(const uint8_t *h, unsigned offset, unsigned length) 
     if (h[0x17] < 10 || h[0x17] > 12 || length != (1024u << h[0x17])) return NULL;
     if (h[0x18] < 3 || h[0x18] > 8 || h[0x3d] < 0x80) return NULL;
     if ((h[0x1c] ^ h[0x1e]) != 0xff || (h[0x1d] ^ h[0x1f]) != 0xff) return NULL;
-#define BOARD(n, backed) { .mapper = 7, .model = 1, .version = 1, .bytes = sizeof(Sa1), \
+#define BOARD(n, backed) { .mapper = 7, .model = 1, .version = SA1_VERSION, .bytes = sizeof(Sa1), \
     .ramBytes = 1024u << (n), .battery = backed, .reset = reset, .sync = sync_board, \
     .read = read_board, .write = write_board, .state = state }
 #define PAIR(n) { BOARD(n, false), BOARD(n, true) }

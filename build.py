@@ -40,7 +40,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           pointing=False, mouse=False, devices=False, test_device=False, gsu=False, gsu_cpu=False,
           gsu_timing=False, gsu_pixels=False, variants=False, gsu_batch=False, region_guard=False,
           dsp1=False, dsp1_protocol=False, dsp1_math=False, dsp1_transforms=False, dsp1_projection=False,
-          dsp1_sync_row=False, dsp1_trace=False, dsp1_rom_pages=False, sa1=False,
+          dsp1_sync_row=False, dsp1_trace=False, dsp1_rom_pages=False, sa1=False, sa1_cpu=False, sa1_step=False,
           line_probe=None, symbols=None,
           trials=(), prepare_sources=None):
     events = events or 'events' in timing
@@ -113,6 +113,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         raise ValueError('The command protocol needs a DSP-1 board')
     if dsp1 and (not devices or test_device):
         raise ValueError('The DSP-1 probe needs a separate device build')
+    if sa1_cpu:
+        if not sa1 or not devices or 'direct-cpu' not in patches:
+            raise ValueError('The SA-1 CPU requires the SA-1 board and direct CPU path')
+        patches.append('g44-cpu')
     if test_device and not devices:
         raise ValueError('The test device requires cartridge support')
     if devices:
@@ -214,6 +218,11 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.append('-DDSP1_SYNC_ROW')
         if sa1:
             sources.extend(['-DSA1_BOARD', ROOT / 'core/sa1.c'])
+        if sa1_cpu:
+            sources.extend(['-DSA1_CPU', ROOT / 'core/sa1_cpu.c'])
+        if sa1_step:
+            sources.append('-DSA1_STEP_PROBE')
+            exports += ('step_sa1',)
         if dsp1_trace:
             sources.extend([ROOT / 'checks/kart-trace.c',
                             '-Wl,--wrap=dsp1_transfer,--wrap=dsp1_status,--wrap=cart_schedule'])
@@ -284,7 +293,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   dsp1=version >= 35, dsp1_protocol=version >= 36, dsp1_math=version >= 37,
                   dsp1_transforms=version >= 38, dsp1_projection=version >= 39,
                   dsp1_sync_row=version >= 40, dsp1_trace=version == 40, dsp1_rom_pages=version >= 42,
-                  sa1=version >= 43,
+                  sa1=version >= 43, sa1_cpu=version >= 44, sa1_step=version == 44,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -391,6 +400,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g44', action='store_true', help='build the SA-1 instruction probe and G42 controls')
     parser.add_argument('--g43', action='store_true', help='build the SA-1 host probe and G42 controls')
     parser.add_argument('--g42', action='store_true', help='build the player with direct DSP-1 ROM reads')
     parser.add_argument('--g42-pair', action='store_true', help='build G25, G34, G41 and G42 benchmark modules')
@@ -453,7 +463,7 @@ if __name__ == '__main__':
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
     players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42) if getattr(args, f'g{n}_pair')]
-    probes = [n for n in (35, 36, 37, 38, 39, 40, 43) if getattr(args, f'g{n}')]
+    probes = [n for n in (35, 36, 37, 38, 39, 40, 43, 44) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')
