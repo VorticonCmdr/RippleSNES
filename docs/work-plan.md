@@ -44,8 +44,9 @@ isolated board probe. Super Mario Kart reached its first projection
 request on frame 87. [G36](g36.md) accepts all 14 parameter bytes
 and verifies timed transfers for multiplication and radius. Hardware
 timing remains unverified. [G37](g37.md) adds DSP-1B fixed-point
-arithmetic and matches Snes9x on 374,528 vectors. G38 covers 3D
-transforms and G39 will supply the projection result.
+arithmetic and matches Snes9x on 374,528 vectors. [G38](g38.md)
+verifies all three attitude matrices and 3D rotations across 103,226
+commands. G39 will supply the projection result and raster output.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -222,7 +223,7 @@ must never decide the hardware model.
 | [G35 · Boards and ports](g35.md) | Select conventional HiROM and both LoROM layouts in an isolated probe. Map ROM, SRAM, status and data. Capture the first command and stop there. | Exercise both regions, CPU and DMA mirrors, reset, invalid headers, battery RAM, state interchange and device replacement. Check which port the supplied cartridge reaches. Keep the player on G34. |
 | [G36 · Command protocol and timing](g36.md) | Implement byte and word transfer phases, ready and busy transitions, command lengths, result draining, aliases, aborts and repeated requests. Begin with signed multiply. | Compare timed bus traces against an independent reference. Cover low and high bytes, premature accesses, partial saves, invalid commands and DMA. Prove Super FX timing still works. |
 | [G37 · Fixed-point arithmetic](g37.md) | Implement division by reciprocal, trigonometry, vector lengths, ranges and rotations. Specify signed shifts, intermediate widths, normalization, clipping and rounding. | Check boundary and randomized vectors, including zero, signed extrema, angle wrap, command aliases and known revision differences. Record error counts against independent results. |
-| G38 · Coordinate transforms | Add the three attitude matrices, objective and subjective transforms, scalar products and rotations in 3D. | Verify interleaved matrix updates, identity transforms, orientation, overflow, reset and restoration mid-command. |
+| [G38 · Coordinate transforms](g38.md) | Add the three attitude matrices, objective and subjective transforms, scalar products and rotations in 3D. | Verify interleaved matrix updates, identity transforms, orientation, overflow, reset and restoration mid-command. |
 | G39 · Projection and raster output | Implement camera parameters, object projection, target coordinates and repeating raster coefficients. | Compare full scanline streams, horizon limits, stop and restart behavior, HDMA and mid-stream restoration. Account for remaining memory and diagnostic commands explicitly. |
 | G40 · System integration | Run a repeatable local Super Mario Kart route from reset through menus, race start and steering. | Compare command traffic, progress, controls, video, audio and timing with an independent emulator. Exercise two-player input. Keep all private inputs and derived assets local. |
 | G41 · Persistence and compatibility | Verify battery round trips, state versioning, rewind, prediction and hot swaps. Add player labels and diagnostics for verified layouts. | Check scalar and SIMD, both regions, browser storage, malformed states and other families. Require independent command and status evidence on each enabled map. Document untested titles, revisions and layouts before release. |

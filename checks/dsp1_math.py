@@ -71,26 +71,32 @@ def corpus():
             yield op + 0x20, rows, outputs
 
 
+def compare_stream(binary, oracle, rows):
+    # The transaction number replaces the timestamp for both bus adapters.
+    # Preserve state within a stream, including write-only bank updates.
+    request = ''.join(
+        f'{i} W {op}\n' +
+        ''.join(f'{i} W {x & 255}\n{i} W {(x >> 8) & 255}\n' for x in inputs) +
+        f'{i} D 0\n' * (2 * count)
+        for i, (op, inputs, count) in enumerate(rows))
+    expected = subprocess.check_output([oracle], input='0 R 0\n' + request,
+                                       text=True, timeout=60).splitlines()
+    actual = subprocess.check_output([binary, '--vectors'], input=request,
+                                     text=True, timeout=60).splitlines()
+    assert len(actual) == len(expected) == sum(2 * n for _, _, n in rows)
+    errors = [i for i, pair in enumerate(zip(expected, actual)) if pair[0] != pair[1]]
+    if errors:
+        i = errors[0]
+        op, inputs, _ = rows[int(expected[i].split()[0])]
+        raise AssertionError(f'${op:02X} {len(errors)} byte errors, first for '
+                             f'{inputs}: expected {expected[i]}, got {actual[i]}')
+    return len(actual)
+
+
 def compare_vectors(binary, oracle):
     total = 0
     for op, rows, outputs in corpus():
-        # A transaction number takes the place of the timestamp. Each side
-        # consumes the same bus bytes. Only the native side advances time.
-        request = ''.join(
-            f'{i} W {op}\n' +
-            ''.join(f'{i} W {x & 255}\n{i} W {(x >> 8) & 255}\n' for x in row) +
-            f'{i} D 0\n' * (2 * outputs)
-            for i, row in enumerate(rows))
-        expected = subprocess.check_output([oracle], input='0 R 0\n' + request,
-                                           text=True, timeout=60).splitlines()
-        actual = subprocess.check_output([binary, '--vectors'], input=request,
-                                         text=True, timeout=60).splitlines()
-        assert len(actual) == len(expected) == len(rows) * 2 * outputs
-        errors = [i for i, pair in enumerate(zip(expected, actual)) if pair[0] != pair[1]]
-        if errors:
-            i = errors[0]
-            raise AssertionError(f'${op:02X} {len(errors)} byte errors, first for '
-                                 f'{rows[i // (2 * outputs)]}: expected {expected[i]}, got {actual[i]}')
+        compare_stream(binary, oracle, [(op, inputs, outputs) for inputs in rows])
         total += len(rows)
         print(f'PASS ${op:02X} {len(rows)} vectors, zero Snes9x byte errors', flush=True)
     print(f'PASS {total} G37 arithmetic vectors')

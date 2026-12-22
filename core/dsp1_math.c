@@ -1,22 +1,13 @@
 // DSP-1B fixed-point commands. See docs/g37.md for derivations and limits.
-#include "dsp1.h"
+#include "dsp1_math.h"
 #include "dsp1_tables.h"
-
-// Round toward minus infinity without relying on right shifts of negatives.
-static int32_t down(int32_t value, unsigned bits) {
-    return value < 0 ? -1 - ((-1 - value) >> bits) : value >> bits;
-}
-
-static int32_t q15(int32_t x, int32_t y) {
-    return down(x * y, 15);
-}
 
 static int32_t seed(unsigned bucket) {
     // Nearest integer to 2^29 / (128 * bucket).
     return (4194304 + bucket / 2) / bucket;
 }
 
-static void inverse(int32_t x, int32_t exponent, uint16_t *out) {
+void dsp1_inverse(int32_t x, int32_t exponent, uint16_t *out) {
     if (!x) {
         out[0] = 32767;
         out[1] = 47;
@@ -47,7 +38,7 @@ static void inverse(int32_t x, int32_t exponent, uint16_t *out) {
     out[1] = power;
 }
 
-static void components(int32_t angle, int32_t *sine, int32_t *cosine) {
+void dsp1_components(int32_t angle, int32_t *sine, int32_t *cosine) {
     if (angle == -32768) {
         *sine = 0;
         *cosine = -32768;
@@ -73,10 +64,9 @@ static int32_t knot(int32_t position) {
     return position < 16 ? seed(240 + position) : roots[position - 16];
 }
 
-static uint16_t distance(uint32_t sum) {
+int32_t dsp1_normalize_product(uint32_t sum, unsigned *shifts) {
     // Normalize the signed 31-bit accumulator, counting redundant sign bits.
     uint32_t bits = sum & 0x7fffffff;
-    if (!bits) return 0;
     uint32_t magnitude = bits & 0x40000000 ? bits ^ 0x7fffffff : bits;
     unsigned shift = 0;
     while (shift < 30 && magnitude < 0x20000000) {
@@ -85,7 +75,14 @@ static uint16_t distance(uint32_t sum) {
     }
     // At shift four, the observed result drops the low-word contribution.
     if (shift == 4) bits &= ~0x7fffu;
-    int32_t mantissa = dsp1_signed((bits << shift) >> 15);
+    *shifts = shift;
+    return dsp1_signed((bits << shift) >> 15);
+}
+
+static uint16_t distance(uint32_t sum) {
+    if (!(sum & 0x7fffffff)) return 0;
+    unsigned shift;
+    int32_t mantissa = dsp1_normalize_product(sum, &shift);
     if (shift & 1) mantissa = down(mantissa, 1);
     int32_t position = down(mantissa, 9);
     int32_t fraction = mantissa - 512 * position;
@@ -98,11 +95,11 @@ bool dsp1_math(Dsp1 *d, unsigned op) {
     int32_t z = dsp1_signed(d->input[2]);
     switch (op) {
         case 0x10:
-            inverse(x, y, d->output);
+            dsp1_inverse(x, y, d->output);
             return true;
         case 0x04: case 0x0c: {
             int32_t s, c;
-            components(x, &s, &c);
+            dsp1_components(x, &s, &c);
             if (op == 0x04) {
                 d->output[0] = q15(y, s);
                 d->output[1] = q15(y, c);

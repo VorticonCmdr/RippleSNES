@@ -6,7 +6,8 @@ import { concurrent, variant } from './gsu-compat-rom.js'
 import * as flight from './flight-input.js'
 import * as doom from './doom-input.js'
 
-const dsp = process.env.RIPPLE_DSP1_MATH === '1' ? 'build/g37'
+const dsp = process.env.RIPPLE_DSP1_TRANSFORMS === '1' ? 'build/g38'
+  : process.env.RIPPLE_DSP1_MATH === '1' ? 'build/g37'
   : process.env.RIPPLE_DSP1_PROTOCOL === '1' ? 'build/g36' : null
 const roots = dsp
   ? [dsp + '/g34', dsp + '/probe']

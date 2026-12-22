@@ -14,6 +14,9 @@ enum Dsp1Stage {
 };
 
 typedef struct {
+#ifdef DSP1_TRANSFORMS
+    uint16_t matrix[3][9];
+#endif
     uint16_t dr, input[7], output[4];
     uint8_t command, stage, index;
     bool high;
@@ -23,6 +26,9 @@ static inline int32_t dsp1_signed(uint16_t word) {
     return word < 0x8000 ? (int32_t)word : (int32_t)word - 65536;
 }
 
+#ifdef DSP1_TRANSFORMS
+bool dsp1_transform(Dsp1 *d, unsigned op);
+#endif
 #ifdef DSP1_MATH
 bool dsp1_math(Dsp1 *d, unsigned op);
 #endif

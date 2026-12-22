@@ -9,7 +9,7 @@ from compatibility import ROOT
 REV = 'e466fef5b122825090097eb78370638d554fd492'
 
 
-def vectors(math=False):
+def vectors(math=False, transforms=False):
     rng = random.Random(36)
     edges = [0, 1, -1, 128, -128, -32768, 32767, 16384]
     for op in [0x00, 0x20, 0x08]:
@@ -26,14 +26,17 @@ def vectors(math=False):
     if math:
         from dsp1_math import cases
         yield from cases()
+    if transforms:
+        from dsp1_transforms import cases
+        yield from cases()
 
 
-def timeline(math=False):
+def timeline(math=False, transforms=False):
     # Book II, command delays. Step a separate oscillator on
     # every two-master-clock tick. Never consult the core's deadlines.
     for pal, master in enumerate([Fraction(236250000, 11), Fraction(21281370)]):
         step = Fraction(2 * 7600000, master)
-        for index, (op, inputs, outputs, delays) in enumerate(vectors(math)):
+        for index, (op, inputs, outputs, delays) in enumerate(vectors(math, transforms)):
             yield 0, 'R', pal
             at = 2 * (index % 32 + 1)
             yield at, 'S', 0x84
@@ -42,8 +45,11 @@ def timeline(math=False):
                 phase = (at // 2) * step % 1
                 while phase < count:
                     yield at, 'S', 4 if not i else 0
-                    phase += step
-                    at += 2
+                    # The longest commands span the console's first DRAM
+                    # refresh. The oscillator keeps running while the host stalls.
+                    ticks = 21 if at == 534 else 1
+                    phase += ticks * step
+                    at += 2 * ticks
                 if i == len(delays) - 1:
                     yield at, 'S', 0x84
                     break
@@ -52,13 +58,13 @@ def timeline(math=False):
                                  ('D', outputs[i - len(inputs)]))
                 yield at, action, value & 255
                 yield at, 'S', 0x90
-                at += 8
+                at += 48 if 528 <= at < 536 else 8
                 yield at, 'S', 0x90
                 yield at, action, (value >> 8) & 255
 
 
-def compare(binary, work, reference, math=False):
-    trace = list(timeline(math))
+def compare(binary, work, reference, math=False, transforms=False):
+    trace = list(timeline(math, transforms))
     request = ''.join(f'{at} {op} {arg if op in "WR" else 0}\n' for at, op, arg in trace)
     expected = [f'{at} {op} {arg}' for at, op, arg in trace if op in 'SD']
 
@@ -90,6 +96,9 @@ def compare(binary, work, reference, math=False):
             assert result == f'{at} S 128'
             busy += int(arg) < 128
     print(f'PASS Snes9x matched {matches} result bytes. It reported ready at {busy} busy samples.')
+    if transforms:
+        from dsp1_transforms import compare_transforms
+        compare_transforms(binary, oracle)
     if math:
         from dsp1_math import compare_vectors
         compare_vectors(binary, oracle)

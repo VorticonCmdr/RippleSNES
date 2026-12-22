@@ -7,10 +7,11 @@ import { cartridge } from './cartridge.js'
 import { session, files, sameState } from './gsu-session.js'
 
 const args = process.argv.slice(2)
-const mode = args.find((arg) => arg === '--math' || arg === '--protocol')
+const versions = new Map([['--protocol', 36], ['--math', 37], ['--transforms', 38]])
+const mode = args.find((arg) => versions.has(arg))
 const [path] = args.filter((arg) => arg !== mode)
 const protocol = Boolean(mode)
-const root = mode === '--math' ? 'build/g37' : protocol ? 'build/g36' : 'build/g35'
+const root = 'build/g' + (versions.get(mode) ?? 35)
 if (!path) throw Error('Pass the local Super Mario Kart USA revision 0 cartridge.')
 const bytes = readFileSync(path)
 const rom = bytes.length === 0x80200 ? bytes.subarray(512) : bytes

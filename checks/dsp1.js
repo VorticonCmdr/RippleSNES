@@ -5,9 +5,10 @@ import { concurrent, variant } from './gsu-compat-rom.js'
 import { files, session, sameState } from './gsu-session.js'
 import { boardName } from '../web/loader.js'
 
-const math = process.env.RIPPLE_DSP1_MATH === '1'
+const transforms = process.env.RIPPLE_DSP1_TRANSFORMS === '1'
+const math = transforms || process.env.RIPPLE_DSP1_MATH === '1'
 const protocol = math || process.env.RIPPLE_DSP1_PROTOCOL === '1'
-const root = math ? 'build/g37' : protocol ? 'build/g36' : 'build/g35'
+const root = transforms ? 'build/g38' : math ? 'build/g37' : protocol ? 'build/g36' : 'build/g35'
 const probe = root + '/probe',
   control = root + '/g34'
 const small = { mode: 0x20, model: 1, size: 10, ram: 0, data: 0x308000, status: 0x30c000 }
@@ -271,6 +272,35 @@ if (math) {
     [0x28, [4096, 16384, 0], [16887]],
     [0x28, [300, 400, 0], [499]],
   ]
+  if (transforms) {
+    // All three banks must survive the reciprocal save, rewind and other
+    // fixed-point commands. The $35 write replaces A through an alias.
+    const v = [12000, -7000, 3100]
+    commands.unshift(
+      [0x01, [32767, 0, 0, 0], []],
+      [0x11, [32767, 16384, 0, 0], []],
+      [0x21, [-26000, 3900, -7100, 10100], []],
+    )
+    commands.push(
+      [0x0d, v, [5998, -3500, 1549]],
+      [0x1d, v, [3499, 5998, 1549]],
+      [0x2d, v, [-3461, 4090, -1788]],
+      [0x03, v, [5998, -3500, 1549]],
+      [0x13, v, [-3500, -5999, 1549]],
+      [0x23, v, [-4991, 2559, 675]],
+      [0x0b, v, [5998]],
+      [0x1b, v, [3499]],
+      [0x2b, v, [-3460]],
+      [0x35, [0, 0, 0, 0], []],
+      [0x3d, v, [0, 0, 0]],
+      [0x19, v, [3499, 5998, 1549]],
+      [0x29, v, [-3461, 4090, -1788]],
+      [0x1c, [1000, 2000, 3000, ...v], [10482, -6314, 7283]],
+      [0x3c, [123, 4567, -8901, 32767, 32767, -32768], [-15442, 4625, -26587]],
+      [0x14, [1000, 2000, 3000, ...v], [14743, -1310, 4251]],
+      [0x34, [0, 16384, 0, ...v], [32767, 9384, -29667]],
+    )
+  }
   const bytes = (word) => [word & 255, (word >> 8) & 255]
   const results = commands.flatMap(([, , outputs]) => outputs.flatMap(bytes))
   function arithmetic(layout, pal) {
@@ -310,9 +340,9 @@ if (math) {
         const half = a.save()
         const end = Buffer.from(half.bytes).readUInt32LE(8)
         assert.deepEqual([...half.bytes.slice(end - 4, end)], [0x10, 5, 0, 1])
-        assert.equal(half.bytes[25], 3)
+        assert.equal(half.bytes[25], transforms ? 4 : 3)
         const old = { ...half, bytes: half.bytes.slice() }
-        old.bytes[25] = 2
+        old.bytes[25]--
         assert.throws(() => b.restore(old), /Incompatible/)
         b.restore(half)
         for (const { c, t } of [a, b]) {

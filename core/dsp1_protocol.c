@@ -54,6 +54,17 @@ void dsp1_reset(Cart *c) {
     *(Dsp1 *)c->deviceState = (Dsp1){.dr = 0x80};
 }
 
+// Only reset clears persistent registers. Returning to command mode
+// after the last result (or a write-only command) preserves all banks.
+static void finish(Dsp1 *d) {
+    d->dr = 0x80;
+    d->stage = DSP1_IDLE;
+    d->command = d->index = 0;
+    d->high = false;
+    for (unsigned i = 0; i < 7; ++i) d->input[i] = 0;
+    for (unsigned i = 0; i < 4; ++i) d->output[i] = 0;
+}
+
 uint8_t dsp1_status(const Dsp1 *d) {
     switch (d->stage) {
         case DSP1_IDLE: return RQM | DRC;
@@ -98,6 +109,10 @@ static bool execute(Dsp1 *d) {
         }
         case 0x0f: d->output[0] = 0; return true; // memory test passes
         case 0x2f: d->output[0] = 0x0101; return true; // DSP-1B
+#ifdef DSP1_TRANSFORMS
+        case 0x01: case 0x03: case 0x0b: case 0x0d: case 0x14: case 0x1c:
+            return dsp1_transform(d, op);
+#endif
 #ifdef DSP1_MATH
         default: return dsp1_math(d, op);
 #else
@@ -123,7 +138,7 @@ void dsp1_sync(Cart *c, uint64_t now) {
             }
             d->index = 0;
             if (!commands[primary(d->command)].outputs) {
-                dsp1_reset(c);
+                finish(d);
                 break;
             }
             // fall through
@@ -132,7 +147,7 @@ void dsp1_sync(Cart *c, uint64_t now) {
             d->stage = DSP1_OUTPUT;
             break;
         case DSP1_FINISH:
-            dsp1_reset(c);
+            finish(d);
             break;
     }
 }
@@ -182,6 +197,9 @@ uint8_t dsp1_transfer(Cart *c, bool write, uint8_t value) {
 
 void dsp1_state(Cart *c, StateHandler *sh) {
     Dsp1 *d = c->deviceState;
+#ifdef DSP1_TRANSFORMS
+    for (unsigned i = 0; i < 3; ++i) sh_handleWordArray(sh, d->matrix[i], 9);
+#endif
     sh_handleWords(sh, &d->dr, NULL);
     sh_handleWordArray(sh, d->input, 7);
     sh_handleWordArray(sh, d->output, 4);
