@@ -1,0 +1,93 @@
+// Private test frontend. Link only with the independent Snes9x checkout.
+// stdin: a 1 MiB image followed by one little-endian pad mask per frame.
+// fd 3: sample count, cropped RGB565 picture and interleaved stereo PCM.
+#include <libretro.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static unsigned pad, samples, pictures;
+static uint16_t screen[224][256];
+static int16_t pcm[4096];
+static bool rgb565, clock_set;
+
+static void require(bool ok, const char *why) {
+    if (!ok) {
+        fprintf(stderr, "Reference failed: %s\n", why);
+        exit(1);
+    }
+}
+
+static bool environment(unsigned cmd, void *data) {
+    if (cmd == RETRO_ENVIRONMENT_SET_PIXEL_FORMAT) {
+        rgb565 = *(enum retro_pixel_format *)data == RETRO_PIXEL_FORMAT_RGB565;
+        return rgb565;
+    }
+    if (cmd == RETRO_ENVIRONMENT_GET_VARIABLE) {
+        struct retro_variable *var = data;
+        if (!strcmp(var->key, "snes9x_overclock_superfx")) {
+            var->value = "100%";
+            clock_set = true;
+            return true;
+        }
+    }
+    return false;
+}
+
+static void video(const void *src, unsigned w, unsigned h, size_t pitch) {
+    require(src && w == 256 && h == 224 && pitch >= 512, "unexpected picture format");
+    for (unsigned y = 0; y < h; ++y)
+        memcpy(screen[y], (const uint8_t *)src + y * pitch, 512);
+    ++pictures;
+}
+
+static size_t audio(const int16_t *src, size_t n) {
+    require(n <= 2048 - samples, "audio overflow");
+    if (n) memcpy(pcm + 2 * samples, src, 4 * n);
+    samples += n;
+    return n;
+}
+
+static void sample(int16_t l, int16_t r) {
+    audio((int16_t[]){l, r}, 1);
+}
+
+static void poll(void) {}
+static int16_t input(unsigned port, unsigned device, unsigned index, unsigned id) {
+    return !port && device == RETRO_DEVICE_JOYPAD && !index && id < 12 && (pad & (1u << id));
+}
+
+int main(void) {
+    static uint8_t rom[1 << 20];
+    FILE *out = fdopen(3, "wb");
+    require(out && fread(rom, 1, sizeof rom, stdin) == sizeof rom, "ROM input");
+    retro_set_environment(environment);
+    retro_set_video_refresh(video);
+    retro_set_audio_sample(sample);
+    retro_set_audio_sample_batch(audio);
+    retro_set_input_poll(poll);
+    retro_set_input_state(input);
+    retro_init();
+    const struct retro_game_info game = { "local.sfc", rom, sizeof rom, NULL };
+    require(retro_load_game(&game), "load");
+    retro_set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
+    struct retro_system_av_info info;
+    retro_get_system_av_info(&info);
+    require(rgb565 && clock_set && retro_get_region() == RETRO_REGION_NTSC &&
+            info.timing.sample_rate == 32040, "expected NTSC RGB565, 32040 Hz and stock clock");
+    int lo;
+    while ((lo = getchar()) != EOF) {
+        int hi = getchar();
+        require(hi != EOF, "pad input");
+        pad = lo | (hi << 8);
+        samples = pictures = 0;
+        retro_run();
+        require(pictures == 1, "expected one callback per frame");
+        require(fputc(samples & 255, out) != EOF && fputc(samples >> 8, out) != EOF &&
+                fwrite(screen, sizeof screen, 1, out) == 1 &&
+                fwrite(pcm, 4, samples, out) == samples, "frame output");
+    }
+    require(!ferror(stdin) && fclose(out) == 0, "stream");
+    retro_unload_game();
+    retro_deinit();
+}

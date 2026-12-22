@@ -7,9 +7,10 @@ to build the player. See the [work plan](work-plan.md).
 
 The [cartridge expansion roadmap](work-plan.md#cartridge-expansion-roadmap)
 covers the [G26 device interface](g26.md), [G27 Super FX board](g27.md),
-[G28 instruction interpreter](g28.md), [G29 pipeline and timing](g29.md)
-and [G30 pixel operations](g30.md). The development player produces
-changing video in Star Fox. Gameplay verification is pending.
+[G28 instruction interpreter](g28.md), [G29 pipeline and timing](g29.md),
+[G30 pixel operations](g30.md) and [G31 system integration](g31.md).
+The development player reaches controllable flight in Star Fox USA 1.2.
+Launch timing differs from Snes9x. Full-game compatibility is unverified.
 The public player still rejects cartridges that require a coprocessor.
 
 ## Touch and mouse pointing
@@ -477,6 +478,10 @@ To serve the isolated comparison build, also set
 - [ares](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/component/processor/gsu)
   provided the GSU behavior reference and optional comparison core for G28 through G30.
   The development build includes the [ares notice](../core/ares.license.txt).
+- [Snes9x](https://github.com/snes9xgit/snes9x/tree/e466fef5b122825090097eb78370638d554fd492)
+  is the optional external reference for G31. It has its own
+  [license](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/LICENSE)
+  and is built separately for local tests. No Snes9x code ships in the player.
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their
   [Space Grotesk](../web/space-grotesk.license.txt) and
   [IBM Plex Mono](../web/ibm-plex-mono.license.txt) licenses.
