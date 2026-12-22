@@ -1,0 +1,22 @@
+{
+  "level1-win": {
+    "frames": 3500,
+    "forced": 30571,
+    "total": 784224
+  },
+  "two-player": {
+    "frames": 1400,
+    "forced": 17025,
+    "total": 313824
+  },
+  "password": {
+    "frames": 1200,
+    "forced": 20410,
+    "total": 269024
+  },
+  "boot-title": {
+    "frames": 5600,
+    "forced": 88060,
+    "total": 1254400
+  }
+}

@@ -1,0 +1,30 @@
+--- a/snes/ppu.c
++++ b/snes/ppu.c
+@@ -276,15 +276,21 @@
+   field->wide[y] = ppu->pseudoHires || ppu->mode == 5 || ppu->mode == 6;
+   ppu->mainRow = video_row(field, y);
+   ppu->subRow = field->wide[y] ? field->sub + y * 256 : NULL;
+-  // evaluate sprites
++  // Sprite pixels and Mode 7 starts are part of saved state even during blanking.
++  memset(ppu->objPixelBuffer, 0, sizeof(ppu->objPixelBuffer));
++  if(ppu->forcedBlank) {
++    if(ppu->mode == 7) ppu_calculateMode7Starts(ppu, line);
++    video_black(ppu->mainRow, 256);
++    if(ppu->subRow) video_black(ppu->subRow, 256);
++    return;
++  }
+ #ifdef WINDOW_SPANS
+-  if(!ppu->forcedBlank && ppu->cache.windowDirty) window_spans(ppu);
++  if(ppu->cache.windowDirty) window_spans(ppu);
+ #endif
+ #ifdef ACTIVE_LAYERS
+-  if(!ppu->forcedBlank) active_layers(ppu);
+-#endif
+-  memset(ppu->objPixelBuffer, 0, sizeof(ppu->objPixelBuffer));
+-  if(!ppu->forcedBlank) ppu_evaluateSprites(ppu, line - 1);
++  active_layers(ppu);
++#endif
++  ppu_evaluateSprites(ppu, line - 1);
+   if(scan_supported(ppu)) {
+     Scanline colors;
+     scan_render(ppu, line, &colors);

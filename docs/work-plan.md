@@ -13,8 +13,9 @@ translated game code or assets belong in the core.
 [G7 SIMD](g7.md), [G8 time and audio](g8.md),
 [G9 interpreter](g9.md), [G10 browser scheduling](g10.md),
 [G11 saves and playback](g11.md), the first
-[G12 compatibility pass](g12.md), [G13 CPU access shortcuts](g13-results.md)
-and [G14 bulk snapshots](g14-results.md) are complete.
+[G12 compatibility pass](g12.md), [G13 CPU access shortcuts](g13-results.md),
+[G14 bulk snapshots](g14-results.md) and
+[G15 forced blank](g15-results.md) are complete.
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -47,8 +48,9 @@ The [G12 profile](profile-results.md) identified short clock advances
 and mapped reads as the highest priority. [G13](g13-results.md) ships
 both in the optimized pair after CPU bus and clock trace comparisons.
 [G14](g14-results.md) writes snapshots directly into the player buffer
-and preserves version 3 states. The default reference build stays
-unchanged. Forced blank remains an experiment. Profile active rendering
+and preserves version 3 states. [G15](g15-results.md) fills forced-blank
+scanlines directly while keeping field, sprite and Mode 7 state. The
+default reference build stays unchanged. Profile active rendering
 separately before choosing further graphics changes.
 
 ## Starting evidence and goals

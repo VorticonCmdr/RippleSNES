@@ -3,7 +3,7 @@
 A browser SNES player built on the LakeSnes C interpreter. The name is a
 nod to the lake that started the ripples. One local Wasm module runs
 supported cartridges. No ROM, per-game build or external service is required
-to build the player. See the [G0–G14 work plan](docs/work-plan.md).
+to build the player. See the [G0–G15 work plan](docs/work-plan.md).
 
 ## Overall performance
 
@@ -16,7 +16,9 @@ goes and tests further clock, memory, rewind and rendering changes in
 isolated builds. [G13](docs/g13-results.md) includes the clock and
 memory changes and improves replay throughput by another 12.1% over
 G12 with history. [G14](docs/g14-results.md) adds bulk snapshot writes
-and gained 2.6% over G13 on those replays.
+and gained 2.6% over G13 on those replays. [G15](docs/g15-results.md)
+gained 0.95% over G14. Its larger gains on blank screens have little
+bearing on scenes with active graphics.
 
 ## Build and play
 
@@ -306,6 +308,19 @@ states. Both Wasm modules write arrays directly into the existing staging
 buffer. See the [G14 measurements](docs/g14-results.md) for snapshot,
 run-ahead and normal playback costs.
 
+## G15 Forced blank
+
+```sh
+npm run g15:build
+npm run start:isolated
+```
+
+The current optimized player fills forced-blank lines with opaque black
+in both SIMD and scalar builds. All cartridges keep the same clock, video
+modes, save format and controls. For an isolated comparison with G14, run
+`npm run g15:pair` followed by `npm run g15:check`. The [G15 report](docs/g15-results.md)
+separates active graphics, blank screens and recorded gameplay.
+
 ### Local network playback
 
 The default server listens on loopback. For LAN play, use an HTTPS
@@ -323,7 +338,7 @@ accept the certificate for audio and storage to work. Anyone who can
 reach the server can fetch the player. ROMs are selected on each device.
 Browser saves stay with the device and origin, including the port.
 To serve the isolated comparison build, also set
-`RIPPLE_SITE=build/g14/site` after running `npm run g14:pair`.
+`RIPPLE_SITE=build/g15/site` after running `npm run g15:pair`.
 
 ## Sources and licenses
 

@@ -23,6 +23,7 @@ const { values } = parseArgs({
     trials: { type: 'boolean' },
     g13: { type: 'boolean' },
     g14: { type: 'boolean' },
+    g15: { type: 'boolean' },
     scalar: { type: 'boolean' },
     blank: { type: 'boolean' },
     original: { type: 'string' },
@@ -34,14 +35,15 @@ const { values } = parseArgs({
     blocks: { type: 'string', default: '4' },
   },
 })
-const { original, trials, g13, g14, scalar } = values
-const pair = g14 ? 'g14' : g13 ? 'g13' : null
-const previous = g14 ? 'g13' : 'g12'
+const { original, trials, scalar } = values
+const pairs = ['g13', 'g14', 'g15'].filter((key) => values[key])
+const [pair] = pairs
+const previous = pair ? 'g' + (Number(pair.slice(1)) - 1) : 'g12'
 const comparePlayback = trials || !!pair
 const overall = values.overall || comparePlayback
-if ([trials, g13, g14, values.overall].filter(Boolean).length > 1)
+if ([trials, ...pairs, values.overall].filter(Boolean).length > 1)
   throw Error('Choose one comparison')
-if (scalar && !pair) throw Error('--scalar requires --g13 or --g14')
+if (scalar && !pair) throw Error('--scalar requires --g13, --g14 or --g15')
 if (values.blank && !trials) throw Error('--blank requires --trials')
 const trialNames = values.blank
   ? ['blank', 'clock-read-bulk', 'clock-read-bulk-blank']

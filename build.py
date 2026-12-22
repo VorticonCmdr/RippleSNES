@@ -33,7 +33,7 @@ def wasi_tools():
 def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix=False, options=(),
           video='stock', ppu=(), scanlines=None, simd=None, timing=(),
           interpreter=None, costs=None, tools=False, compat=False, shortcuts=False, bulk=False,
-          symbols=None, trials=()):
+          blank=False, line_probe=None, symbols=None, trials=()):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
     config = experiments.MATRIX[variant]
@@ -62,6 +62,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         if not (shortcuts and tools):
             raise ValueError('Bulk snapshots require the G13 player')
         patches.append('g14-snapshots')
+    if blank:
+        if video != 'compact' or not scanlines:
+            raise ValueError('Forced blank requires the compact scanline renderer')
+        patches.append('forced-blank')
     if set(trials) - {'blank'}:
         patches.append('profile-trials')
     if 'blank' in trials:
@@ -112,6 +116,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         wasm = Path(tmp) / 'player.wasm'
         started = perf_counter()
         subprocess.run([*target, player, *sources, '-lc', '-o', wasm], check=True)
+        if line_probe:
+            subprocess.run([*target, '-Wl,--wrap=ppu_runLine,--export=blank_rows',
+                            player, ROOT / 'lab/blank.c', *sources, '-lc', '-o', line_probe],
+                           check=True)
         if symbols:
             named = [flag if flag != '-Wl,--no-entry,--strip-all' else
                      '-Wl,--no-entry,--strip-debug' for flag in target]
@@ -150,15 +158,16 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         print(f'{site}  {wasm.stat().st_size:,} bytes  {", ".join(patches + defines)}')
 
 
-def simd_site(site, simd, timing=(), interpreter=None, tools=False, compat=False, profile=False,
-              shortcuts=False, bulk=False):
-    config = dict(tools=tools, compat=compat, shortcuts=shortcuts, bulk=bulk, variant='direct',
+def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=False, line_probe=None):
+    config = dict(tools=version >= 11, compat=version >= 12, shortcuts=version >= 13,
+                  bulk=version >= 14, blank=version >= 15, variant='direct',
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
         if profile:
             site.mkdir(parents=True, exist_ok=True)
-        build(Path(tmp), simd=simd, symbols=site / 'named-simd.wasm' if profile else None, **config)
+        build(Path(tmp), simd=simd, line_probe=line_probe,
+              symbols=site / 'named-simd.wasm' if profile else None, **config)
         build(site, symbols=site / 'named.wasm' if profile else None, **config)
         shutil.copyfile(Path(tmp) / 'player.wasm', site / 'player-simd.wasm')
         index = site / 'index.html'
@@ -170,9 +179,9 @@ def simd_site(site, simd, timing=(), interpreter=None, tools=False, compat=False
             build(site / name, simd=simd, trials=name.split('-'), **config)
 
 
-def worker_site(site, *, tools=True, compat=True, profile=False, shortcuts=False, bulk=False):
-    simd_site(site, 'full', bus.FAST, 'batch', tools=tools, compat=compat,
-              profile=profile, shortcuts=shortcuts, bulk=bulk)
+def worker_site(site, version, *, profile=False, line_probe=None):
+    simd_site(site, 'full', bus.FAST, 'batch', version=version, profile=profile,
+              line_probe=line_probe)
     index = site / 'index.html'
     index.write_text(index.read_text().replace('<html ', '<html data-worker ', 1))
 
@@ -201,6 +210,8 @@ if __name__ == '__main__':
     parser.add_argument('--g8', action='store_true', help='build the time and audio matrix')
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g15', action='store_true', help='build the G14 player with fast forced blank')
+    parser.add_argument('--g15-pair', action='store_true', help='build isolated G14 and G15 sites for comparison')
     parser.add_argument('--g14', action='store_true', help='build the G13 player with bulk rewind snapshots')
     parser.add_argument('--g14-pair', action='store_true', help='build isolated G13 and G14 sites for comparison')
     parser.add_argument('--g13', action='store_true', help='build the optimized G12 player with CPU access shortcuts')
@@ -222,31 +233,29 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    presets = (args.g10, args.g11, args.g12, args.g13, args.g13_pair,
-               args.g14, args.g14_pair, args.overall, args.profile)
-    if len(stages) + args.lab + sum(presets) > 1:
+    players = [n for n in range(10, 16) if getattr(args, f'g{n}')]
+    pairs = [n for n in range(13, 16) if getattr(args, f'g{n}_pair')]
+    selections = len(stages + players + pairs) + args.lab + args.overall + args.profile
+    if selections > 1:
         parser.error('choose one matrix')
-    if args.lab or stages or any(presets):
+    if selections:
         if (options or ppu or args.variant or args.video or args.mode1 or args.scanlines
                 or args.events or args.simd or args.timing or args.interpreter):
             parser.error('matrix builds select their own options')
     timing = bus.TIMING[args.timing][1] if args.timing else ()
-    if any(presets):
-        bulk = args.g14 or args.g14_pair
-        shortcuts = args.g13 or args.g13_pair or bulk
-        compat = args.g12 or shortcuts or args.overall or args.profile
-        site = ROOT / 'build/site'
-        if args.overall:
-            build(ROOT / 'build/overall/stock')
-            site = ROOT / 'build/overall/g12'
-        elif args.g13_pair or args.g14_pair:
-            root = ROOT / ('build/g14' if bulk else 'build/g13')
-            worker_site(root / ('g13' if bulk else 'g12'), shortcuts=bulk)
-            site = root / 'site'
-        elif args.profile:
-            site = ROOT / 'build/profile'
-        worker_site(site, tools=args.g11 or compat, compat=compat, profile=args.profile,
-                    shortcuts=shortcuts, bulk=bulk)
+    if players:
+        worker_site(ROOT / 'build/site', players[0])
+    elif pairs:
+        version = pairs[0]
+        root = ROOT / f'build/g{version}'
+        worker_site(root / f'g{version - 1}', version - 1)
+        worker_site(root / 'site', version,
+                    line_probe=root / 'lines.wasm' if args.g15_pair else None)
+    elif args.overall:
+        build(ROOT / 'build/overall/stock')
+        worker_site(ROOT / 'build/overall/g12', 12)
+    elif args.profile:
+        worker_site(ROOT / 'build/profile', 12, profile=True)
     elif args.g2:
         experiments.matrix(build)
     elif stages:

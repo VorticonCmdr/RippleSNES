@@ -1,0 +1,42 @@
+{
+  "private-ntsc": {
+    "frames": 400,
+    "forced": 7023,
+    "total": 89824
+  },
+  "cpu-loop": {
+    "frames": 400,
+    "forced": 89600,
+    "total": 89600
+  },
+  "bus-copy": {
+    "frames": 400,
+    "forced": 89600,
+    "total": 89600
+  },
+  "dma-stream": {
+    "frames": 400,
+    "forced": 89605,
+    "total": 89605
+  },
+  "lo-tiles-ntsc": {
+    "frames": 400,
+    "forced": 0,
+    "total": 89600
+  },
+  "hi-modes-pal": {
+    "frames": 400,
+    "forced": 0,
+    "total": 89600
+  },
+  "raster-mix": {
+    "frames": 400,
+    "forced": 0,
+    "total": 89975
+  },
+  "brr": {
+    "frames": 400,
+    "forced": 89600,
+    "total": 89600
+  }
+}
