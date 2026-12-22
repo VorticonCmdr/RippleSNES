@@ -11,6 +11,9 @@ On Apple M1 Max in Chrome, G12 SIMD ran the four original replays
 5.52× as fast as stock LakeSnes Wasm, or 5.36× with rewind history.
 See the [overall comparison](docs/overall-results.md) for the broader
 three-browser suite, controls, raw timings and reproduction commands.
+The [G12 profile](docs/profile-results.md) measures where execution time
+goes and tests further clock, memory, rewind and rendering changes in
+isolated builds.
 
 ## Build and play
 

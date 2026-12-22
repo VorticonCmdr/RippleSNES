@@ -1,0 +1,1304 @@
+{
+  "engine": "firefox",
+  "version": "162.0",
+  "cpu": "Apple M1 Max",
+  "warmup": 600,
+  "span": 100,
+  "repeats": 2,
+  "modules": {
+    "stock": {
+      "bytes": 136341,
+      "brotli": 34967,
+      "sha256": "d4967db30f79896b6a8f0fcb7e1afaca9aac8382a963eb2f2247406ec297b8d5"
+    },
+    "blank": {
+      "bytes": 137524,
+      "brotli": 35024,
+      "sha256": "c31d0664c4facc4b97766cbb7c3cd0957c7629b2ddfb0da06d9d238036565e5a"
+    },
+    "clock-read-bulk": {
+      "bytes": 137008,
+      "brotli": 35115,
+      "sha256": "fbe51b6403f836f845b32c270412a6e064b548f56529b7f9df59a655b2beaadf"
+    },
+    "clock-read-bulk-blank": {
+      "bytes": 138191,
+      "brotli": 35318,
+      "sha256": "742d4a09c326bd1fa11368afd8cb95dfce08138a541ff896760fdb87fc54f8f1"
+    }
+  },
+  "baseline": "G12 SIMD with rewind",
+  "finalStateCompared": true,
+  "playback": "2c2a3db39561efdfd107d9c4def53f750d53a0f80aec8c3fd6095ad8d1f4018e",
+  "checks": "WRAM, normalized RGBA, stereo sample count and PCM every 100 frames including warmup",
+  "workloads": [
+    {
+      "id": "private-ntsc",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 2,
+            "memory": 12910592,
+            "times": [
+              0.97,
+              0.99,
+              0.94,
+              0.95
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "blank",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 12910592,
+            "times": [
+              0.94,
+              0.96,
+              0.97,
+              1
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.77,
+              0.81,
+              0.78,
+              0.81
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 12910592,
+            "times": [
+              0.78,
+              0.79,
+              0.81,
+              0.79
+            ],
+            "endMemory": 12910592
+          }
+        ],
+        [
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 4,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.8,
+              0.79,
+              0.89,
+              0.83
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 12910592,
+            "times": [
+              0.78,
+              0.9,
+              0.82,
+              0.81
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "blank",
+            "compile": 2,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.91,
+              0.96,
+              0.95,
+              0.95
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "stock",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.92,
+              1.02,
+              0.93,
+              0.96
+            ],
+            "endMemory": 12910592
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.9599999999999999,
+          "p95": 1.02,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "blank": {
+          "mean": 0.9550000000000001,
+          "p95": 1,
+          "speedup": 1.0052356020942406,
+          "wins": 5,
+          "blocks": 8
+        },
+        "clock-read-bulk": {
+          "mean": 0.81,
+          "p95": 0.9,
+          "speedup": 1.185185185185185,
+          "wins": 8,
+          "blocks": 8
+        },
+        "clock-read-bulk-blank": {
+          "mean": 0.8099999999999999,
+          "p95": 0.89,
+          "speedup": 1.1851851851851851,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "cpu-loop",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 4,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.89,
+              0.85,
+              0.87,
+              0.84
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "blank",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.69,
+              0.77,
+              0.73,
+              0.71
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.69,
+              0.69,
+              0.77,
+              0.72
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.58,
+              0.57,
+              0.56,
+              0.58
+            ],
+            "endMemory": 11665408
+          }
+        ],
+        [
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 5,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.56,
+              0.55,
+              0.64,
+              0.57
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.7,
+              0.76,
+              0.7,
+              0.78
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "blank",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.78,
+              0.71,
+              0.73,
+              0.69
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "stock",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.85,
+              0.95,
+              0.87,
+              0.85
+            ],
+            "endMemory": 11862016
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.87125,
+          "p95": 0.95,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "blank": {
+          "mean": 0.7262499999999998,
+          "p95": 0.78,
+          "speedup": 1.1996557659208265,
+          "wins": 8,
+          "blocks": 8
+        },
+        "clock-read-bulk": {
+          "mean": 0.7262500000000001,
+          "p95": 0.78,
+          "speedup": 1.199655765920826,
+          "wins": 8,
+          "blocks": 8
+        },
+        "clock-read-bulk-blank": {
+          "mean": 0.57625,
+          "p95": 0.64,
+          "speedup": 1.511930585683297,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "bus-copy",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 3,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.96,
+              0.98,
+              0.98,
+              0.91
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "blank",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.83,
+              0.79,
+              0.8,
+              0.84
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.74,
+              0.77,
+              0.77,
+              0.76
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.69,
+              0.64,
+              0.61,
+              0.63
+            ],
+            "endMemory": 11665408
+          }
+        ],
+        [
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 3,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.63,
+              0.61,
+              0.62,
+              0.62
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.82,
+              0.77,
+              0.78,
+              0.75
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "blank",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.79,
+              0.9,
+              0.82,
+              0.79
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.93,
+              0.92,
+              0.98,
+              0.99
+            ],
+            "endMemory": 11862016
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.95625,
+          "p95": 0.99,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "blank": {
+          "mean": 0.8200000000000001,
+          "p95": 0.9,
+          "speedup": 1.1661585365853657,
+          "wins": 8,
+          "blocks": 8
+        },
+        "clock-read-bulk": {
+          "mean": 0.77,
+          "p95": 0.82,
+          "speedup": 1.2418831168831168,
+          "wins": 8,
+          "blocks": 8
+        },
+        "clock-read-bulk-blank": {
+          "mean": 0.63125,
+          "p95": 0.69,
+          "speedup": 1.5148514851485149,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "dma-stream",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 3,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.72,
+              0.76,
+              0.72,
+              0.72
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "blank",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.56,
+              0.56,
+              0.58,
+              0.55
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.74,
+              0.69,
+              0.72,
+              0.7
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 2,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.55,
+              0.54,
+              0.57,
+              0.57
+            ],
+            "endMemory": 11665408
+          }
+        ],
+        [
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 4,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.54,
+              0.56,
+              0.58,
+              0.54
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.75,
+              0.7,
+              0.7,
+              0.7
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "blank",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.57,
+              0.57,
+              0.55,
+              0.56
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.69,
+              0.73,
+              0.73,
+              0.71
+            ],
+            "endMemory": 11862016
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.7225,
+          "p95": 0.76,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "blank": {
+          "mean": 0.5625,
+          "p95": 0.58,
+          "speedup": 1.2844444444444445,
+          "wins": 8,
+          "blocks": 8
+        },
+        "clock-read-bulk": {
+          "mean": 0.7125,
+          "p95": 0.75,
+          "speedup": 1.0140350877192983,
+          "wins": 5,
+          "blocks": 8
+        },
+        "clock-read-bulk-blank": {
+          "mean": 0.55625,
+          "p95": 0.58,
+          "speedup": 1.2988764044943821,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "lo-tiles-ntsc",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 4,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.62,
+              0.62,
+              0.65,
+              0.65
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "blank",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.65,
+              0.63,
+              0.67,
+              0.65
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.63,
+              0.6,
+              0.6,
+              0.63
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 4,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.61,
+              0.64,
+              0.62,
+              0.62
+            ],
+            "endMemory": 11665408
+          }
+        ],
+        [
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 3,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.63,
+              0.62,
+              0.65,
+              0.61
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.63,
+              0.61,
+              0.65,
+              0.65
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "blank",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.62,
+              0.66,
+              0.63,
+              0.61
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.61,
+              0.64,
+              0.66,
+              0.62
+            ],
+            "endMemory": 11862016
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.63375,
+          "p95": 0.66,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "blank": {
+          "mean": 0.6400000000000001,
+          "p95": 0.67,
+          "speedup": 0.9902343749999999,
+          "wins": 2,
+          "blocks": 8
+        },
+        "clock-read-bulk": {
+          "mean": 0.625,
+          "p95": 0.65,
+          "speedup": 1.014,
+          "wins": 5,
+          "blocks": 8
+        },
+        "clock-read-bulk-blank": {
+          "mean": 0.6250000000000001,
+          "p95": 0.65,
+          "speedup": 1.0139999999999998,
+          "wins": 6,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "hi-modes-pal",
+      "mapper": 2,
+      "pal": true,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 3,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.85,
+              0.81,
+              0.82,
+              0.83
+            ],
+            "endMemory": 11927552
+          },
+          {
+            "name": "blank",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.82,
+              0.85,
+              0.86,
+              0.82
+            ],
+            "endMemory": 11927552
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.79,
+              0.81,
+              0.81,
+              0.85
+            ],
+            "endMemory": 11730944
+          },
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.8,
+              0.81,
+              0.8,
+              0.8
+            ],
+            "endMemory": 11730944
+          }
+        ],
+        [
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 4,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.8,
+              0.81,
+              0.78,
+              0.79
+            ],
+            "endMemory": 11730944
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.83,
+              0.84,
+              0.81,
+              0.81
+            ],
+            "endMemory": 11730944
+          },
+          {
+            "name": "blank",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.81,
+              0.83,
+              0.86,
+              0.86
+            ],
+            "endMemory": 11927552
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.81,
+              0.81,
+              0.83,
+              0.83
+            ],
+            "endMemory": 11927552
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.82375,
+          "p95": 0.85,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "blank": {
+          "mean": 0.8387500000000001,
+          "p95": 0.86,
+          "speedup": 0.9821162444113263,
+          "wins": 2,
+          "blocks": 8
+        },
+        "clock-read-bulk": {
+          "mean": 0.8187500000000001,
+          "p95": 0.85,
+          "speedup": 1.0061068702290075,
+          "wins": 4,
+          "blocks": 8
+        },
+        "clock-read-bulk-blank": {
+          "mean": 0.7987500000000001,
+          "p95": 0.81,
+          "speedup": 1.031298904538341,
+          "wins": 6,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "raster-mix",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 4,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              1.19,
+              1.17,
+              1.23,
+              1.17
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "blank",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              1.2,
+              1.21,
+              1.19,
+              1.17
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              1.15,
+              1.17,
+              1.15,
+              1.23
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              1.19,
+              1.18,
+              1.21,
+              1.18
+            ],
+            "endMemory": 11665408
+          }
+        ],
+        [
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              1.18,
+              1.18,
+              1.2,
+              1.18
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              1.17,
+              1.14,
+              1.18,
+              1.17
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "blank",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              1.18,
+              1.23,
+              1.19,
+              1.18
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              1.18,
+              1.18,
+              1.18,
+              1.2
+            ],
+            "endMemory": 11862016
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 1.1874999999999998,
+          "p95": 1.23,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "blank": {
+          "mean": 1.1937499999999999,
+          "p95": 1.23,
+          "speedup": 0.9947643979057591,
+          "wins": 2,
+          "blocks": 8
+        },
+        "clock-read-bulk": {
+          "mean": 1.17,
+          "p95": 1.23,
+          "speedup": 1.014957264957265,
+          "wins": 5,
+          "blocks": 8
+        },
+        "clock-read-bulk-blank": {
+          "mean": 1.1874999999999998,
+          "p95": 1.21,
+          "speedup": 1,
+          "wins": 2,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "brr",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 5,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              1,
+              0.99,
+              1.01,
+              0.99
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "blank",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.89,
+              0.85,
+              0.85,
+              0.87
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.87,
+              0.88,
+              0.87,
+              0.84
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 5,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.69,
+              0.73,
+              0.71,
+              0.75
+            ],
+            "endMemory": 11665408
+          }
+        ],
+        [
+          {
+            "name": "clock-read-bulk-blank",
+            "compile": 4,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.75,
+              0.72,
+              0.71,
+              0.7
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "clock-read-bulk",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.87,
+              0.87,
+              0.87,
+              0.86
+            ],
+            "endMemory": 11665408
+          },
+          {
+            "name": "blank",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.85,
+              0.85,
+              0.87,
+              0.9
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "stock",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.99,
+              1,
+              0.99,
+              0.98
+            ],
+            "endMemory": 11862016
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.9937500000000001,
+          "p95": 1.01,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "blank": {
+          "mean": 0.86625,
+          "p95": 0.9,
+          "speedup": 1.1471861471861473,
+          "wins": 8,
+          "blocks": 8
+        },
+        "clock-read-bulk": {
+          "mean": 0.8662500000000001,
+          "p95": 0.88,
+          "speedup": 1.1471861471861473,
+          "wins": 8,
+          "blocks": 8
+        },
+        "clock-read-bulk-blank": {
+          "mean": 0.72,
+          "p95": 0.75,
+          "speedup": 1.3802083333333335,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    }
+  ],
+  "weighted": {
+    "stock": {
+      "mean": 0.89359375,
+      "p95": 1.18,
+      "speedup": 1,
+      "wins": 0,
+      "blocks": 64
+    },
+    "blank": {
+      "mean": 0.8253124999999998,
+      "p95": 1.19,
+      "speedup": 1.0827338129496404,
+      "wins": 43,
+      "blocks": 64
+    },
+    "clock-read-bulk": {
+      "mean": 0.8123437499999997,
+      "p95": 1.17,
+      "speedup": 1.1000192344681674,
+      "wins": 51,
+      "blocks": 64
+    },
+    "clock-read-bulk-blank": {
+      "mean": 0.7381249999999999,
+      "p95": 1.18,
+      "speedup": 1.2106265876375952,
+      "wins": 54,
+      "blocks": 64
+    }
+  },
+  "equalTitle": {
+    "stock": 0.89359375,
+    "blank": 0.8253125,
+    "clock-read-bulk": 0.81234375,
+    "clock-read-bulk-blank": 0.7381249999999999
+  }
+}

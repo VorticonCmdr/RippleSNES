@@ -12,6 +12,7 @@ export async function measure({
   splitCompile,
   original,
   overall,
+  trials,
 }) {
   const decode = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0))
   const cart = decode(rom)
@@ -48,7 +49,7 @@ export async function measure({
         c.run_frame()
         return c.audio_pull(io, 800)
       }
-    } else if (overall && name === 'rewind') {
+    } else if (trials || (overall && name === 'rewind')) {
       const timeline = window.playback(c)
       run = (p1, p2) => {
         const samples = timeline.run(p1, p2)
@@ -109,6 +110,17 @@ export async function measure({
       }
     }
     order.push(order.shift())
+  }
+  if (trials) {
+    // Serialization clears a derived event cache. Verify only after timing.
+    let reference
+    for (const { c, name } of players) {
+      const n = c.save_state()
+      const state = new Uint8Array(c.memory.buffer, c.rom_buffer(), n)
+      if (!n || (reference && (reference.length !== n || state.some((v, i) => v !== reference[i]))))
+        throw Error(name + ' final state mismatch')
+      reference ??= state
+    }
   }
   if (splitCompile) for (const p of players) p.stats.endMemory = p.c.memory.buffer.byteLength
   if (profile) {

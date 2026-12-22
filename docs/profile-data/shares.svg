@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="533" viewBox="0 0 1080 533" role="img" aria-labelledby="title description">
+<title id="title">G12 SIMD with rewind, share of sampled execution by workload</title>
+<desc id="description">Clock and bus led on the four replays at 37.3 percent. Video led on the mixed suite at 35.6 percent and peaked at almost 70 percent on the raster test.</desc>
+<rect width="1080" height="533" rx="14" fill="#f7fafb"/>
+<g font-family="Helvetica Neue,Arial,sans-serif" fill="#183648">
+<text x="32" y="40" font-weight="700" font-size="24">Where G12 spends its time</text>
+<text x="1048" y="39" text-anchor="end" fill="#4a6374" font-size="16">Chrome 159  ·  M1 Max  ·  SIMD with rewind history</text>
+<rect x="32" y="66" width="16" height="16" rx="3" fill="#13516c"/><text x="57" y="80" font-size="17">Clock and bus</text>
+<rect x="223" y="66" width="16" height="16" rx="3" fill="#127769"/><text x="248" y="80" font-size="17">Video</text>
+<rect x="360" y="66" width="16" height="16" rx="3" fill="#914329"/><text x="385" y="80" font-size="17">CPU</text>
+<rect x="496" y="66" width="16" height="16" rx="3" fill="#70528a"/><text x="521" y="80" font-size="17">SPC and DSP</text>
+<rect x="706" y="66" width="16" height="16" rx="3" fill="#d7e1e6"/><text x="731" y="80" font-size="17">DMA, history and other</text>
+<text x="32" y="126" font-size="17" font-weight="700">Four replays</text>
+<rect x="180.00" y="104" width="323.62" height="32" fill="#13516c"/>
+<text x="341.81" y="125" text-anchor="middle" fill="white" font-size="15" font-weight="600">37.3%</text>
+<rect x="503.62" y="104" width="234.30" height="32" fill="#127769"/>
+<text x="620.77" y="125" text-anchor="middle" fill="white" font-size="15" font-weight="600">27.0%</text>
+<rect x="737.92" y="104" width="126.73" height="32" fill="#914329"/>
+<text x="801.28" y="125" text-anchor="middle" fill="white" font-size="15" font-weight="600">14.6%</text>
+<rect x="864.65" y="104" width="133.60" height="32" fill="#70528a"/>
+<text x="931.45" y="125" text-anchor="middle" fill="white" font-size="15" font-weight="600">15.4%</text>
+<rect x="998.25" y="104" width="49.75" height="32" fill="#d7e1e6"/>
+<text x="32" y="169" font-size="17" font-weight="700">Mixed suite</text>
+<rect x="180.00" y="147" width="273.89" height="32" fill="#13516c"/>
+<text x="316.95" y="168" text-anchor="middle" fill="white" font-size="15" font-weight="600">31.6%</text>
+<rect x="453.89" y="147" width="308.58" height="32" fill="#127769"/>
+<text x="608.18" y="168" text-anchor="middle" fill="white" font-size="15" font-weight="600">35.6%</text>
+<rect x="762.47" y="147" width="90.68" height="32" fill="#914329"/>
+<text x="807.81" y="168" text-anchor="middle" fill="white" font-size="15" font-weight="600">10.4%</text>
+<rect x="853.15" y="147" width="125.32" height="32" fill="#70528a"/>
+<text x="915.82" y="168" text-anchor="middle" fill="white" font-size="15" font-weight="600">14.4%</text>
+<rect x="978.48" y="147" width="69.52" height="32" fill="#d7e1e6"/>
+<text x="1013.24" y="168" text-anchor="middle" fill="#183648" font-size="15" font-weight="600">8.0%</text>
+<text x="32" y="224" font-size="17" font-weight="400">CPU loop</text>
+<rect x="180.00" y="202" width="399.38" height="32" fill="#13516c"/>
+<text x="379.69" y="223" text-anchor="middle" fill="white" font-size="15" font-weight="600">46.0%</text>
+<rect x="579.38" y="202" width="163.27" height="32" fill="#127769"/>
+<text x="661.02" y="223" text-anchor="middle" fill="white" font-size="15" font-weight="600">18.8%</text>
+<rect x="742.65" y="202" width="161.60" height="32" fill="#914329"/>
+<text x="823.45" y="223" text-anchor="middle" fill="white" font-size="15" font-weight="600">18.6%</text>
+<rect x="904.25" y="202" width="107.68" height="32" fill="#70528a"/>
+<text x="958.09" y="223" text-anchor="middle" fill="white" font-size="15" font-weight="600">12.4%</text>
+<rect x="1011.93" y="202" width="36.07" height="32" fill="#d7e1e6"/>
+<text x="32" y="267" font-size="17" font-weight="400">Memory copy</text>
+<rect x="180.00" y="245" width="406.20" height="32" fill="#13516c"/>
+<text x="383.10" y="266" text-anchor="middle" fill="white" font-size="15" font-weight="600">46.8%</text>
+<rect x="586.20" y="245" width="166.60" height="32" fill="#127769"/>
+<text x="669.50" y="266" text-anchor="middle" fill="white" font-size="15" font-weight="600">19.2%</text>
+<rect x="752.80" y="245" width="141.45" height="32" fill="#914329"/>
+<text x="823.52" y="266" text-anchor="middle" fill="white" font-size="15" font-weight="600">16.3%</text>
+<rect x="894.25" y="245" width="109.72" height="32" fill="#70528a"/>
+<text x="949.11" y="266" text-anchor="middle" fill="white" font-size="15" font-weight="600">12.6%</text>
+<rect x="1003.97" y="245" width="44.03" height="32" fill="#d7e1e6"/>
+<text x="32" y="310" font-size="17" font-weight="400">DMA stream</text>
+<rect x="180.00" y="288" width="67.18" height="32" fill="#13516c"/>
+<text x="213.59" y="309" text-anchor="middle" fill="white" font-size="15" font-weight="600">7.7%</text>
+<rect x="247.18" y="288" width="362.83" height="32" fill="#127769"/>
+<text x="428.59" y="309" text-anchor="middle" fill="white" font-size="15" font-weight="600">41.8%</text>
+<rect x="610.01" y="288" width="1.10" height="32" fill="#914329"/>
+<rect x="611.10" y="288" width="157.07" height="32" fill="#70528a"/>
+<text x="689.64" y="309" text-anchor="middle" fill="white" font-size="15" font-weight="600">18.1%</text>
+<rect x="768.18" y="288" width="279.82" height="32" fill="#d7e1e6"/>
+<text x="908.09" y="309" text-anchor="middle" fill="#183648" font-size="15" font-weight="600">32.2%</text>
+<text x="32" y="353" font-size="17" font-weight="400">NTSC tiles</text>
+<rect x="180.00" y="331" width="209.24" height="32" fill="#13516c"/>
+<text x="284.62" y="352" text-anchor="middle" fill="white" font-size="15" font-weight="600">24.1%</text>
+<rect x="389.24" y="331" width="384.38" height="32" fill="#127769"/>
+<text x="581.43" y="352" text-anchor="middle" fill="white" font-size="15" font-weight="600">44.3%</text>
+<rect x="773.62" y="331" width="71.92" height="32" fill="#914329"/>
+<text x="809.58" y="352" text-anchor="middle" fill="white" font-size="15" font-weight="600">8.3%</text>
+<rect x="845.54" y="331" width="137.77" height="32" fill="#70528a"/>
+<text x="914.43" y="352" text-anchor="middle" fill="white" font-size="15" font-weight="600">15.9%</text>
+<rect x="983.31" y="331" width="64.69" height="32" fill="#d7e1e6"/>
+<text x="1015.66" y="352" text-anchor="middle" fill="#183648" font-size="15" font-weight="600">7.5%</text>
+<text x="32" y="396" font-size="17" font-weight="400">PAL modes</text>
+<rect x="180.00" y="374" width="204.89" height="32" fill="#13516c"/>
+<text x="282.45" y="395" text-anchor="middle" fill="white" font-size="15" font-weight="600">23.6%</text>
+<rect x="384.89" y="374" width="421.83" height="32" fill="#127769"/>
+<text x="595.81" y="395" text-anchor="middle" fill="white" font-size="15" font-weight="600">48.6%</text>
+<rect x="806.72" y="374" width="54.20" height="32" fill="#914329"/>
+<text x="833.82" y="395" text-anchor="middle" fill="white" font-size="15" font-weight="600">6.2%</text>
+<rect x="860.92" y="374" width="125.80" height="32" fill="#70528a"/>
+<text x="923.82" y="395" text-anchor="middle" fill="white" font-size="15" font-weight="600">14.5%</text>
+<rect x="986.72" y="374" width="61.28" height="32" fill="#d7e1e6"/>
+<text x="1017.36" y="395" text-anchor="middle" fill="#183648" font-size="15" font-weight="600">7.1%</text>
+<text x="32" y="439" font-size="17" font-weight="400">Raster effects</text>
+<rect x="180.00" y="417" width="114.72" height="32" fill="#13516c"/>
+<text x="237.36" y="438" text-anchor="middle" fill="white" font-size="15" font-weight="600">13.2%</text>
+<rect x="294.72" y="417" width="605.38" height="32" fill="#127769"/>
+<text x="597.41" y="438" text-anchor="middle" fill="white" font-size="15" font-weight="600">69.7%</text>
+<rect x="900.10" y="417" width="36.37" height="32" fill="#914329"/>
+<rect x="936.48" y="417" width="74.01" height="32" fill="#70528a"/>
+<text x="973.48" y="438" text-anchor="middle" fill="white" font-size="15" font-weight="600">8.5%</text>
+<rect x="1010.48" y="417" width="37.52" height="32" fill="#d7e1e6"/>
+<text x="32" y="482" font-size="17" font-weight="400">BRR audio</text>
+<rect x="180.00" y="460" width="412.38" height="32" fill="#13516c"/>
+<text x="386.19" y="481" text-anchor="middle" fill="white" font-size="15" font-weight="600">47.5%</text>
+<rect x="592.38" y="460" width="125.81" height="32" fill="#127769"/>
+<text x="655.28" y="481" text-anchor="middle" fill="white" font-size="15" font-weight="600">14.5%</text>
+<rect x="718.19" y="460" width="118.92" height="32" fill="#914329"/>
+<text x="777.65" y="481" text-anchor="middle" fill="white" font-size="15" font-weight="600">13.7%</text>
+<rect x="837.11" y="460" width="176.53" height="32" fill="#70528a"/>
+<text x="925.37" y="481" text-anchor="middle" fill="white" font-size="15" font-weight="600">20.3%</text>
+<rect x="1013.64" y="460" width="34.36" height="32" fill="#d7e1e6"/>
+<text x="32" y="515" font-size="15" fill="#4a6374">Each bar totals 100% of sampled time for that workload. The mixed suite includes the seven tests shown and a Level 1 excerpt.</text></g></svg>

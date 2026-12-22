@@ -1,0 +1,88 @@
+--- a/snes/snes.c
++++ b/snes/snes.c
+@@ -574,17 +574,35 @@
+   dma_handleDma(dma, cycles);
+ }
+ 
++// G12 profiling experiment. Never jump across refresh, a clock event,
++// or a line boundary. Retain the same additions for APU synchronization.
++static inline __attribute__((always_inline)) void trial_cycles(Snes* s, int cycles) {
++#ifdef TRIAL_CLOCK
++  unsigned h = s->hPos;
++  if(h + cycles <= s->clockEvent && !(h < 536 && h + cycles >= 536)) {
++    if(cycles == 8) { clock_span(s, 8); return; }
++    if(cycles == 6) { clock_span(s, 6); return; }
++  }
++#endif
++  snes_runCycles(s, cycles);
++}
++
+ void snes_cpuIdle(void* mem, bool waiting) {
+   Snes* snes = (Snes*) mem;
+   snes_checkDma(snes->dma, 6);
+-  snes_runCycles(snes, 6);
++  trial_cycles(snes, 6);
+ }
+ 
+ uint8_t snes_cpuRead(void* mem, uint32_t adr) {
+   Snes* snes = (Snes*) mem;
+   int cycles = snes_getAccessTime(snes, adr);
+   snes_checkDma(snes->dma, cycles);
+-  snes_runCycles(snes, cycles);
++  trial_cycles(snes, cycles);
++#ifdef TRIAL_READ
++  // Only directly mapped memory. Test after DMA and the timed bus access.
++  BusPage* p = &snes->cart->pages[(adr >> 13) & 2047];
++  if(p->read) return snes->openBus = p->read[adr & p->mask];
++#endif
+   return snes_read(snes, adr);
+ }
+ 
+@@ -592,7 +610,7 @@
+   Snes* snes = (Snes*) mem;
+   int cycles = snes_getAccessTime(snes, adr);
+   snes_checkDma(snes->dma, cycles);
+-  snes_runCycles(snes, cycles);
++  trial_cycles(snes, cycles);
+   snes_write(snes, adr, val);
+ }
+ 
+--- a/snes/statehandler.c
++++ b/snes/statehandler.c
+@@ -228,6 +228,23 @@
+ }
+ 
+ void sh_handleByteArray(StateHandler* sh, uint8_t* data, int size) {
++#ifdef TRIAL_BULK
++  // Bounded internal arrays on the Wasm save path. Preserve the existing
++  // reader, including its behavior on a truncated stream.
++  if(sh->saving && size > 0) {
++    int capacity = sh->allocSize;
++    while(capacity - sh->offset < size) capacity *= 2;
++    if(capacity != sh->allocSize) {
++      uint8_t* next = realloc(sh->data, capacity);
++      if(!next) abort();
++      sh->data = next;
++      sh->allocSize = capacity;
++    }
++    memcpy(sh->data + sh->offset, data, size);
++    sh->offset += size;
++    return;
++  }
++#endif
+   for(int i = 0; i < size; i++) {
+     if(sh->saving) {
+       sh_writeByte(sh, data[i]);
+@@ -238,6 +255,12 @@
+ }
+ 
+ void sh_handleWordArray(StateHandler* sh, uint16_t* data, int size) {
++#if defined(TRIAL_BULK) && defined(__wasm__)
++  if(sh->saving) {
++    sh_handleByteArray(sh, (uint8_t*)data, 2 * size);
++    return;
++  }
++#endif
+   for(int i = 0; i < size; i++) {
+     if(sh->saving) {
+       sh_writeByte(sh, data[i] & 0xff);

@@ -32,7 +32,7 @@ def wasi_tools():
 
 def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix=False, options=(),
           video='stock', ppu=(), scanlines=None, simd=None, timing=(),
-          interpreter=None, costs=None, tools=False, compat=False):
+          interpreter=None, costs=None, tools=False, compat=False, symbols=None, trials=()):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
     config = experiments.MATRIX[variant]
@@ -53,6 +53,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
     patches.extend(k for k in timing if k != 'events')
     if compat:
         patches.extend(('g12-cpu', 'g12-ports', 'g12-boards'))
+    if set(trials) - {'blank'}:
+        patches.append('profile-trials')
+    if 'blank' in trials:
+        patches.append('profile-blank')
     with TemporaryDirectory() as tmp:
         core = Path(tmp) / 'snes'
         shutil.copytree(VENDOR / 'snes', core)
@@ -66,6 +70,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
                 costs['generateMs'] = round((perf_counter() - started) * 1000, 3)
         site.mkdir(parents=True, exist_ok=True)
         defines = ['-D' + bus.FLAGS[k] for k in options]
+        defines.extend('-DTRIAL_' + name.upper() for name in trials if name != 'blank')
         defines.extend('-D' + bus.PPU_FLAGS[k] for k in ppu)
         if scanlines:
             defines.append(f'-DSCAN_MODES={bus.SCANS[scanlines]}')
@@ -96,6 +101,12 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         wasm = Path(tmp) / 'player.wasm'
         started = perf_counter()
         subprocess.run([*target, player, *sources, '-lc', '-o', wasm], check=True)
+        if symbols:
+            named = [flag if flag != '-Wl,--no-entry,--strip-all' else
+                     '-Wl,--no-entry,--strip-debug' for flag in target]
+            subprocess.run([*named, player, *sources, '-lc', '-o', symbols], check=True)
+            if not symbols.read_bytes().startswith(wasm.read_bytes()):
+                raise RuntimeError('Profile module differs from release before custom sections')
         if costs is not None:
             costs['compileLinkMs'] = round((perf_counter() - started) * 1000, 3)
         if config.optimize:
@@ -128,15 +139,22 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         print(f'{site}  {wasm.stat().st_size:,} bytes  {", ".join(patches + defines)}')
 
 
-def simd_site(site, simd, timing=(), interpreter=None, tools=False, compat=False):
+def simd_site(site, simd, timing=(), interpreter=None, tools=False, compat=False, profile=False):
     config = dict(tools=tools, compat=compat, variant='direct', options=bus.ALL, ppu=bus.COMPOSITION['compose'],
                   video='compact', scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
-        build(Path(tmp), simd=simd, **config)
-        build(site, **config)
+        if profile:
+            site.mkdir(parents=True, exist_ok=True)
+        build(Path(tmp), simd=simd, symbols=site / 'named-simd.wasm' if profile else None, **config)
+        build(site, symbols=site / 'named.wasm' if profile else None, **config)
         shutil.copyfile(Path(tmp) / 'player.wasm', site / 'player-simd.wasm')
         index = site / 'index.html'
         index.write_text(index.read_text().replace('<html ', '<html data-simd ', 1))
+    if profile:
+        # Keep all experimental players separate from the G12 control.
+        for name in ('clock', 'read', 'clock-read', 'bulk', 'clock-read-bulk',
+                     'blank', 'clock-read-bulk-blank'):
+            build(site / name, simd=simd, trials=name.split('-'), **config)
 
 
 if __name__ == '__main__':
@@ -161,6 +179,7 @@ if __name__ == '__main__':
     parser.add_argument('--g7', action='store_true', help='build the Wasm SIMD matrix')
     parser.add_argument('--simd', choices=bus.INTRINSICS, help='build a G6 hybrid site with SIMD and scalar fallback')
     parser.add_argument('--g8', action='store_true', help='build the time and audio matrix')
+    parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
     parser.add_argument('--g12', action='store_true', help='build the G11 player with compatibility fixes')
     parser.add_argument('--g11', action='store_true', help='build the worker player with saves and playback tools')
@@ -179,20 +198,23 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    if len(stages) + args.lab + args.g10 + args.g11 + args.g12 + args.overall > 1:
+    if len(stages) + args.lab + args.g10 + args.g11 + args.g12 + args.overall + args.profile > 1:
         parser.error('choose one matrix')
-    if args.lab or stages or args.g10 or args.g11 or args.g12 or args.overall:
+    if args.lab or stages or args.g10 or args.g11 or args.g12 or args.overall or args.profile:
         if (options or ppu or args.variant or args.video or args.mode1 or args.scanlines
                 or args.events or args.simd or args.timing or args.interpreter):
             parser.error('matrix builds select their own options')
     timing = bus.TIMING[args.timing][1] if args.timing else ()
-    if args.g10 or args.g11 or args.g12 or args.overall:
-        compat = args.g12 or args.overall
+    if args.g10 or args.g11 or args.g12 or args.overall or args.profile:
+        compat = args.g12 or args.overall or args.profile
         site = ROOT / 'build/site'
         if args.overall:
             build(ROOT / 'build/overall/stock')
             site = ROOT / 'build/overall/g12'
-        simd_site(site, 'full', bus.FAST, 'batch', tools=args.g11 or compat, compat=compat)
+        elif args.profile:
+            site = ROOT / 'build/profile'
+        simd_site(site, 'full', bus.FAST, 'batch', tools=args.g11 or compat, compat=compat,
+                  profile=args.profile)
         index = site / 'index.html'
         index.write_text(index.read_text().replace('<html ', '<html data-worker ', 1))
     elif args.g2:

@@ -42,6 +42,12 @@ LakeSnes Wasm alongside G12, then compares the G0 and G12 builds on a
 broader suite. The two comparisons use different workloads and report
 their results separately.
 
+The [G12 profile](profile-results.md) identifies the next performance
+priorities. Validate short clock advances and mapped reads against
+timing traces, then check bulk snapshot writes across save sizes.
+Measure active rendering separately from forced blank. The experimental
+builds live under `build/profile/` and leave the player unchanged.
+
 ## Starting evidence and goals
 
 In the precursor experiment on Apple M1 Max, Chrome 159 measured the following

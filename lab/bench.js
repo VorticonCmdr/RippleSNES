@@ -20,6 +20,8 @@ const { values } = parseArgs({
     g8: { type: 'boolean' },
     g9: { type: 'boolean' },
     overall: { type: 'boolean' },
+    trials: { type: 'boolean' },
+    blank: { type: 'boolean' },
     original: { type: 'string' },
     variants: { type: 'string' },
     engines: { type: 'string', default: 'chrome' },
@@ -29,7 +31,13 @@ const { values } = parseArgs({
     blocks: { type: 'string', default: '4' },
   },
 })
-const { overall, original } = values
+const { original, trials } = values
+const overall = values.overall || trials
+if (trials && (values.overall || original)) throw Error('Use --trials alone with the G12 control')
+if (values.blank && !trials) throw Error('--blank requires --trials')
+const trialNames = values.blank
+  ? ['blank', 'clock-read-bulk', 'clock-read-bulk-blank']
+  : ['clock', 'read', 'clock-read', 'bulk', 'clock-read-bulk']
 if (values.original !== undefined && (!overall || !original))
   throw Error('--original needs --overall and a path to the original stock Wasm')
 if (overall && (values.variants || Object.keys(values).some((k) => /^g[2-9]$/.test(k))))
@@ -48,7 +56,9 @@ const {
   toolchain,
   stage,
 } = overall
-  ? { root: 'build/overall', variants: ['stock', 'scalar', 'simd', 'rewind'], stage: 'overall' }
+  ? trials
+    ? { root: 'build/profile', variants: ['stock', ...trialNames], stage: 'overall' }
+    : { root: 'build/overall', variants: ['stock', 'scalar', 'simd', 'rewind'], stage: 'overall' }
   : matrix(values)
 const defaults = {
   overall: [
@@ -80,7 +90,8 @@ if (toolchain)
   }
 const profiles = !toolchain && !overall
 const finalPaths = {
-  stock: original || out + '/stock/player.wasm',
+  stock: trials ? out + '/player-simd.wasm' : original || out + '/stock/player.wasm',
+  ...Object.fromEntries(trialNames.map((name) => [name, out + '/' + name + '/player.wasm'])),
   scalar: out + '/g12/player.wasm',
   simd: out + '/g12/player-simd.wasm',
 }
@@ -102,7 +113,7 @@ const modules = Object.fromEntries(
       ]
     }),
 )
-if (overall) modules.rewind = modules.simd
+if (overall && !trials) modules.rewind = modules.simd
 const meta = Object.fromEntries(Object.entries(modules).map(([k, { data, ...rest }]) => [k, rest]))
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length
 function summarize(rows) {
@@ -138,7 +149,8 @@ for (const engine of values.engines.split(',')) {
       repeats,
       modules: meta,
       ...(overall && {
-        baseline: original ? 'original' : 'G0',
+        baseline: trials ? 'G12 SIMD with rewind' : original ? 'original' : 'G0',
+        ...(trials && { finalStateCompared: true }),
         playback: sha(readFileSync('web/playback.js')),
         checks:
           'WRAM, normalized RGBA, stereo sample count and PCM every 100 frames including warmup',
@@ -184,6 +196,7 @@ for (const engine of values.engines.split(',')) {
           splitCompile: stage === 'g9' || !!overall,
           original: !!original,
           overall: !!overall,
+          trials: !!trials,
         })
         await page.close()
         if (profile) row.profile = result[0]
@@ -197,7 +210,8 @@ for (const engine of values.engines.split(',')) {
       )
       // Publish an overall result only after every requested workload passes.
       if (!overall || report.workloads.length === workloads.length) {
-        const suffix = original ? '-original' : values.variants ? '-subset' : ''
+        let suffix = original ? '-original' : values.variants ? '-subset' : ''
+        if (trials) suffix = (full ? '-full' : '-mixed') + (values.blank ? '-blank' : '')
         writeFileSync(out + '/' + engine + suffix + '.json', JSON.stringify(report, null, 2) + '\n')
       }
       console.log(

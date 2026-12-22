@@ -59,6 +59,10 @@
     "overall:build": "python3 build.py --overall",
     "overall:check": "node --test checks/overall.js",
     "overall:bench": "node lab/bench.js --overall",
+    "profile:build": "python3 build.py --profile",
+    "profile:sample": "node lab/profile.js",
+    "profile:check": "node --test checks/profile.js",
+    "profile:bench": "node lab/bench.js --trials",
     "start:isolated": "node lab/serve.js"
   },
   "devDependencies": {
