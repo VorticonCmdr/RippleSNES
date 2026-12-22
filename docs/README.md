@@ -29,10 +29,13 @@ differs from Snes9x after acceleration. [G41 persistence and compatibility](g41.
 enables experimental DSP-1 support in the local player. Both LoROM maps
 and HiROM passed generated cartridge tests. Only Super Mario Kart USA
 revision 0 has a retail game test, through the start of the first race.
+[G42 profiling and optimization](g42.md) maps fixed DSP-1 ROM
+pages for CPU reads and DMA. The report compares solo and split-screen
+races, ordinary cartridges and Super FX.
 
 ## Touch and mouse pointing
 
-Build the current player with `npm run g41:build` and start it with
+Build the current player with `npm run g42:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,
@@ -496,7 +499,7 @@ To serve the isolated comparison build, also set
   provided the GSU behavior reference and optional comparison core for G28 through G30.
   Super FX builds include the [ares notice](../core/ares.license.txt).
 - [Snes9x](https://github.com/snes9xgit/snes9x/tree/e466fef5b122825090097eb78370638d554fd492)
-  is the optional external reference for G31–G34 and G36–G41. It has its own
+  is the optional external reference for G31–G34 and G36–G42. It has its own
   [license](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/LICENSE)
   and is built separately for local tests. No Snes9x code ships in the player.
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their

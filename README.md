@@ -86,6 +86,13 @@ soon as the race started, the road disappeared. The chip was still
 waiting for the game to finish a command from the opening sequence.
 [Tracing that exchange](docs/g40.md) got me onto the track. I can now
 [rewind the race](docs/g41.md) and steer both karts in split-screen.
+
+[Profiling the race](docs/g42.md) turned up a surprise. The player
+spent much more time checking with the DSP-1 on every read of game code
+than it spent calculating the road. The ROM stays in the same place
+throughout the race, so the player can look up those addresses once
+when it loads the cartridge.
+
 DSP-1 support is experimental, and I’ve only tested the start of the
 first race on the original US release.
 
@@ -98,7 +105,7 @@ The [toolchain guide](docs/README.md#build-and-play) also covers separate
 
 ```sh
 export WASI_SDK_PATH=/absolute/path/to/wasi-sdk
-npm run g41:build
+npm run g42:build
 npm run start:isolated
 ```
 

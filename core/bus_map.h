@@ -1,3 +1,7 @@
+#ifdef DSP1_ROM_PAGES
+#include "dsp1.h"
+#endif
+
 // Build after cart_load has expanded the ROM. A page never straddles a
 // device boundary. Keep the two mixed I/O pages on the original decoder.
 static inline bool bus_lorom(const Cart *cart) {
@@ -23,8 +27,12 @@ static void bus_map(Cart *cart) {
             p->cycles[0] = p->cycles[1] = addr == 0x4000 ? 0 : 6;
 #ifdef CART_DEVICES
         } else if (cart->device) {
-            // Access grants may change between bytes. Leave cartridge
-            // windows on the decoder for both CPU reads and DMA spans.
+#ifdef DSP1_ROM_PAGES
+            // DSP-1 has fixed ROM access. clock_span still retires due
+            // events before each CPU or DMA sample. Leave SRAM, mixed
+            // ports and devices with changing bus grants on the decoder.
+            if (cart->type == 6) p->read = dsp1_rom_page(cart, bank, addr);
+#endif
             continue;
 #endif
         } else if (bus_lorom(cart) && cart->ramSize && addr < 0x8000 &&

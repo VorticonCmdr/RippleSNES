@@ -40,7 +40,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           pointing=False, mouse=False, devices=False, test_device=False, gsu=False, gsu_cpu=False,
           gsu_timing=False, gsu_pixels=False, variants=False, gsu_batch=False, region_guard=False,
           dsp1=False, dsp1_protocol=False, dsp1_math=False, dsp1_transforms=False, dsp1_projection=False,
-          dsp1_sync_row=False, dsp1_trace=False,
+          dsp1_sync_row=False, dsp1_trace=False, dsp1_rom_pages=False,
           line_probe=None, symbols=None,
           trials=(), prepare_sources=None):
     events = events or 'events' in timing
@@ -208,6 +208,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.extend(['-DDSP1_TRANSFORMS', ROOT / 'core/dsp1_transform.c'])
         if dsp1_projection:
             sources.extend(['-DDSP1_PROJECTION', ROOT / 'core/dsp1_projection.c'])
+        if dsp1_rom_pages:
+            sources.extend(['-DDSP1_ROM_PAGES', '-DGSU_DIRECT_SYNC'])
         if dsp1_sync_row:
             sources.append('-DDSP1_SYNC_ROW')
         if dsp1_trace:
@@ -279,7 +281,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   region_guard=version >= 32, variants=version >= 33, gsu_batch=version >= 34,
                   dsp1=version >= 35, dsp1_protocol=version >= 36, dsp1_math=version >= 37,
                   dsp1_transforms=version >= 38, dsp1_projection=version >= 39,
-                  dsp1_sync_row=version >= 40, dsp1_trace=version == 40,
+                  dsp1_sync_row=version >= 40, dsp1_trace=version == 40, dsp1_rom_pages=version >= 42,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -386,6 +388,8 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g42', action='store_true', help='build the player with direct DSP-1 ROM reads')
+    parser.add_argument('--g42-pair', action='store_true', help='build G25, G34, G41 and G42 benchmark modules')
     parser.add_argument('--g41', action='store_true', help='build the player with experimental DSP-1 support')
     parser.add_argument('--g40', action='store_true', help='build DSP-1 system probes and G34 controls')
     parser.add_argument('--g39', action='store_true', help='build DSP-1 projection probes and G34 controls')
@@ -443,8 +447,8 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41) if getattr(args, f'g{n}')]
-    pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34) if getattr(args, f'g{n}_pair')]
+    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42) if getattr(args, f'g{n}')]
+    pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42) if getattr(args, f'g{n}_pair')]
     probes = [n for n in (35, 36, 37, 38, 39, 40) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
@@ -466,7 +470,7 @@ if __name__ == '__main__':
                     shutil.copyfile(Path(tmp) / file, out / file)
     elif players:
         site = ROOT / (f'build/g{players[0]}/site' if 27 <= players[0] <= 31 else 'build/site')
-        if players[0] == 41:
+        if players[0] >= 41:
             worker_site(ROOT / 'build/g41/g34', 34)
         worker_site(site, players[0])
     elif pairs:
@@ -474,11 +478,13 @@ if __name__ == '__main__':
         root = ROOT / f'build/g{version}'
         if args.g26_pair:
             worker_site(root / 'fixture', version, test_device=True)
-        if args.g34_pair:
+        if args.g34_pair or args.g42_pair:
             worker_site(root / 'g25', 25)
+        if args.g42_pair:
+            worker_site(root / 'g34', 34)
         previous = 25 if args.g32_pair else version - 1
-        worker_site(root / f'g{previous}', previous, profile=args.g34_pair)
-        worker_site(root / 'site', version, profile=args.g34_pair,
+        worker_site(root / f'g{previous}', previous, profile=args.g34_pair or args.g42_pair)
+        worker_site(root / 'site', version, profile=args.g34_pair or args.g42_pair,
                     line_probe=root / 'lines.wasm' if args.g15_pair else None,
                     scalar_trial=root / 'scalar-trial.wasm' if args.g18_pair else None)
     elif args.overall_g18:

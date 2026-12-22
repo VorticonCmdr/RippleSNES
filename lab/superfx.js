@@ -11,28 +11,36 @@ import { playback } from '../web/playback.js'
 import { normalizedPixels } from './pixels.js'
 import { measure } from './measure.js'
 import * as flight from '../checks/flight-input.js'
+import * as kart from './race.js'
 import * as doom from '../checks/doom-input.js'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
+    race: { type: 'boolean' },
+    g42: { type: 'boolean' },
     webview: { type: 'string' },
     profile: { type: 'string' },
     engines: { type: 'string', default: 'chrome' },
     scalar: { type: 'boolean' },
   },
 })
-assert.equal(positionals.length, 2, 'Pass the Star Fox and Doom paths, in that order')
-if (values.profile) assert.ok(['g33', 'g34'].includes(values.profile))
-const root = 'build/g34'
-const games = [
+const { race } = values
+if (race && values.g42) throw Error('Choose --race for DSP-1 or --g42 for Super FX')
+if (values.g42 && values.profile === 'g34')
+  throw Error('Use the G34 paired build with --profile g34 for the Super FX control')
+const root = race || values.g42 ? 'build/g42' : 'build/g34'
+const names = race ? ['g41', 'g42'] : values.g42 ? ['g34', 'g42'] : ['g33', 'g34']
+assert.equal(positionals.length, race ? 1 : 2, race ? 'Pass the Kart path' : 'Pass Star Fox then Doom')
+if (values.profile) assert.ok(names.includes(values.profile))
+const games = race ? [1, 2].map((n) => ['race' + n, kart, kart.start, positionals[0], n]) : [
   ['doom', doom, 900, positionals[1]],
   ['flight', flight, 5600, positionals[0]],
 ]
 const suffix = values.scalar ? '.wasm' : '-simd.wasm'
 const mode = values.scalar ? 'scalar' : 'simd'
 function bytes(build, name = 'player') {
-  return readFileSync(root + '/' + (build === 'g33' ? 'g33' : 'site') + '/' + name + suffix)
+  return readFileSync(root + '/' + (build === names[0] ? build : 'site') + '/' + name + suffix)
 }
 const setup = [mouseWord, mouseInput, playback, normalizedPixels].join('\n')
 async function sample(page, build, data) {
@@ -42,14 +50,14 @@ async function sample(page, build, data) {
   await cdp.send('Profiler.enable')
   await cdp.send('Profiler.setSamplingInterval', { interval: 250 })
   await page.evaluate(
-    async ({ wasm, rom, frames, start }) => {
+    async ({ wasm, rom, frames, start, mapper }) => {
       const decode = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0))
       const {
         instance: { exports: c },
       } = await WebAssembly.instantiate(decode(wasm))
       const cart = decode(rom)
       new Uint8Array(c.memory.buffer, c.rom_buffer(), cart.length).set(cart)
-      if (c.load_rom(cart.length) !== 5) throw Error('wrong board')
+      if (c.load_rom(cart.length) !== mapper) throw Error('wrong board')
       const t = window.playback(c)
       let i = 0
       window.run = (end) => {
@@ -67,10 +75,10 @@ async function sample(page, build, data) {
   await cdp.send('Profiler.start')
   const ms = await page.evaluate((n) => window.run(n), data.frames.length)
   const { profile } = await cdp.send('Profiler.stop')
-  const names = new Map(profile.nodes.map((n) => [n.id, n.callFrame.functionName || '(anonymous)']))
+  const functions = new Map(profile.nodes.map((n) => [n.id, n.callFrame.functionName || '(anonymous)']))
   const hits = {}
   for (const id of profile.samples) {
-    const k = names.get(id)
+    const k = functions.get(id)
     hits[k] = (hits[k] || 0) + 1
   }
   return {
@@ -81,7 +89,6 @@ async function sample(page, build, data) {
 }
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length
 async function compare(page, data) {
-  const names = ['g33', 'g34']
   const images = names.map((name) => [name, bytes(name).toString('base64')])
   const runs = []
   // Each pair starts at reset. Reverse first player for the second replay.
@@ -96,7 +103,7 @@ async function compare(page, data) {
             warmup: data.start,
             span: 100,
             round: 0,
-            mapper: 5,
+            mapper: data.mapper,
             pal: false,
             comparePlayback: true,
             splitCompile: true,
@@ -124,7 +131,7 @@ async function compare(page, data) {
   )
   return {
     summary,
-    speedup: summary.g33.mean / summary.g34.mean,
+    speedup: summary[names[0]].mean / summary[names[1]].mean,
     wins: times[1].filter((v, i) => v < times[0][i]).length,
     pairs: times[1].length,
     runs,
@@ -134,10 +141,10 @@ for (const engine of values.webview ? ['android'] : values.engines.split(',')) {
   const browser = values.webview ? await webview(values.webview) : await launch(engine, root)
   try {
     const rows = []
-    for (const [id, game, start, path] of games) {
+    for (const [id, game, start, path, players] of games) {
       const rom = game.cartridge(path).toString('base64')
-      const frames = Array.from(game.route(), (p) => [p, 0])
-      const data = { rom, frames, start }
+      const frames = race ? game.race(players) : Array.from(game.route(), (p) => [p, 0])
+      const data = { rom, frames, start, mapper: race ? 6 : 5 }
       const page = await browser.newPage()
       await page.addScriptTag({ content: setup })
       const result = values.profile
@@ -176,8 +183,8 @@ for (const engine of values.webview ? ['android'] : values.engines.split(',')) {
         'equal-title ratio',
         mean(rows.map((r) => r.speedup)),
         'frame-weighted ratio',
-        mean(rows.map((r) => r.pairs * r.summary.g33.mean)) /
-          mean(rows.map((r) => r.pairs * r.summary.g34.mean)),
+        mean(rows.map((r) => r.pairs * r.summary[names[0]].mean)) /
+          mean(rows.map((r) => r.pairs * r.summary[names[1]].mean)),
       )
   } finally {
     await browser.close()

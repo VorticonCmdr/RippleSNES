@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from compatibility import ROOT, prepare
 
 parser = argparse.ArgumentParser()
+parser.add_argument('--pages', action='store_true', help='verify G42 DSP-1 ROM pages')
 parser.add_argument('--integration', action='store_true', help='include G40 raster synchronization')
 parser.add_argument('--projection', action='store_true', help='include G39 camera and raster commands')
 parser.add_argument('--transforms', action='store_true', help='include G38 coordinate transforms')
@@ -16,6 +17,8 @@ parser.add_argument('--protocol', action='store_true', help='run G36 transfer an
 parser.add_argument('--reference', type=Path, help='optional pinned Snes9x source tree')
 parser.add_argument('kart', nargs='?', type=Path, help='local Super Mario Kart USA cartridge')
 args = parser.parse_args()
+if args.pages:
+    args.integration = True
 if args.integration:
     args.projection = True
 if args.projection:
@@ -44,6 +47,8 @@ with TemporaryDirectory() as tmp:
     if args.transforms:
         flags.append('-DDSP1_TRANSFORMS')
         sources.append('dsp1_transform.c')
+    if args.pages:
+        flags.extend(['-DDSP1_ROM_PAGES', '-DGSU_DIRECT_SYNC'])
     if args.integration:
         flags.append('-DDSP1_SYNC_ROW')
     if args.projection:

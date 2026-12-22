@@ -52,7 +52,14 @@ static inline void clock_span(Snes *snes, unsigned cycles) {
     // observe the GSU. Retire its events in order before returning.
     if (snes->cartEvent <= snes->cycles) {
         snes->cartEvent = UINT64_MAX;
-#ifdef DSP1_BOARD
+#ifdef GSU_DIRECT_SYNC
+        // Preserve the G34 direct call when the installed synchronizer
+        // is the GSU. Every other device keeps its own callback.
+        if (snes->cart->device->sync == gsu_sync)
+            gsu_sync(snes->cart, snes->cycles);
+        else
+            cart_sync(snes->cart);
+#elif defined(DSP1_BOARD)
         // Mixed-device builds must dispatch through the installed board.
         cart_sync(snes->cart);
 #else

@@ -69,6 +69,10 @@ typedef struct {
 } Dsp1;
 #endif
 
+#ifdef DSP1_ROM_PAGES
+uint8_t *dsp1_rom_page(const Cart *c, uint8_t bank, uint16_t base);
+#endif
+
 const CartDevice *dsp1_board(const uint8_t *header, unsigned offset, unsigned length);
 
 #endif

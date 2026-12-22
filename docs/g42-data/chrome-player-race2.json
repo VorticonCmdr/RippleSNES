@@ -1,0 +1,35 @@
+{
+  "engine": "chrome",
+  "version": "159.0.8154.113",
+  "begin": {
+    "thread": "worker",
+    "video": "canvas",
+    "audio": "ring",
+    "frame": 2100,
+    "produced": 2100,
+    "draws": 2097,
+    "drawMs": 75.41000080108643,
+    "coalesced": 0,
+    "underruns": 0,
+    "peak": 0.45458984375,
+    "ms": 36228.074999809265
+  },
+  "end": {
+    "thread": "worker",
+    "video": "canvas",
+    "audio": "ring",
+    "frame": 2880,
+    "produced": 2880,
+    "draws": 2877,
+    "drawMs": 103.37500095367432,
+    "coalesced": 0,
+    "underruns": 0,
+    "peak": 0.634124755859375,
+    "ms": 49194.01000022888
+  },
+  "fps": 60.15763614230342,
+  "drawMs": 0.0358525642981896,
+  "draws": 780,
+  "coalesced": 0,
+  "underruns": 0
+}

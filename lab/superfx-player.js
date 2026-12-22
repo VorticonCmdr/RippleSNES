@@ -4,21 +4,29 @@ import { writeFileSync } from 'node:fs'
 import { launch } from './engine.js'
 import { serve } from './serve.js'
 import * as flight from '../checks/flight-input.js'
+import * as kart from './race.js'
 import * as doom from '../checks/doom-input.js'
 
-const root = 'build/g34'
+const race = process.argv[2] === '--race'
+const root = race ? 'build/g42' : 'build/g34'
+function raceMovie(rom, players) {
+  const inputs = kart.race(players).map((pads) =>
+    pads.map((v) => v.toString(16).padStart(3, '0')).join(' ')).join('\n')
+  return JSON.stringify([{ sha256: flight.digest(rom), mapper: 6, pal: false, inputs }])
+}
 const { server, url } = await serve(root + '/site')
 const file = (name, buffer) => ({ name, buffer, mimeType: 'application/octet-stream' })
 try {
   for (const engine of (process.env.RIPPLE_ENGINES || 'chrome').split(',')) {
     const browser = await launch(engine, root)
     try {
-      for (const [id, game, path, start] of [
+      const games = race ? [1, 2].map((p) => ['race' + p, kart, process.argv[3], kart.start, p]) : [
         ['doom', doom, process.argv[3], 900],
         ['flight', flight, process.argv[2], 5600],
-      ]) {
+      ]
+      for (const [id, game, path, start, players] of games) {
         const rom = game.cartridge(path)
-        const movie = Buffer.from(flight.recording(rom, game.route()))
+        const movie = Buffer.from(race ? raceMovie(rom, players) : flight.recording(rom, game.route()))
         const page = await browser.newPage()
         const errors = []
         page.on('pageerror', (err) => errors.push(err.message))

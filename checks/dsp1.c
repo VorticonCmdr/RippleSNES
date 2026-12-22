@@ -23,6 +23,26 @@ static Snes *board(unsigned model, bool battery) {
     assert(snes_loadRom(s, rom, length) && s->cart->type == 6);
     assert(s->cart->device->model == model && s->cart->device->battery == battery);
     free(rom);
+#ifdef DSP1_ROM_PAGES
+    // Enumerate all 2,048 pages. Only WRAM and ROM can be direct.
+    for (unsigned i = 0; i < 2048; ++i) {
+        unsigned bank = i >> 3, b = bank & 127, a = (i & 7) << 13;
+        const BusPage *page = &s->cart->pages[i];
+        if (bank == 126 || bank == 127 || (b < 64 && a == 0)) {
+            assert(page->read && page->read == page->write);
+            continue;
+        }
+        bool mapped = hi ? (b >= 64 || a >= 32768)
+                         : (a >= 32768 && (model == DSP1_LO_LARGE || b < 32));
+        assert(!page->write && !!page->read == mapped);
+        if (!mapped) continue;
+        unsigned linear = hi ? (bank << 16) | a : (bank << 15) | (a & 32767);
+        assert(page->read == s->cart->rom + linear % length && page->mask == 8191);
+        assert(page->cycles[0] == 8 && page->cycles[1] == (bank >= 128 ? 6 : 8));
+        for (unsigned j = 0; j <= 8191; j += 8191)
+            assert(page->read[j] == s->cart->device->read(s->cart, bank, a + j));
+    }
+#endif
     return s;
 }
 
@@ -105,6 +125,24 @@ static void dispatch(void) {
     assert(events == 1 && s->cartEvent == UINT64_MAX);
     snes_free(s);
     puts("PASS quiet spans dispatch scheduled work to the installed device");
+#ifdef DSP1_ROM_PAGES
+    for (unsigned fast = 0; fast < 2; ++fast) {
+        s = board(DSP1_HI, true);
+        s->fastMem = fast;
+        snes_runCycles(s, 64);
+        // Force a decode deadline within the next direct ROM fetch.
+        Dsp1 *d = s->cart->deviceState;
+        d->stage = DSP1_DECODE;
+        cart_schedule(s->cart, 68);
+        snes_runCycles(s, 2);
+        assert(s->clockEvent >= 74);
+        assert(read_bus(s, 0xc11234) == 2 && s->openBus == 2);
+        assert(s->cycles == (fast ? 72 : 74));
+        assert(s->cartEvent == UINT64_MAX && d->stage == DSP1_INPUT);
+        snes_free(s);
+    }
+    puts("PASS DSP-1 mapped ROM mirrors, write protection and 6/8-clock reads across deadlines");
+#endif
 }
 
 // Wrap just the native test instance to identify the first data write.

@@ -1,0 +1,104 @@
+{
+  "engine": "firefox",
+  "version": "162.0",
+  "cpu": "Apple M1 Max",
+  "start": 2100,
+  "end": 2900,
+  "summary": {
+    "g41": {
+      "sha256": "9b56ddcce7ba81ad3b9309eed779a8ef53e966619139dc4cd77c33f2db979876",
+      "raw": 173852,
+      "brotli": 47280,
+      "mean": 1.8656249999999999,
+      "p95": 2.18
+    },
+    "g42": {
+      "sha256": "3e1a6cc825dfb2cb7a265246de459e30390c5e6ffae543c25d2ac2e13fde6aa4",
+      "raw": 174058,
+      "brotli": 47317,
+      "mean": 1.4187500000000002,
+      "p95": 1.87
+    }
+  },
+  "speedup": 1.3149779735682816,
+  "wins": 15,
+  "pairs": 16,
+  "runs": [
+    {
+      "g41": {
+        "name": "g41",
+        "compile": 5,
+        "instantiate": 0,
+        "load": 0,
+        "memory": 11862016,
+        "times": [
+          2.18,
+          1.72,
+          1.83,
+          1.76,
+          1.87,
+          1.76,
+          1.79,
+          1.82
+        ],
+        "endMemory": 11862016
+      },
+      "g42": {
+        "name": "g42",
+        "compile": 3,
+        "instantiate": 0,
+        "load": 0,
+        "memory": 11862016,
+        "times": [
+          1.49,
+          1.87,
+          1.28,
+          1.35,
+          1.29,
+          1.39,
+          1.31,
+          1.46
+        ],
+        "endMemory": 11862016
+      }
+    },
+    {
+      "g42": {
+        "name": "g42",
+        "compile": 3,
+        "instantiate": 2,
+        "load": 0,
+        "memory": 11862016,
+        "times": [
+          1.32,
+          1.48,
+          1.47,
+          1.29,
+          1.53,
+          1.4,
+          1.35,
+          1.42
+        ],
+        "endMemory": 11862016
+      },
+      "g41": {
+        "name": "g41",
+        "compile": 3,
+        "instantiate": 0,
+        "load": 0,
+        "memory": 11862016,
+        "times": [
+          1.92,
+          1.98,
+          1.84,
+          1.88,
+          1.82,
+          1.92,
+          1.91,
+          1.85
+        ],
+        "endMemory": 11862016
+      }
+    }
+  ]
+}

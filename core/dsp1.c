@@ -70,14 +70,36 @@ static uint8_t dsp1_transfer(Cart *c, bool write, uint8_t value) {
 #define DSP1_VERSION 2
 #endif
 
+#ifdef DSP1_ROM_PAGES
+static unsigned rom_offset(const Cart *c, uint8_t bank, uint16_t a) {
+    unsigned index = c->device->model == DSP1_HI
+        ? ((unsigned)bank << 16) | a
+        : ((unsigned)bank << 15) | (a & 0x7fff);
+    return index & (c->romSize - 1);
+}
+
+// All ROM boundaries and mirror periods in these three layouts are
+// multiples of the 8 KiB page size. No DSP command remaps the ROM.
+uint8_t *dsp1_rom_page(const Cart *c, uint8_t bank, uint16_t base) {
+    if (window(c, bank, base) != ROM) return NULL;
+    return c->rom + rom_offset(c, bank, base);
+}
+#endif
+
 static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
     switch (window(c, bank, a)) {
+#ifdef DSP1_ROM_PAGES
+        case ROM:
+            return c->rom[rom_offset(c, bank, a)];
+#else
+        // Preserve the original decoder for byte-identical G35–G41 controls.
         case ROM: {
             unsigned index = c->device->model == DSP1_HI
                 ? ((unsigned)bank << 16) | a
                 : ((unsigned)bank << 15) | (a & 0x7fff);
             return c->rom[index & (c->romSize - 1)];
         }
+#endif
         case SRAM:
             // Supported SRAM chips fit in one window and repeat in each bank.
             return c->ram[a & (c->ramSize - 1)];

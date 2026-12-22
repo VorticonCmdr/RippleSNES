@@ -1,0 +1,104 @@
+{
+  "engine": "webkit",
+  "version": "27.2",
+  "cpu": "Apple M1 Max",
+  "start": 2100,
+  "end": 2900,
+  "summary": {
+    "g41": {
+      "sha256": "9b56ddcce7ba81ad3b9309eed779a8ef53e966619139dc4cd77c33f2db979876",
+      "raw": 173852,
+      "brotli": 47280,
+      "mean": 1.4825,
+      "p95": 1.5
+    },
+    "g42": {
+      "sha256": "3e1a6cc825dfb2cb7a265246de459e30390c5e6ffae543c25d2ac2e13fde6aa4",
+      "raw": 174058,
+      "brotli": 47317,
+      "mean": 1.0425000000000002,
+      "p95": 1.06
+    }
+  },
+  "speedup": 1.4220623501199037,
+  "wins": 16,
+  "pairs": 16,
+  "runs": [
+    {
+      "g41": {
+        "name": "g41",
+        "compile": 2,
+        "instantiate": 0,
+        "load": 2,
+        "memory": 11862016,
+        "times": [
+          1.48,
+          1.47,
+          1.49,
+          1.49,
+          1.49,
+          1.47,
+          1.47,
+          1.48
+        ],
+        "endMemory": 11862016
+      },
+      "g42": {
+        "name": "g42",
+        "compile": 0,
+        "instantiate": 1,
+        "load": 1,
+        "memory": 11862016,
+        "times": [
+          1.04,
+          1.04,
+          1.05,
+          1.05,
+          1.04,
+          1.05,
+          1.03,
+          1.03
+        ],
+        "endMemory": 11862016
+      }
+    },
+    {
+      "g42": {
+        "name": "g42",
+        "compile": 1,
+        "instantiate": 0,
+        "load": 1,
+        "memory": 11862016,
+        "times": [
+          1.06,
+          1.03,
+          1.04,
+          1.06,
+          1.05,
+          1.05,
+          1.04,
+          1.02
+        ],
+        "endMemory": 11862016
+      },
+      "g41": {
+        "name": "g41",
+        "compile": 1,
+        "instantiate": 0,
+        "load": 1,
+        "memory": 11862016,
+        "times": [
+          1.46,
+          1.49,
+          1.47,
+          1.49,
+          1.5,
+          1.5,
+          1.48,
+          1.49
+        ],
+        "endMemory": 11862016
+      }
+    }
+  ]
+}

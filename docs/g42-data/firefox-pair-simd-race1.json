@@ -1,0 +1,104 @@
+{
+  "engine": "firefox",
+  "version": "162.0",
+  "cpu": "Apple M1 Max",
+  "start": 2100,
+  "end": 2900,
+  "summary": {
+    "g41": {
+      "sha256": "9b56ddcce7ba81ad3b9309eed779a8ef53e966619139dc4cd77c33f2db979876",
+      "raw": 173852,
+      "brotli": 47280,
+      "mean": 1.779375,
+      "p95": 1.96
+    },
+    "g42": {
+      "sha256": "8b0aa8dae4097ce495f848a03e7cf96933847c72e6eafd8863fa4f541514e1b5",
+      "raw": 174378,
+      "brotli": 47433,
+      "mean": 1.2893750000000002,
+      "p95": 1.52
+    }
+  },
+  "speedup": 1.3800290838584583,
+  "wins": 16,
+  "pairs": 16,
+  "runs": [
+    {
+      "g41": {
+        "name": "g41",
+        "compile": 8,
+        "instantiate": 0,
+        "load": 0,
+        "memory": 11862016,
+        "times": [
+          1.87,
+          1.85,
+          1.68,
+          1.94,
+          1.69,
+          1.88,
+          1.71,
+          1.96
+        ],
+        "endMemory": 11862016
+      },
+      "g42": {
+        "name": "g42",
+        "compile": 5,
+        "instantiate": 0,
+        "load": 1,
+        "memory": 11862016,
+        "times": [
+          1.3,
+          1.26,
+          1.52,
+          1.21,
+          1.42,
+          1.25,
+          1.32,
+          1.28
+        ],
+        "endMemory": 11862016
+      }
+    },
+    {
+      "g42": {
+        "name": "g42",
+        "compile": 4,
+        "instantiate": 2,
+        "load": 0,
+        "memory": 11862016,
+        "times": [
+          1.24,
+          1.29,
+          1.25,
+          1.25,
+          1.26,
+          1.25,
+          1.26,
+          1.27
+        ],
+        "endMemory": 11862016
+      },
+      "g41": {
+        "name": "g41",
+        "compile": 3,
+        "instantiate": 0,
+        "load": 0,
+        "memory": 11862016,
+        "times": [
+          1.82,
+          1.67,
+          1.75,
+          1.72,
+          1.7,
+          1.71,
+          1.81,
+          1.71
+        ],
+        "endMemory": 11862016
+      }
+    }
+  ]
+}
