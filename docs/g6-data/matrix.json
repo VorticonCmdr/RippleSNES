@@ -1,0 +1,203 @@
+{
+  "clang": "clang version 21.1.8",
+  "variants": {
+    "stock": {
+      "sha256": "a2b849afb5c540f23d0feebc7ab0e448af3b00cda17cf1e89b13aad1be74b66f",
+      "bytes": 98351,
+      "probeSha256": "5b6ecb0ba41a82159a5a1f73dba66cfc00180b8f8476edd7f5531b4083cf789c",
+      "indirect": 695,
+      "variant": "stock",
+      "options": [],
+      "video": "stock",
+      "ppu": [],
+      "mode1": false,
+      "scanlines": null,
+      "brotli": 22631
+    },
+    "compose": {
+      "sha256": "6b36fad83a3bbad4cf035aace2f2fb7f19228ef816fd012268c8cad26b439b3c",
+      "bytes": 90983,
+      "probeSha256": "b0ed6d33ca1ea8f8074a7f54bf7f2e328a15c5ac03fa569b1b2703c47ab22f6c",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": null,
+      "brotli": 24560
+    },
+    "guarded": {
+      "sha256": "c927109cbfc7b9e5774b5b8ee3d9173658b1408d5c5e6d607d7bae5ab0863f27",
+      "bytes": 93426,
+      "probeSha256": "393cb4dc7a0f6b8dca14ecd238b92af139f1dc3142e17e4d2e5b35456dd1851d",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": true,
+      "scanlines": null,
+      "brotli": 25388
+    },
+    "basic": {
+      "sha256": "0ea02a39bdf4cdfcfd4a0bb3ee2a481c346f7bc4f54833be9cfc38ffe043c894",
+      "bytes": 94528,
+      "probeSha256": "50c1842ba6855524a7bee5ceebe3b392cdcc08ac1433f21eee2ad27fad5647b7",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": "basic",
+      "brotli": 25830
+    },
+    "offset": {
+      "sha256": "28ee51763e3ba5e1b51821007a3216bc3ebe9338cbf846286f8129ba002a53e2",
+      "bytes": 94965,
+      "probeSha256": "f7b4c7de7ca1c2793d2c7dd472ad9263828d0b9413feec86c35ff9e112ca05fc",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": "offset",
+      "brotli": 25942
+    },
+    "hires": {
+      "sha256": "3440d52118e8072c42738cd3e0b87b71b34441a5dfcac17d02522db6c38412bc",
+      "bytes": 95053,
+      "probeSha256": "81bf14f356e2e86d773a6e71de03c9bbaafd91e75230d223528723b1852a8d0f",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": "hires",
+      "brotli": 25950
+    },
+    "all": {
+      "sha256": "b14dc962c918b2fb982a76c367cca0fc77715d1656f1b7719b071c69782e38bd",
+      "bytes": 96680,
+      "probeSha256": "0a81d23fc11037192541f9f480a09c5aacb522b7119f5b1d8071bb38f003e7f5",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": "all",
+      "brotli": 26546
+    },
+    "hybrid": {
+      "sha256": "6b8e0ee26dbf337b2d0d7164b7e03361b3481168178254e4feb76f33dc857814",
+      "bytes": 97525,
+      "probeSha256": "d51663d8cb9c1bfe112c3931b3b7e9d089b027044229b92482cdf0698b9c748c",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": "hybrid",
+      "brotli": 26754
+    },
+    "row-cache": {
+      "sha256": "ca1dd1b2458c4e01027a1f63076a2b0fa2f9ce4941910e7a9205ad5352123a0f",
+      "bytes": 96792,
+      "probeSha256": "dd5ccdb92bd7b34496d8efceca5bd44ae201adbb3d1802173aad79b5b816d00b",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "tiles",
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": "all",
+      "brotli": 26536
+    }
+  }
+}

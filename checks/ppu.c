@@ -1,6 +1,22 @@
 // Exercise actual register writes between scanlines. Include the temporary
 // core so the trace can also report the winning layer before color math.
 #include <assert.h>
+#ifdef SCAN_MODES
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+static bool captured;
+static uint32_t samples[2][256];
+static unsigned rendered[8], fallback, blank;
+
+static void capture_row(const uint32_t *main, const uint32_t *sub) {
+    assert(!captured);
+    captured = true;
+    memcpy(samples[0], main, sizeof samples[0]);
+    if (sub) memcpy(samples[1], sub, sizeof samples[1]);
+}
+#endif
 #include <ppu.c>
 
 static uint32_t seed = 0x85e7214b;
@@ -20,7 +36,16 @@ static void vram(Ppu *p, unsigned address, unsigned control, unsigned port) {
 }
 
 static void report(Ppu *p, int line) {
+#ifdef SCAN_MODES
+    captured = false;
+#endif
     ppu_runLine(p, line);
+#ifdef SCAN_MODES
+    assert(captured == (!p->forcedBlank && (SCAN_MODES & (1u << p->mode))));
+    if (captured) ++rendered[p->mode];
+    else if (p->forcedBlank) ++blank;
+    else ++fallback;
+#endif
     uint32_t out[512];
 #ifdef VIDEO_RGBA
     video_expand(&p->fields[!p->evenFrame], line - 1, out);
@@ -34,10 +59,34 @@ static void report(Ppu *p, int line) {
     fwrite(p->objPriorityBuffer, 1, 256, stdout);
     putchar(p->rangeOver);
     putchar(p->timeOver);
+#ifdef CHECK_SCREENS
+    // Include the winning layer and unblended channels even when the final
+    // image clips them to black. Ignore only an unobservable sub row.
+    memset(out, 0, sizeof out);
+    bool math = false;
+    for (int i = 0; i < 6; i++) math |= p->mathEnabled[i];
+    bool needSub = p->pseudoHires || p->mode == 5 || p->mode == 6 ||
+                   (math && p->addSubscreen && p->preventMathMode != 3);
+    for (int sub = 0; sub < 2; sub++) {
+        if (p->forcedBlank || (sub && !needSub)) continue;
+        for (int x = 0; x < 256; x++) {
+            int r, g, b, layer;
+#ifdef SCAN_MODES
+            if (captured)
+                layer = scan_color(p, samples[sub][x], &r, &g, &b);
+            else
+#endif
+                layer = ppu_getPixel(p, x, line, sub, &r, &g, &b);
+            out[sub * 256 + x] = layer | (r << 8) | (g << 16) | (b << 24);
+        }
+    }
+    fwrite(out, sizeof out, 1, stdout);
+#else
     for (int x = 0; x < 256; x++) {
         int r, g, b;
         putchar(p->forcedBlank ? 255 : ppu_getPixel(p, x, line, false, &r, &g, &b));
     }
+#endif
 }
 
 // Reuse the same row at all depths and change one plane byte at a time.
@@ -133,6 +182,9 @@ int main(void) {
         }
         ppu_handleFrameStart(p);
         for (int line = 1; line <= 239; line++) {
+#ifdef CHECK_SCREENS
+            s->vPos = line;
+#endif
             bool simple = frame % 8 == 1;
             ppu_write(p, 0, (line % 53 ? 0 : 128) | (next() & 15));
             ppu_write(p, 5, simple ? 1 | (next() & 8) : next());
@@ -159,6 +211,15 @@ int main(void) {
             report(p, line);
         }
     }
+#ifdef SCAN_MODES
+    assert(blank && (fallback > 0) == (SCAN_MODES != 255));
+    fprintf(stderr, "Modes 0–7");
+    for (int i = 0; i < 8; ++i) {
+        assert((rendered[i] > 0) == !!(SCAN_MODES & (1u << i)));
+        fprintf(stderr, " %u", rendered[i]);
+    }
+    fprintf(stderr, ", fallback %u, blank %u\n", fallback, blank);
+#endif
     snes_free(s);
     return ferror(stdout);
 }

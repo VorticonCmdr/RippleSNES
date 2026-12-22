@@ -16,7 +16,7 @@ EXPORTS = ('rom_buffer', 'rom_capacity', 'load_rom', 'is_pal', 'reset',
 
 
 def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix=False, options=(),
-          video='stock', ppu=()):
+          video='stock', ppu=(), scanlines=None):
     sdk = Path(os.environ.get('WASI_SDK_PATH', ROOT / '.tools'))
     compiler = os.environ.get('WASI_CC') or (
         shutil.which('clang-21', path=str(sdk / 'bin')) or sdk / 'bin/clang'
@@ -29,7 +29,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         raise SystemExit('Set WASI_SDK_PATH or both WASI_CC and WASI_SYSROOT as described in README.md')
     config = experiments.MATRIX[variant]
     patches = ['0001-loader']
-    if mode1:
+    if mode1 or scanlines:
         patches.append('0008-mode1')
     if events:
         patches.append('0009-event-clock')
@@ -49,6 +49,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         site.mkdir(parents=True, exist_ok=True)
         defines = ['-D' + bus.FLAGS[k] for k in options]
         defines.extend('-D' + bus.PPU_FLAGS[k] for k in ppu)
+        if scanlines:
+            defines.append(f'-DSCAN_MODES={bus.SCANS[scanlines]}')
+        if scanlines == 'hybrid':
+            defines.append('-DSCAN_HYBRID')
         exports = EXPORTS
         if video != 'stock':
             defines.append('-DVIDEO_RGBA')
@@ -73,10 +77,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
                             '-lc', '-o', site / 'probe.wasm'], check=True)
             if config.optimize:
                 experiments.postprocess(site / 'probe.wasm')
-            if not (mode1 or events or options or ppu) and variant == video == 'stock':
+            if not (mode1 or scanlines or events or options or ppu) and variant == video == 'stock':
                 subprocess.run([os.environ.get('CC', 'cc'), '-O2', probe, *sources,
                                 '-o', site / 'reference'], check=True)
-            if not (mode1 or events or matrix):
+            if not (mode1 or scanlines or events or matrix):
                 subprocess.run([*target, '-Wl,--export=elapsed,--wrap=snes_runFrame',
                                 '-Wl,--wrap=ppu_runLine,--wrap=apu_runCycles',
                                 player, ROOT / 'lab/profile.c', *sources, '-lc',
@@ -95,7 +99,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode1', action='store_true', help='enable guarded Mode 1 rendering')
+    renderer = parser.add_mutually_exclusive_group()
+    renderer.add_argument('--scanlines', choices=bus.SCANS,
+                          help='enable cumulative mode groups or all modes with the short Mode 1 loop')
+    renderer.add_argument('--mode1', action='store_true', help='enable guarded Mode 1 rendering')
     parser.add_argument('--events', action='store_true', help='enable event-driven clock')
     parser.add_argument('--lab', action='store_true', help='build the separate G1 matrix')
     parser.add_argument('--g2', action='store_true', help='build the compiler comparison matrix')
@@ -108,6 +115,7 @@ if __name__ == '__main__':
     parser.add_argument('--g4', action='store_true', help='build the frame output matrix')
     parser.add_argument('--video', choices=('stock', 'rgba', 'compact'), help='frame output path')
     parser.add_argument('--g5', action='store_true', help='build the tile and composition matrix')
+    parser.add_argument('--g6', action='store_true', help='build the scanline matrix')
     for key in bus.PPU_FLAGS:
         parser.add_argument('--' + key, action='store_true', help='enable ' + bus.PPU_FLAGS[key])
     args = parser.parse_args()
@@ -117,19 +125,20 @@ if __name__ == '__main__':
     options = tuple(key for key in bus.FLAGS if getattr(args, key))
     if args.span and not args.bus:
         parser.error('--span requires --bus')
-    if sum((args.lab, args.g2, args.g3, args.g4, args.g5)) > 1:
+    stages = [f'g{n}' for n in range(2, 7) if getattr(args, f'g{n}')]
+    if len(stages) + args.lab > 1:
         parser.error('choose one matrix')
-    if args.lab or args.g2 or args.g3 or args.g4 or args.g5:
-        if options or ppu or args.variant or args.video or args.mode1 or args.events:
+    if args.lab or stages:
+        if options or ppu or args.variant or args.video or args.mode1 or args.scanlines or args.events:
             parser.error('matrix builds select their own options')
-    if args.g3 or args.g4 or args.g5:
-        bus.matrix(build, 'g5' if args.g5 else 'g4' if args.g4 else 'g3')
-    elif args.g2:
+    if args.g2:
         experiments.matrix(build)
+    elif stages:
+        bus.matrix(build, stages[0])
     elif args.lab:
         for name in ('stock', 'mode1', 'events', 'both'):
             build(ROOT / 'build/lab' / name, name in ('mode1', 'both'),
                   name in ('events', 'both'), lab=True)
     else:
         build(ROOT / 'build/site', args.mode1, args.events, variant=args.variant or 'stock',
-              options=options, video=args.video or 'stock', ppu=ppu)
+              options=options, video=args.video or 'stock', ppu=ppu, scanlines=args.scanlines)

@@ -3,13 +3,14 @@ import { sha, variants as hardware } from './suite.js'
 
 // The native reference and first timed variant always come from the same
 // matrix. A failed or partial rebuild must not silently reuse stale results.
-export function matrix({ g2, g3, g4, g5, variants: subset }) {
-  if ([g2, g3, g4, g5].filter(Boolean).length > 1) throw Error('Choose one matrix')
-  if (!g2 && !g3 && !g4 && !g5) {
-    if (subset) throw Error('--variants requires --g2, --g3, --g4 or --g5')
+export function matrix({ variants: subset, ...options }) {
+  const stages = ['g2', 'g3', 'g4', 'g5', 'g6'].filter((stage) => options[stage])
+  if (stages.length > 1) throw Error('Choose one matrix')
+  if (!stages.length) {
+    if (subset) throw Error('--variants requires a matrix flag (--g2 through --g6)')
     return { root: 'build/lab', variants: hardware }
   }
-  const root = g5 ? 'build/g5' : g4 ? 'build/g4' : g3 ? 'build/g3' : 'build/g2'
+  const root = 'build/' + stages[0]
   const toolchain = JSON.parse(readFileSync(root + '/matrix.json'))
   const variants = subset ? subset.split(',') : Object.keys(toolchain.variants)
   if (variants[0] !== 'stock' || variants.length < 2 || new Set(variants).size !== variants.length)

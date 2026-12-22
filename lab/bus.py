@@ -1,4 +1,4 @@
-"""G3 through G5 compare bus, output and composition costs with the original clock."""
+"""G3 through G6 compare bus, output and composition costs with the original clock."""
 import json
 import subprocess
 from .compiler import inspect, ROOT
@@ -41,27 +41,45 @@ COMPOSITION = {
 }
 
 
+# Cumulative BGMODE bits. Disabled modes retain the generic compositor.
+SCANS = {'basic': 0x03, 'offset': 0x1f, 'hires': 0x7f, 'all': 0xff, 'hybrid': 0xff}
+RENDERERS = ('stock', 'compose', 'guarded', *SCANS, 'row-cache')
+
+
 def matrix(build, stage):
     out = ROOT / 'build' / stage
     out.mkdir(parents=True, exist_ok=True)
     manifest = out / 'matrix.json'
     manifest.unlink(missing_ok=True)
     rows = {}
-    if stage == 'g5':
-        configs = {k: VIDEO['stock' if k == 'stock' else 'burst-compact'] for k in COMPOSITION}
+    if stage in ('g5', 'g6'):
+        names = RENDERERS if stage == 'g6' else COMPOSITION
+        configs = {k: VIDEO['stock' if k == 'stock' else 'burst-compact'] for k in names}
     elif stage == 'g4':
         configs = VIDEO
     else:
         configs = {k: (*v, 'stock') for k, v in MATRIX.items()}
     for name, (variant, options, output) in configs.items():
         ppu = COMPOSITION[name] if stage == 'g5' else ()
+        scanlines = None
+        guarded = False
+        if stage == 'g6' and name != 'stock':
+            ppu = COMPOSITION['cached' if name == 'row-cache' else 'compose']
+            guarded = name == 'guarded'
+            if name in SCANS:
+                scanlines = name
+            elif name == 'row-cache':
+                scanlines = 'all'
         compiler, _ = build(out / name, lab=True, variant=variant, matrix=True,
-                            options=options, video=output, ppu=ppu)
+                            options=options, video=output, ppu=ppu,
+                            mode1=guarded, scanlines=scanlines)
         rows[name] = dict(inspect(compiler, out / name / 'player.wasm'),
                           variant=variant, options=options)
         if stage != 'g3':
             rows[name]['video'] = output
-        if stage == 'g5':
+        if stage in ('g5', 'g6'):
             rows[name]['ppu'] = ppu
+        if stage == 'g6':
+            rows[name].update(mode1=guarded, scanlines=scanlines)
     version = subprocess.check_output([compiler, '--version'], text=True).splitlines()[0]
     manifest.write_text(json.dumps(dict(clang=version, variants=rows), indent=2) + '\n')

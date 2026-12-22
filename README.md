@@ -152,6 +152,24 @@ To build the compose player, run
 `python3 build.py --variant direct --bus --guard --masks --span --video compact --brightness --windows --layers --sprites`.
 Add `--tiles` to experiment with row caching.
 
+## G6 scanline renderer
+
+The [G6 guide](docs/g6.md) explains the mode groups, per-line fallback
+and differential tests. See [measurements](docs/g6-results.md) for results
+with the generic renderer, the shorter Mode 1 loop and the tile cache.
+
+```sh
+npm run g6:build
+npm run g6:trace
+npm run g6:check -- --self-test
+npm run g6:stats
+npm run g6:bench
+```
+
+Append `--scanlines hybrid` to the G5 compose command to build a player
+covering all eight modes with a short loop for ordinary Mode 1 layers.
+The original `--mode1` option remains available for comparisons.
+
 ## Sources and licenses
 
 - [LakeSnes](https://github.com/angelo-wf/LakeSnes/tree/9db90b86e46a377609305e298dd92d71cd1d4c8a)

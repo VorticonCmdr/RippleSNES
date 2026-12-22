@@ -72,3 +72,12 @@ test('G5 adds a separate composition program and preserves all G4 inputs', () =>
   assert.notEqual(sha(mix.rom), sha(cases[0].rom))
   assert.throws(() => matrix({ g4: true, g5: true }), /one matrix/)
 })
+
+test('G6 retains G5 inputs and adds a distinct raster switching program', () => {
+  const cases = suite(null, { g6: true })
+  const inputs = (items) => items.map(({ id, rom }) => [id, sha(rom)])
+  const prior = suite(null, { g5: true })
+  assert.deepEqual(inputs(cases.filter(({ id }) => id !== 'raster-mix')), inputs(prior))
+  assert.equal(new Set(cases.map(({ rom }) => sha(rom))).size, cases.length)
+  assert.throws(() => matrix({ g2: true, g6: true }), /one matrix/)
+})

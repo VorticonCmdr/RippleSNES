@@ -1,0 +1,126 @@
+{
+  "warmup": 600,
+  "frames": 400,
+  "rows": [
+    {
+      "id": "hi-modes-pal",
+      "bpp": 2,
+      "hits": 2877056,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "hi-modes-pal",
+      "bpp": 4,
+      "hits": 3364736,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "hi-modes-pal",
+      "bpp": 8,
+      "hits": 736064,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "raster-mix",
+      "bpp": 2,
+      "hits": 3590450,
+      "misses": 0,
+      "transparent": 952181,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "raster-mix",
+      "bpp": 4,
+      "hits": 6531850,
+      "misses": 0,
+      "transparent": 2094930,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "raster-mix",
+      "bpp": 8,
+      "hits": 845600,
+      "misses": 0,
+      "transparent": 531595,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "video-switch",
+      "bpp": 2,
+      "hits": 2876000,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "video-switch",
+      "bpp": 4,
+      "hits": 5979600,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "video-switch",
+      "bpp": 8,
+      "hits": 0,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": null,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "private-ntsc",
+      "bpp": 2,
+      "hits": 0,
+      "misses": 2649632,
+      "transparent": 498245,
+      "invalidated": 1024,
+      "hitRate": 0,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "private-ntsc",
+      "bpp": 4,
+      "hits": 2184627,
+      "misses": 465005,
+      "transparent": 1954120,
+      "invalidated": 0,
+      "hitRate": 0.8245020440574389,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "private-ntsc",
+      "bpp": 8,
+      "hits": 0,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": null,
+      "cacheBytes": 36864
+    }
+  ]
+}

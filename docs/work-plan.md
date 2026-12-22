@@ -8,17 +8,18 @@ separate. No address lists, per-title patches, ROM checksums for admission,
 translated game code or assets belong in the core.
 
 [G0 player](g0.md), [G1 verification](g1.md), [G2 compiler experiments](g2.md),
-[G3 bus and DMA](g3.md), [G4 frame output](g4.md) and
-[G5 tiles and composition](g5.md) are complete.
+[G3 bus and DMA](g3.md), [G4 frame output](g4.md),
+[G5 tiles and composition](g5.md) and [G6 scanlines](g6.md) are complete.
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
 [G4](g4-results.md) measured direct RGBA and compact output on both the
 original and optimized builds. [G5](g5-results.md) favored window spans,
-active layer lists, sprite lists and brightness lookup. Keep the original
-callback build as the reference and use compose as the optimized comparison
-for G6. Tile caching remains optional until a scanline renderer can amortize
-each lookup over a row.
+active layer lists, sprite lists and brightness lookup.
+[G6](g6-results.md) extended scanlines to all modes. Use hybrid as the
+scalar comparison for G7, keeping the original callback interpreter as the
+default reference. Decoded tile caching remains optional because its gains
+depend on the workload and browser.
 
 ## Starting evidence and goals
 

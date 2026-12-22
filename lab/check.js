@@ -13,6 +13,7 @@ const { values } = parseArgs({
     g3: { type: 'boolean' },
     g4: { type: 'boolean' },
     g5: { type: 'boolean' },
+    g6: { type: 'boolean' },
     variants: { type: 'string' },
     manifest: { type: 'string' },
     cases: { type: 'string' },
@@ -21,20 +22,19 @@ const { values } = parseArgs({
     'self-test': { type: 'boolean' },
   },
 })
-const { root, variants } = matrix(values)
+const { root, variants, toolchain } = matrix(values)
 const faultTarget = variants.at(-1)
 const modules = Object.fromEntries(
   variants.map((v) => [v, new WebAssembly.Module(readFileSync(root + '/' + v + '/probe.wasm'))]),
 )
-const releases =
-  values.g2 || values.g3 || values.g4 || values.g5
-    ? Object.fromEntries(
-        variants.map((v) => [
-          v,
-          new WebAssembly.Module(readFileSync(root + '/' + v + '/player.wasm')),
-        ]),
-      )
-    : null
+const releases = toolchain
+  ? Object.fromEntries(
+      variants.map((v) => [
+        v,
+        new WebAssembly.Module(readFileSync(root + '/' + v + '/player.wasm')),
+      ]),
+    )
+  : null
 // 69 bytes of scalar fields precede WRAM in pinned snes_handleState.
 const wramOffset = 69
 const wramSize = 131072
@@ -276,6 +276,7 @@ async function replay(item, frames, names, verify, inject = false) {
   assert.equal(i, frames.length)
   if (verify) {
     if (item.kind === 'raster') assert.equal(modes.size, item.pal ? 8 : 1)
+    if (item.kind === 'scan') assert.equal(modes.size, 8, 'all raster modes')
     if (item.kind === 'sound') assert.ok(audible, 'silent SPC program')
   }
   return null

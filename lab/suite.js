@@ -103,14 +103,19 @@ export function raster(mapper, pal, cycling, mix = false) {
 
 // Alternate full fields, overscan and mixed-width rows. Start the new
 // display mode in VBlank and switch again on the line 96 IRQ.
-export function videoSwitch() {
-  const rom = raster(1, false, false)
+export function videoSwitch(mixed = false) {
+  const rom = raster(1, false, false, mixed)
   // prettier-ignore
   rom.set([
     0x48,0xad,0x10,0x42,0xe6,0,          // PHA, acknowledge NMI, INC frame
     0xe2,0x10,0xa5,0,0x29,15,0xaa,       // X = frame & 15
     0xbd,0,0x89,0x8d,5,0x21,             // BGMODE
     0xbd,0x10,0x89,0x8d,0x33,0x21,       // SETINI
+    ...(mixed ? [
+      0xbd,0x30,0x89,0x8d,6,0x21,        // MOSAIC
+      0xbd,0x40,0x89,0x8d,0x30,0x21,     // direct color and subscreen
+      0xbd,0x50,0x89,0x8d,0x1a,0x21,     // Mode 7 flips and outside-map handling
+    ] : []),
     0xa5,0,0x8d,0x0d,0x21,0x9c,0x0d,0x21,// scroll
     0x68,0x40,
   ],0x800)
@@ -125,6 +130,19 @@ export function videoSwitch() {
     0,0,0,0,0,0,8,0,4,0,1,1,5,5,0,0, // pseudo-hires, overscan and interlace flags
     1,1,5,6,1,6,1,1,1,1,1,1,5,6,1,1, // mode after IRQ
   ],0x900)
+  if (mixed) {
+    // Change mode on IRQ 96. Exercise both priority orders, large tiles,
+    // hires fields and independent EXTBG mosaic grids over sixteen frames.
+    // prettier-ignore
+    rom.set([
+      0,0xf9,2,3,4,5,6,7,0xf0,1,0x32,0x13,0x34,0x35,0x16,7,
+      0,8,0,0,0,1,3,0x40,0,7,0,8,0,0,0,0x40,
+      7,6,5,4,3,2,1,0,0x17,0x16,0x35,0x34,0x33,0x32,0xf9,0xf0,
+      0,0x1f,0x32,0,0x41,0x20,0x11,0x21,0x7f,0x3f,0x13,0,0,0x31,0x12,0x52,
+      2,3,2,3,3,2,2,3,0x12,0x12,2,2,3,2,2,2,
+      0,0,0,0,0,0,0,1,0xc3,0,0,0,0,0,0,0x82,
+    ],0x900)
+  }
   return rom
 }
 
@@ -186,7 +204,7 @@ export function parsePads(text) {
     })
 }
 
-export function suite(manifest, { g3, g4, g5 } = {}) {
+export function suite(manifest, { g3, g4, g5, g6 } = {}) {
   const cases = []
   const frames = Array.from({ length: 1000 }, (_, i) => [(i * 23) & 4095, (i * 17 + 1) & 4095])
   for (const mapper of [1, 2, 3])
@@ -213,7 +231,7 @@ export function suite(manifest, { g3, g4, g5 } = {}) {
     kind: 'pads',
     check: 24,
   })
-  if (g4 || g5)
+  if (g4 || g5 || g6)
     cases.push({
       id: 'video-switch',
       mapper: 1,
@@ -223,7 +241,7 @@ export function suite(manifest, { g3, g4, g5 } = {}) {
       kind: 'video',
       check: 48,
     })
-  if (g5)
+  if (g5 || g6)
     cases.push({
       id: 'layer-mix',
       mapper: 1,
@@ -233,7 +251,17 @@ export function suite(manifest, { g3, g4, g5 } = {}) {
       kind: 'mix',
       check: 24,
     })
-  if (g3 || g4 || g5) {
+  if (g6)
+    cases.push({
+      id: 'raster-mix',
+      mapper: 1,
+      pal: false,
+      rom: videoSwitch(true),
+      frames,
+      kind: 'scan',
+      check: 48,
+    })
+  if (g3 || g4 || g5 || g6) {
     for (const [id, rom] of [
       ['bus-copy', copyLoop()],
       ['dma-stream', dmaStream()],
