@@ -1,9 +1,12 @@
 # RippleSNES
 
+[**Play RippleSNES in your browser**](https://www.decompile.tools/RippleSNES/)
+
 RippleSNES is a browser-based Super Nintendo emulator built on
-[LakeSnes](https://github.com/angelo-wf/LakeSnes). Open a ROM and play
-with a keyboard, gamepad, touchscreen or mouse. Your ROM and saves stay
-on your device.
+[LakeSnes](https://github.com/angelo-wf/LakeSnes). Choose **Open ROM**
+or drop your own `.sfc` or `.smc` file onto the player. Play with a
+keyboard, gamepad, touchscreen or mouse. Your ROM and saves stay on
+your device. No games are included.
 
 ## It started with Lemmings
 
@@ -75,8 +78,9 @@ npm run g25:build
 npm run start:isolated
 ```
 
-Open [RippleSNES](http://127.0.0.1:5197/) and choose **Open ROM** or
-drop your own `.sfc` or `.smc` file onto the player. No games are included.
+Open [your local player](http://127.0.0.1:5197/).
+The [GitHub Pages workflow](.github/workflows/pages.yml) builds and tests
+the same player on each push to `main` and publishes only `build/site`.
 
 For the technical details, the [original README](docs/README.md) covers
 the build options, experiments and benchmarks. The [work plan](docs/work-plan.md)
