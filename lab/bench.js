@@ -84,6 +84,7 @@ async function measure({ images, rom, frames, warmup, span, round, mapper, pal, 
 const { values } = parseArgs({
   options: {
     g2: { type: 'boolean' },
+    g3: { type: 'boolean' },
     variants: { type: 'string' },
     engines: { type: 'string', default: 'chrome' },
     cases: { type: 'string' },
@@ -99,14 +100,17 @@ if (![repeats, blocks].every((n) => Number.isSafeInteger(n) && n >= 1))
 const warmup = 600,
   span = 100,
   end = warmup + span * blocks
-const workloads = select(values.manifest, values.cases, ['lo-tiles-ntsc', 'hi-modes-pal', 'noise'])
+const defaults = values.g3
+  ? ['bus-copy', 'dma-stream', 'hi-modes-pal']
+  : ['lo-tiles-ntsc', 'hi-modes-pal', 'noise']
+const workloads = select(values.manifest, values.cases, defaults, values.g3)
 const { root: out, variants, toolchain } = matrix(values)
 if (toolchain)
   for (const name of variants) {
     const variant = toolchain.variants[name]
     if (variant.train) holdout(workloads, variant.training)
   }
-const profiles = !values.g2
+const profiles = !toolchain
 const modules = Object.fromEntries(
   variants.concat(profiles ? ['profile'] : []).map((name) => {
     const file = name === 'profile' ? 'stock/profile' : name + '/player'
@@ -181,7 +185,7 @@ for (const engine of values.engines.split(',')) {
         const profile = round === repeats
         const names = profile ? ['profile'] : [...variants]
         // Rotate module initialization as well as interleaved timing order.
-        if (values.g2 && round % 2) names.reverse()
+        if (toolchain && round % 2) names.reverse()
         const images = names.map((name) => [name, modules[name].data])
         const page = await browser.newPage()
         const result = await page.evaluate(measure, {

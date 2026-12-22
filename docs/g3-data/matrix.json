@@ -1,0 +1,120 @@
+{
+  "clang": "clang version 21.1.8",
+  "variants": {
+    "stock": {
+      "sha256": "a2b849afb5c540f23d0feebc7ab0e448af3b00cda17cf1e89b13aad1be74b66f",
+      "bytes": 98351,
+      "probeSha256": "5b6ecb0ba41a82159a5a1f73dba66cfc00180b8f8476edd7f5531b4083cf789c",
+      "indirect": 695,
+      "variant": "stock",
+      "options": [],
+      "brotli": 22631
+    },
+    "direct": {
+      "sha256": "7b4de121fe62fe4c933430a8ccdeb0e64996f0eef4e76e041c3359fc9b5f2763",
+      "bytes": 85793,
+      "probeSha256": "b286e0f87ea6a04ebba9242b6903916f73f6b5310d0ff97d7a5eb2ffa77a7c80",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [],
+      "brotli": 22313
+    },
+    "bus": {
+      "sha256": "7f7c5d9d3f90b18efa38a930977cd10ff779dcce3acf2ff994074cb384cce59f",
+      "bytes": 99179,
+      "probeSha256": "2c32e62434c2ad090977a875026f9202a251c231fb2bf262c10b4c9f6ca1f946",
+      "indirect": 695,
+      "variant": "stock",
+      "options": [
+        "bus"
+      ],
+      "brotli": 23065
+    },
+    "guard": {
+      "sha256": "6c9fa5298b2281f224d9caa769e887fd512683262bd41ace62bff36e3bdf5bb0",
+      "bytes": 98465,
+      "probeSha256": "e2f5627a46b6ed073be40563dc00cffe55bf215de337d6baaff2c2094c55a7cb",
+      "indirect": 695,
+      "variant": "stock",
+      "options": [
+        "guard"
+      ],
+      "brotli": 22758
+    },
+    "masks": {
+      "sha256": "53ded148031edb208cc18c578b940dd7056a39bdbccf4ad535485e4bbaa3e75e",
+      "bytes": 98310,
+      "probeSha256": "112e2271c746b8ddb5ab884158e9b690e032192eb842ed239e52b074d45bc207",
+      "indirect": 695,
+      "variant": "stock",
+      "options": [
+        "masks"
+      ],
+      "brotli": 22720
+    },
+    "dma": {
+      "sha256": "2addfb7379b4a83486b3b47befcee6d08e15e97d33f26d12b2d71a337956275a",
+      "bytes": 98396,
+      "probeSha256": "556aa4dc1ffe92a9edcc5d4e8a4b964ee8eac294dccb81a2a0acaefd28ceab92",
+      "indirect": 695,
+      "variant": "stock",
+      "options": [
+        "guard",
+        "masks"
+      ],
+      "brotli": 22688
+    },
+    "bus-dma": {
+      "sha256": "e82b944084ab8dc49e63f2cb07745e67ec896cc6a932de09f5287cef710e4a58",
+      "bytes": 99196,
+      "probeSha256": "a559b7c916e7ced49e1eca9bbf407df6383c3db34805a3a50aa0a57d903e8bf8",
+      "indirect": 695,
+      "variant": "stock",
+      "options": [
+        "bus",
+        "guard",
+        "masks"
+      ],
+      "brotli": 22976
+    },
+    "burst": {
+      "sha256": "04aea07dc5c4b9b298bddaa5b13068f9d5a4652c09f8f601d59d67fd311eac5f",
+      "bytes": 99967,
+      "probeSha256": "36b60f7d7b6e001498a1abc7b3a1181ead25f42c9c52a1ae8d2cfdf201c5afb2",
+      "indirect": 695,
+      "variant": "stock",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "brotli": 23368
+    },
+    "direct-bus": {
+      "sha256": "9744d4c1ee2fae263c5e7889b3f7bc7ceec6095ca93b8b132b9d7d4654cb17d5",
+      "bytes": 86621,
+      "probeSha256": "5e4265d74201fc98d6b102f838463cb5b4fb4e88b37d409951ec4742c9c9a98f",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus"
+      ],
+      "brotli": 22660
+    },
+    "direct-burst": {
+      "sha256": "a2e5a5f436c660cfec9a08dae5bd02a34b9f0ddf3e2d5765605a2487d78c345b",
+      "bytes": 87409,
+      "probeSha256": "acc1b01cd64cdf2d1b4c57374d4fbd28f9b93b8ad00d947cb9bfd14c79c9775a",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "brotli": 22868
+    }
+  }
+}

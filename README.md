@@ -97,6 +97,23 @@ This leaves the site alone. To try the direct CPU and SPC700 bindings in
 the player, run `python3 build.py --variant direct`. Restore the original
 callback build with `python3 build.py`.
 
+## G3 bus and DMA experiments
+
+The [G3 guide](docs/g3.md) covers the 8 KiB page map, DMA request checks,
+channel masks and transfers between hardware events. The [G3 results](docs/g3-results.md)
+separate the DMA stress test from replay performance.
+
+```sh
+npm run g3:build
+npm run g3:trace
+npm run g3:check -- --self-test
+npm run g3:bench
+```
+
+To try all four changes with the direct CPU and SPC700 bindings, run
+`python3 build.py --variant direct --bus --guard --masks --span`.
+The original callback player remains the default.
+
 ## Sources and licenses
 
 - [LakeSnes](https://github.com/angelo-wf/LakeSnes/tree/9db90b86e46a377609305e298dd92d71cd1d4c8a)

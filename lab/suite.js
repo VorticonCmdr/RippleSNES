@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
+import { copyLoop, dmaStream } from './traffic.js'
 import { cartridge } from '../checks/cartridge.js'
 
 export const variants = ['stock', 'mode1', 'events', 'both']
@@ -138,7 +139,7 @@ export function parsePads(text) {
     })
 }
 
-export function suite(manifest) {
+export function suite(manifest, g3 = false) {
   const cases = []
   const frames = Array.from({ length: 1000 }, (_, i) => [(i * 23) & 4095, (i * 17 + 1) & 4095])
   for (const mapper of [1, 2, 3])
@@ -165,6 +166,13 @@ export function suite(manifest) {
     kind: 'pads',
     check: 24,
   })
+  if (g3) {
+    for (const [id, rom] of [
+      ['bus-copy', copyLoop()],
+      ['dma-stream', dmaStream()],
+    ])
+      cases.push({ id, mapper: 1, pal: false, rom, frames, kind: id, check: 24 })
+  }
   if (manifest)
     for (const entry of JSON.parse(readFileSync(manifest, 'utf8'))) {
       const { id, mapper, pal } = entry
@@ -192,8 +200,8 @@ export function suite(manifest) {
   return cases
 }
 
-export function select(manifest, ids, defaults) {
-  const all = suite(manifest)
+export function select(manifest, ids, defaults, g3) {
+  const all = suite(manifest, g3)
   if (!ids && !defaults) return all
   return (ids ? ids.split(',') : defaults).map((id) => {
     const row = all.find((c) => c.id === id)

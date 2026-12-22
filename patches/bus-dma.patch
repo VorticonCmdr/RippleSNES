@@ -1,0 +1,303 @@
+Optional G3 page decoder, DMA request guard, channel masks and quiet transfers.
+
+--- a/snes/cart.h
++++ b/snes/cart.h
+@@ -10,6 +10,14 @@
+ #include "snes.h"
+ #include "statehandler.h"
+ 
++#ifdef BUS_MAP
++typedef struct {
++  uint8_t *read, *write;
++  uint16_t mask;
++  uint8_t cycles[2];
++} BusPage;
++#endif
++
+ struct Cart {
+   Snes* snes;
+   uint8_t type;
+@@ -18,6 +26,9 @@
+   uint32_t romSize;
+   uint8_t* ram;
+   uint32_t ramSize;
++#ifdef BUS_MAP
++  BusPage pages[2048];
++#endif
+ };
+ 
+ // TODO: how to handle reset & load?
+--- a/snes/cart.c
++++ b/snes/cart.c
+@@ -19,6 +19,9 @@
+   Cart* cart = malloc(sizeof(Cart));
+   cart->snes = snes;
+   cart->type = 0;
++#ifdef BUS_MAP
++  memset(cart->pages, 0, sizeof(cart->pages));
++#endif
+   cart->rom = NULL;
+   cart->romSize = 0;
+   cart->ram = NULL;
+@@ -56,6 +59,10 @@
+   if(cart->ram != NULL) sh_handleByteArray(sh, cart->ram, cart->ramSize);
+ }
+ 
++#ifdef BUS_MAP
++#include "bus_map.h"
++#endif
++
+ void cart_load(Cart* cart, int type, uint8_t* rom, int romSize, int ramSize) {
+   cart->type = type;
+   if(cart->rom != NULL) free(cart->rom);
+@@ -70,6 +77,9 @@
+   }
+   cart->ramSize = ramSize;
+   memcpy(cart->rom, rom, romSize);
++#ifdef BUS_MAP
++  bus_map(cart);
++#endif
+ }
+ 
+ bool cart_handleBattery(Cart* cart, bool save, uint8_t* data, int* size) {
+--- a/snes/snes.c
++++ b/snes/snes.c
+@@ -469,6 +469,14 @@
+ 
+ void snes_write(Snes* snes, uint32_t adr, uint8_t val) {
+   snes->openBus = val;
++#ifdef BUS_MAP
++  BusPage *p = &snes->cart->pages[(adr >> 13) & 2047];
++  if(p->write) {
++    p->write[adr & p->mask] = val;
++    return;
++  }
++  if(p->read) return; // ignored write to ROM or read-only mirror
++#endif
+   uint8_t bank = adr >> 16;
+   adr &= 0xffff;
+   if(bank == 0x7e || bank == 0x7f) {
+@@ -497,6 +505,12 @@
+ }
+ 
+ static int snes_getAccessTime(Snes* snes, uint32_t adr) {
++#ifdef BUS_MAP
++  if(snes->cart->type) {
++    int cycles = snes->cart->pages[(adr >> 13) & 2047].cycles[snes->fastMem];
++    return cycles ? cycles : (adr & 0x1fff) < 0x200 ? 12 : 6;
++  }
++#endif
+   uint8_t bank = adr >> 16;
+   adr &= 0xffff;
+   if((bank < 0x40 || (bank >= 0x80 && bank < 0xc0)) && adr < 0x8000) {
+@@ -510,21 +524,36 @@
+ }
+ 
+ uint8_t snes_read(Snes* snes, uint32_t adr) {
++#ifdef BUS_MAP
++  BusPage *p = &snes->cart->pages[(adr >> 13) & 2047];
++  if(p->read) return snes->openBus = p->read[adr & p->mask];
++#endif
+   uint8_t val = snes_rread(snes, adr);
+   snes->openBus = val;
+   return val;
+ }
+ 
++#ifdef DMA_SPAN
++#include "dma_span.h"
++#endif
++
++static inline void snes_checkDma(Dma *dma, int cycles) {
++#ifdef DMA_GUARD
++  if(!(dma->dmaState | dma->hdmaInitRequested | dma->hdmaRunRequested)) return;
++#endif
++  dma_handleDma(dma, cycles);
++}
++
+ void snes_cpuIdle(void* mem, bool waiting) {
+   Snes* snes = (Snes*) mem;
+-  dma_handleDma(snes->dma, 6);
++  snes_checkDma(snes->dma, 6);
+   snes_runCycles(snes, 6);
+ }
+ 
+ uint8_t snes_cpuRead(void* mem, uint32_t adr) {
+   Snes* snes = (Snes*) mem;
+   int cycles = snes_getAccessTime(snes, adr);
+-  dma_handleDma(snes->dma, cycles);
++  snes_checkDma(snes->dma, cycles);
+   snes_runCycles(snes, cycles);
+   return snes_read(snes, adr);
+ }
+@@ -532,7 +561,7 @@
+ void snes_cpuWrite(void* mem, uint32_t adr, uint8_t val) {
+   Snes* snes = (Snes*) mem;
+   int cycles = snes_getAccessTime(snes, adr);
+-  dma_handleDma(snes->dma, cycles);
++  snes_checkDma(snes->dma, cycles);
+   snes_runCycles(snes, cycles);
+   snes_write(snes, adr, val);
+ }
+--- a/snes/dma.h
++++ b/snes/dma.h
+@@ -37,6 +37,9 @@
+   uint8_t dmaState;
+   bool hdmaInitRequested;
+   bool hdmaRunRequested;
++#ifdef DMA_MASK
++  uint8_t dmaMask, hdmaMask; // derived from serialized channel flags
++#endif
+ };
+ 
+ Dma* dma_init(Snes* snes);
+--- a/snes/dma.c
++++ b/snes/dma.c
+@@ -61,6 +61,9 @@
+     dma->channel[i].doTransfer = false;
+     dma->channel[i].terminated = false;
+   }
++#ifdef DMA_MASK
++  dma->dmaMask = dma->hdmaMask = 0;
++#endif
+   dma->dmaState = 0;
+   dma->hdmaInitRequested = false;
+   dma->hdmaRunRequested = false;
+@@ -81,6 +84,15 @@
+     );
+     sh_handleWords(sh, &dma->channel[i].aAdr, &dma->channel[i].size, &dma->channel[i].tableAdr, NULL);
+   }
++#ifdef DMA_MASK
++  if(!sh->saving) {
++    dma->dmaMask = dma->hdmaMask = 0;
++    for(int i = 0; i < 8; ++i) {
++      dma->dmaMask |= dma->channel[i].dmaActive << i;
++      dma->hdmaMask |= dma->channel[i].hdmaActive << i;
++    }
++  }
++#endif
+ }
+ 
+ uint8_t dma_read(Dma* dma, uint16_t adr) {
+@@ -205,17 +217,41 @@
+   snes_runCycles(dma->snes, 8);
+ }
+ 
++#ifdef DMA_SPAN
++unsigned snes_dmaSpan(Snes *s, DmaChannel *c, unsigned phase);
++#endif
++
++static void dma_stop(Dma *dma, unsigned i) {
++  dma->channel[i].dmaActive = false;
++#ifdef DMA_MASK
++  dma->dmaMask &= ~(1u << i);
++#endif
++}
++
+ static void dma_doDma(Dma* dma, int cpuCycles) {
+   // align to multiple of 8
+   snes_syncCycles(dma->snes, true, 8);
+   // full transfer overhead
+   dma_waitCycle(dma);
++#ifdef DMA_MASK
++  while(dma->dmaMask) {
++    int i = __builtin_ctz(dma->dmaMask);
++#else
+   for(int i = 0; i < 8; i++) {
+     if(!dma->channel[i].dmaActive) continue;
++#endif
+     // do channel i
+     dma_waitCycle(dma); // overhead per channel
+     int offIndex = 0;
+     while(dma->channel[i].dmaActive) {
++#ifdef DMA_SPAN
++      unsigned done = snes_dmaSpan(dma->snes, &dma->channel[i], offIndex);
++      if(done) {
++        offIndex = (offIndex + done) & 3;
++        if(!dma->channel[i].size) dma_stop(dma, i);
++        continue;
++      }
++#endif
+       dma_waitCycle(dma);
+       dma_transferByte(
+         dma, dma->channel[i].aAdr, dma->channel[i].aBank,
+@@ -227,7 +263,7 @@
+       }
+       dma->channel[i].size--;
+       if(dma->channel[i].size == 0) {
+-        dma->channel[i].dmaActive = false;
++        dma_stop(dma, i);
+       }
+     }
+   }
+@@ -251,7 +287,7 @@
+   for(int i = 0; i < 8; i++) {
+     if(dma->channel[i].hdmaActive) {
+       // terminate any dma
+-      dma->channel[i].dmaActive = false;
++      dma_stop(dma, i);
+       // load address, repCount, and indirect address if needed
+       snes_runCycles(dma->snes, 8);
+       dma->channel[i].tableAdr = dma->channel[i].aAdr;
+@@ -271,6 +307,15 @@
+ 
+ static void dma_doHdma(Dma* dma, bool doSync, int cpuCycles) {
+   dma->hdmaRunRequested = false;
++#ifdef DMA_MASK
++  if(!dma->hdmaMask) return;
++  unsigned live = dma->hdmaMask;
++  for(unsigned bits = live; bits; bits &= bits - 1) {
++    int i = __builtin_ctz(bits);
++    if(dma->channel[i].terminated) live &= ~(1u << i);
++  }
++  int lastActive = live ? 31 - __builtin_clz(live) : 0;
++#else
+   bool hdmaActive = false;
+   int lastActive = 0;
+   for(int i = 0; i < 8; i++) {
+@@ -280,13 +325,19 @@
+     }
+   }
+   if(!hdmaActive) return;
++#endif
+   if(doSync) snes_syncCycles(dma->snes, true, 8);
+   // full transfer overhead
+   snes_runCycles(dma->snes, 8);
+   // do all copies
+-  for(int i = 0; i < 8; i++) {
++#ifdef DMA_MASK
++  for(unsigned bits = dma->hdmaMask; bits; bits &= bits - 1) {
++    int i = __builtin_ctz(bits);
++#else
++  for(int i = 0; i < 8; i++) {
++#endif
+     // terminate any dma
+-    if(dma->channel[i].hdmaActive) dma->channel[i].dmaActive = false;
++    if(dma->channel[i].hdmaActive) dma_stop(dma, i);
+     if(dma->channel[i].hdmaActive && !dma->channel[i].terminated) {
+       // do the hdma
+       if(dma->channel[i].doTransfer) {
+@@ -308,7 +359,12 @@
+     }
+   }
+   // do all updates
+-  for(int i = 0; i < 8; i++) {
++#ifdef DMA_MASK
++  for(unsigned bits = live; bits; bits &= bits - 1) {
++    int i = __builtin_ctz(bits);
++#else
++  for(int i = 0; i < 8; i++) {
++#endif
+     if(dma->channel[i].hdmaActive && !dma->channel[i].terminated) {
+       dma->channel[i].repCount--;
+       dma->channel[i].doTransfer = dma->channel[i].repCount & 0x80;
+@@ -371,6 +427,10 @@
+ }
+ 
+ void dma_startDma(Dma* dma, uint8_t val, bool hdma) {
++#ifdef DMA_MASK
++  if(hdma) dma->hdmaMask = val;
++  else dma->dmaMask = val;
++#endif
+   for(int i = 0; i < 8; i++) {
+     if(hdma) {
+       dma->channel[i].hdmaActive = val & (1 << i);

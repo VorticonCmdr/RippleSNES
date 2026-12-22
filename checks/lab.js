@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { holdout, matrix } from '../lab/matrix.js'
 import { trainingRoms } from '../lab/train.js'
 import { cartridge } from './cartridge.js'
-import { padText, parsePads, sha, select } from '../lab/suite.js'
+import { padText, parsePads, sha, select, suite } from '../lab/suite.js'
 
 test('both 12-bit masks survive LF or CRLF and reject malformed rows', () => {
   const masks = [
@@ -48,4 +48,17 @@ test('G2 holds out training inputs even with a copier header', () => {
   assert.equal(new Set(hashes).size, 2)
   assert.deepEqual(matrix({}).variants, ['stock', 'mode1', 'events', 'both'])
   assert.throws(() => matrix({ variants: 'os' }), /requires/)
+})
+
+test('G3 adds distinct bus workloads without changing the G1 and G2 suites', () => {
+  const cases = suite(null, true)
+  assert.deepEqual(
+    cases.map(({ id }) => id),
+    [...select(null).map(({ id }) => id), 'bus-copy', 'dma-stream'],
+  )
+  const [copy, stream] = cases.slice(-2)
+  assert.notEqual(sha(copy.rom), sha(stream.rom))
+  assert.equal(copy.frames.length, 1000)
+  assert.equal(stream.frames.length, 1000)
+  assert.throws(() => matrix({ g2: true, g3: true }), /one matrix/)
 })

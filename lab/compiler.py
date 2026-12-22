@@ -120,7 +120,7 @@ def matrix(build):
         if config.optimize and not wasm_opt():
             print('Skipping optional wasm-opt (Binaryen unavailable)')
             continue
-        compiler, training = build(OUT / name, lab=True, variant=name, g2=True)
+        compiler, training = build(OUT / name, lab=True, variant=name, matrix=True)
         results[name] = inspect(compiler, OUT / name / 'player.wasm')
         results[name].update(vars(config), training=training)
         print(f"  {results[name]['indirect']} indirect call sites", flush=True)

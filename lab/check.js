@@ -9,6 +9,7 @@ import { matrix } from './matrix.js'
 const { values } = parseArgs({
   options: {
     g2: { type: 'boolean' },
+    g3: { type: 'boolean' },
     variants: { type: 'string' },
     manifest: { type: 'string' },
     cases: { type: 'string' },
@@ -22,14 +23,15 @@ const faultTarget = variants.at(-1)
 const modules = Object.fromEntries(
   variants.map((v) => [v, new WebAssembly.Module(readFileSync(root + '/' + v + '/probe.wasm'))]),
 )
-const releases = values.g2
-  ? Object.fromEntries(
-      variants.map((v) => [
-        v,
-        new WebAssembly.Module(readFileSync(root + '/' + v + '/player.wasm')),
-      ]),
-    )
-  : null
+const releases =
+  values.g2 || values.g3
+    ? Object.fromEntries(
+        variants.map((v) => [
+          v,
+          new WebAssembly.Module(readFileSync(root + '/' + v + '/player.wasm')),
+        ]),
+      )
+    : null
 // 69 bytes of scalar fields precede WRAM in pinned snes_handleState.
 const wramOffset = 69
 const wramSize = 131072
@@ -177,6 +179,13 @@ function evidence(item, ref, modes, i) {
       [...ram.subarray(0, 2)],
       item.frames[i].map((m) => m & 1),
     )
+  if (item.kind === 'bus-copy' && i + 1 === item.check) {
+    assert.equal(h.sram, 8192)
+    assert.equal(ram[0], 17)
+    assert.equal(ram[0x12001], 48)
+    assert.ok(ram[0x14000] > 0, 'completed a FastROM loop')
+  }
+  if (item.kind === 'dma-stream' && i === 0) assert.ok(ram[0] > 0, 'completed a VRAM transfer')
   modes.add(h.mode)
   if (item.kind !== 'raster' || i < 2) return
   assert.equal(ram.subarray(16, 24).toString('hex'), '34127856cdabef5a', 'M/X and SRAM readback')
@@ -308,7 +317,7 @@ async function minimize(item, frames, failure, inject) {
   return { dir, pads }
 }
 
-const cases = select(values.manifest, values.cases)
+const cases = select(values.manifest, values.cases, undefined, values.g3)
 if (values.pads && cases.length !== 1) throw Error('--pads requires a single case')
 if (values.limit && (!Number.isSafeInteger(+values.limit) || +values.limit < 1))
   throw Error('Invalid limit')
