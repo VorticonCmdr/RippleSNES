@@ -3,7 +3,7 @@
 A browser SNES player built on the LakeSnes C interpreter. The name is a
 nod to the lake that started the ripples. One local Wasm module runs
 supported cartridges. No ROM, per-game build or external service is required
-to build the player. See the [G0–G16 work plan](docs/work-plan.md).
+to build the player. See the [G0–G17 work plan](docs/work-plan.md).
 
 ## Overall performance
 
@@ -22,6 +22,8 @@ bearing on scenes with active graphics. The [active rendering profile](docs/rend
 breaks down G15 video costs and measures three experiments that together
 gained 4.2% on the recordings. [G16](docs/g16-results.md) ships the
 sprite shortcut and improved replay throughput by 2.67% over G15.
+[G17](docs/g17-results.md) caches decoded palette entries and gained
+2.16% over G16 on the same recordings.
 
 ## Build and play
 
@@ -331,12 +333,26 @@ npm run g16:build
 npm run start:isolated
 ```
 
-The current optimized player skips transparent groups of 16 pixels
+G16 skips transparent groups of 16 pixels
 when overlaying sprites. Both SIMD and scalar builds retain sprite
 evaluation, overflow flags and G15 save compatibility. To compare the
 players without overwriting `build/site`, run `npm run g16:pair`, then
 `npm run g16:check` and `npm run g16:bench`. The [G16 measurements](docs/g16-results.md)
 include a fully occupied sprite test alongside recorded gameplay.
+
+## G17 Decoded palette
+
+```sh
+npm run g17:build
+npm run start:isolated
+```
+
+The current optimized player decodes a palette entry on each completed
+CGRAM write. Restoring a G16 save rebuilds the table from the saved words.
+Both SIMD and scalar renderers keep the original five-bit color math.
+Run `npm run g17:pair`, `npm run g17:check` and `npm run g17:bench` to
+compare against G16 without overwriting `build/site`. The [G17 report](docs/g17-results.md)
+includes a stress test with full palette DMA and per-line HDMA.
 
 ### Local network playback
 
@@ -355,7 +371,7 @@ accept the certificate for audio and storage to work. Anyone who can
 reach the server can fetch the player. ROMs are selected on each device.
 Browser saves stay with the device and origin, including the port.
 To serve the isolated comparison build, also set
-`RIPPLE_SITE=build/g16/site` after running `npm run g16:pair`.
+`RIPPLE_SITE=build/g17/site` after running `npm run g17:pair`.
 
 ## Sources and licenses
 

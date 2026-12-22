@@ -52,10 +52,13 @@ stage = parser.add_mutually_exclusive_group()
 stage.add_argument('--g6', action='store_true')
 stage.add_argument('--g7', action='store_true')
 stage.add_argument('--g16', action='store_true')
+stage.add_argument('--g17', action='store_true')
 args = parser.parse_args()
 with TemporaryDirectory() as tmp:
     folder = Path(tmp)
-    trace_flags = ['-DCHECK_SCREENS'] if args.g6 or args.g7 or args.g16 else []
+    trace_flags = ['-DCHECK_SCREENS'] if args.g6 or args.g7 or args.g16 or args.g17 else []
+    if args.g17:
+        trace_flags.append('-DTEST_PALETTE')
     stock = capture(folder, 'stock', [], trace_flags)
     patches = ['rgba', 'composition']
     configs = [
@@ -80,16 +83,20 @@ with TemporaryDirectory() as tmp:
              [*FLAGS, '-DSCAN_MODES=255', '-DSCAN_HYBRID', *('-DSIMD_' + k for k in parts)])
             for name, parts in SIMD.items()
         ]
-    if args.g16:
+    if args.g16 or args.g17:
         from lab.bus import SIMD
         patches.append('forced-blank')
         base = [*FLAGS, '-DSCAN_MODES=255', '-DSCAN_HYBRID', '-DSPRITE_GROUPS']
+        prefix = 'g17' if args.g17 else 'g16'
+        if args.g17:
+            patches.append('g17-palette')
+            base.append('-DDECODED_PALETTE')
         configs = [
-            ('g16-scalar', ['0008-mode1'], base),
-            ('g16-simd', ['0008-mode1', 'simd-echo'], [*base, *('-DSIMD_' + k for k in SIMD['full'])]),
+            (prefix + '-scalar', ['0008-mode1'], base),
+            (prefix + '-simd', ['0008-mode1', 'simd-echo'], [*base, *('-DSIMD_' + k for k in SIMD['full'])]),
         ]
     for name, extra, flags in configs:
         trace = capture(folder, name, extra + patches, ['-DVIDEO_RGBA', *trace_flags, *flags],
-                        wasm=args.g7 or args.g16, simd=args.g7 or name == 'g16-simd')
+                        wasm=args.g7 or args.g16 or args.g17, simd=args.g7 or name.endswith('-simd'))
         subprocess.run(['cmp', stock, trace], check=True)
         print(f'PASS {name} matched {trace.stat().st_size:,} bytes', flush=True)

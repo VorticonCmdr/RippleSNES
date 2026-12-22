@@ -3,12 +3,18 @@
 // Four RGB555 colors unpacked to byte lanes. Wasm SIMD has no gather,
 // so keep palette fetches scalar. Direct color stays on the G6 path.
 static inline v128_t simd_rgb(const Ppu *p, const uint32_t *src) {
+#ifdef DECODED_PALETTE
+    const uint32_t *rgb = p->cache.rgb;
+    return wasm_i32x4_make(rgb[src[0] & 255], rgb[src[1] & 255],
+                           rgb[src[2] & 255], rgb[src[3] & 255]);
+#else
     v128_t rgb = wasm_i32x4_make(p->cgram[src[0] & 255], p->cgram[src[1] & 255],
                                  p->cgram[src[2] & 255], p->cgram[src[3] & 255]);
     v128_t red = wasm_v128_and(rgb, wasm_i32x4_splat(31));
     v128_t green = wasm_v128_and(wasm_i32x4_shl(rgb, 3), wasm_i32x4_splat(31 << 8));
     v128_t blue = wasm_v128_and(wasm_i32x4_shl(rgb, 6), wasm_i32x4_splat(31 << 16));
     return wasm_v128_or(red, wasm_v128_or(green, blue));
+#endif
 }
 
 // Exact floor(n / 15) for 0 <= n <= 255 * 15, using two folds in base 16.

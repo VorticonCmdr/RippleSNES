@@ -1,8 +1,8 @@
 #ifndef RIPPLE_PPU_CACHE_H
 #define RIPPLE_PPU_CACHE_H
 
-// Derived state only. The save format contains the underlying VRAM, OAM
-// and registers. A restore always invalidates these accelerators.
+// Derived state only. The save format contains the underlying VRAM, OAM,
+// CGRAM and registers. Restore invalidates or rebuilds each cache.
 #ifdef TILE_ROWS
 typedef struct {
     uint16_t tag;
@@ -40,6 +40,9 @@ typedef struct {
 #ifdef ACTIVE_LAYERS
     ScreenPasses screen[2];
     bool needSub;
+#endif
+#ifdef DECODED_PALETTE
+    uint32_t rgb[256];  // RGB555 components in separate byte lanes
 #endif
 #if !defined(TILE_ROWS) && !defined(WINDOW_SPANS) && !defined(SPRITE_LISTS) && !defined(ACTIVE_LAYERS)
     uint8_t unused;

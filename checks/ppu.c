@@ -100,7 +100,12 @@ static void hot(Ppu *p) {
     ppu_write(p, 7, 0x20);
     report(p, 1);
     assert(p->rangeOver && p->timeOver); // all 128 sprites transparent
-    for (int i = 0; i < 256; i++) p->cgram[i] = next() & 0x7fff;
+    ppu_write(p, 0x21, 0);
+    for (int i = 0; i < 256; i++) {
+        unsigned color = next() & 0x7fff;
+        ppu_write(p, 0x22, color);
+        ppu_write(p, 0x22, color >> 8);
+    }
     for (int i = 0; i < 96; i++) {
         // Line 8 looks up row 0. Exercise the high VRAM mirror too.
         vram(p, ((i & 3) << 3) | ((i & 8) << 12), 0x80, 0x18 + ((i >> 2) & 1));
@@ -218,6 +223,54 @@ static void sprite_groups(Ppu *p) {
 }
 #endif
 
+#ifdef TEST_PALETTE
+static void check_palette(Ppu *p, unsigned index, unsigned expected) {
+    assert(p->cgram[index] == expected);
+#ifdef DECODED_PALETTE
+    unsigned r = expected & 31, g = (expected >> 5) & 31, b = (expected >> 10) & 31;
+    assert(p->cache.rgb[index] == (r | (g << 8) | (b << 16)));
+#endif
+}
+
+static void palette_writes(Ppu *p) {
+    ppu_reset(p);
+    for (unsigned word = 0; word < 65536; word++) {
+        unsigned index = word & 255;
+        assert(p->cgramPointer == index);
+        ppu_write(p, 0x22, word);
+        check_palette(p, index, word < 256 ? 0 : word - 256);
+        ppu_write(p, 0x22, word >> 8);
+        check_palette(p, index, word);
+    }
+    // Changing the address cancels an incomplete write. Save with a new
+    // low byte pending at 255. Loading must preserve the old visible color.
+    ppu_write(p, 0x22, 0x37);
+    ppu_write(p, 0x21, 255);
+    ppu_write(p, 0x22, 0x53);
+    StateHandler *save = sh_init(true, NULL, 0);
+    ppu_handleState(p, save);
+    check_palette(p, 0, 0xff00);
+    check_palette(p, 255, 0xffff);
+    ppu_write(p, 0x22, 0x12);
+    check_palette(p, 255, 0x1253);
+    ppu_reset(p);
+    for (int i = 0; i < 256; i++) check_palette(p, i, 0);
+    StateHandler *load = sh_init(false, save->data, save->offset);
+    ppu_handleState(p, load);
+    for (int i = 0; i < 256; i++) check_palette(p, i, 0xff00 + i);
+    ppu_write(p, 0x22, 0xab);
+    check_palette(p, 255, 0xab53);
+    assert(p->cgramPointer == 0 && !p->cgramSecondWrite);
+    // Reads use the shared latch and open bus. They must not update RGB.
+    ppu_write(p, 0x21, 255);
+    assert(ppu_read(p, 0x3b) == 0x53);
+    assert(ppu_read(p, 0x3b) == 0x2b);
+    check_palette(p, 255, 0xab53);
+    sh_free(load);
+    sh_free(save);
+}
+#endif
+
 int main(void) {
 #ifdef SIMD_CONVERT
     test_color();
@@ -234,6 +287,9 @@ int main(void) {
 #endif
 #ifdef SPRITE_GROUPS
     sprite_groups(p);
+#endif
+#ifdef TEST_PALETTE
+    palette_writes(p);
 #endif
     hot(p);
     for (int frame = 0; frame < 32; frame++) {
@@ -269,6 +325,14 @@ int main(void) {
                 ppu_write(p, 3, 0x80 | (next() & 1));
                 for (int i = 0; i < 4; i++) ppu_write(p, 4, next());
             }
+#ifdef TEST_PALETTE
+            // Leave a low byte pending across one rendered line. Vary
+            // backdrop, layer and sprite entries without changing the RNG.
+            if (line & 1) {
+                ppu_write(p, 0x21, line % 5 ? frame * 17 + line : 0);
+                ppu_write(p, 0x22, line * 31);
+            } else ppu_write(p, 0x22, line * 43 + frame);
+#endif
             unsigned address = line % 23 ? next() : 0xffff;
             unsigned control = next();
             vram(p, address, control, 0x18);

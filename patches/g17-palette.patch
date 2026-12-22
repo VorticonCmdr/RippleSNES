@@ -1,0 +1,22 @@
+Maintain derived RGB lanes only when CGRAM changes. Reset already clears
+the entire composition cache. Restoring even a half-written word must
+decode the committed contents, leaving the pending low byte untouched.
+
+--- a/snes/ppu.c
++++ b/snes/ppu.c
+@@ -232,3 +232,6 @@
+   sh_handleWordArray(sh, ppu->vram, 0x8000);
+   sh_handleWordArray(sh, ppu->cgram, 0x100);
++  if(!sh->saving) {
++    for(int i = 0; i < 256; i++) ppu->cache.rgb[i] = palette_rgb(ppu->cgram[i]);
++  }
+   sh_handleWordArray(sh, ppu->oam, 0x100);
+@@ -977,5 +980,7 @@
+         ppu->cgramBuffer = val;
+       } else {
+-        ppu->cgram[ppu->cgramPointer++] = (val << 8) | ppu->cgramBuffer;
++        uint16_t color = (val << 8) | ppu->cgramBuffer;
++        ppu->cache.rgb[ppu->cgramPointer] = palette_rgb(color);
++        ppu->cgram[ppu->cgramPointer++] = color;
+       }
+       ppu->cgramSecondWrite = !ppu->cgramSecondWrite;

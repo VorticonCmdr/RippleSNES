@@ -14,8 +14,9 @@ translated game code or assets belong in the core.
 [G9 interpreter](g9.md), [G10 browser scheduling](g10.md),
 [G11 saves and playback](g11.md), the first
 [G12 compatibility pass](g12.md), [G13 CPU access shortcuts](g13-results.md),
-[G14 bulk snapshots](g14-results.md), [G15 forced blank](g15-results.md)
-and [G16 empty sprite groups](g16-results.md) are complete.
+[G14 bulk snapshots](g14-results.md), [G15 forced blank](g15-results.md),
+[G16 empty sprite groups](g16-results.md) and
+[G17 decoded palette](g17-results.md) are complete.
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -55,8 +56,9 @@ found that backgrounds and final color output account for most video
 time. Skipping transparent sprite groups gave the largest measured gain
 among three isolated experiments. [G16](g16-results.md) skips empty
 groups and merges adjacent occupied groups to limit the cost for
-dense scenes. Evaluate decoded palettes and priority reuse
-separately before adoption.
+dense scenes. [G17](g17-results.md) caches decoded CGRAM colors
+and rebuilds the table on load. The next separate experiment is to
+reuse priority ranks when the mode and its priority rules stay the same.
 
 ## Starting evidence and goals
 

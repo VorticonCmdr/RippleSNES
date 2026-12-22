@@ -119,10 +119,17 @@ static inline int scan_color(const Ppu *ppu, uint32_t pixel, int *r, int *g, int
         return layer;
     }
 #endif
+#ifdef DECODED_PALETTE
+    unsigned color = ppu->cache.rgb[pixel & 255];
+    *r = color & 255;
+    *g = (color >> 8) & 255;
+    *b = color >> 16;
+#else
     unsigned color = ppu->cgram[pixel & 255];
     *r = color & 31;
     *g = (color >> 5) & 31;
     *b = (color >> 10) & 31;
+#endif
     return layer;
 }
 

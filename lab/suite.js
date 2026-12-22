@@ -115,6 +115,42 @@ export function raster(mapper, pal, cycling, mix = false, dense = false) {
   return rom
 }
 
+// Stress palette writes during both VBlank and active display. Keep the
+// layer-mix tile, sprite, window and brightness data at fixed scroll.
+function paletteDma() {
+  const rom = raster(1, false, false, true)
+  const nmi = [0x48, 0xad, 0x10, 0x42, 0xe6, 0] // PHA, acknowledge NMI, INC frame
+  const write = (address, value) => nmi.push(0xa9, value, 0x8d, address & 255, address >> 8)
+  // Channel 0 alternates two full palettes at $B000 and $B200.
+  for (let i = 0; i < 1024; i++) rom[0x3000 + i] = (i * 43 + (i >> 9) * 113) & 255
+  write(0x2121, 0)
+  write(0x4300, 0)
+  write(0x4301, 0x22)
+  write(0x4302, 0)
+  nmi.push(0xa5, 0, 0x29, 1, 0x0a, 0x09, 0xb0, 0x8d, 3, 0x43)
+  write(0x4304, 0)
+  write(0x4305, 0)
+  write(0x4306, 2)
+  write(0x420b, 1)
+  // Channel 2 writes one word per line, wrapping CGADD through zero.
+  const table = []
+  for (let i = 0; i < 224; i++) {
+    if (i % 112 === 0) table.push(0x80 | 112)
+    table.push((i * 7) & 255, (i * 13) & 255)
+  }
+  rom.set([...table, 0], 0x3400)
+  write(0x2121, 0xc0)
+  write(0x4320, 2)
+  write(0x4321, 0x22)
+  write(0x4322, 0)
+  write(0x4323, 0xb4)
+  write(0x4324, 0)
+  write(0x420c, 6)
+  rom.set([...nmi, 0x68, 0x40], 0xa00)
+  rom.set([0, 0x8a], 0x7fea)
+  return rom
+}
+
 // Alternate full fields, overscan and mixed-width rows. Start the new
 // display mode in VBlank and switch again on the line 96 IRQ.
 export function videoSwitch(mixed = false) {
@@ -281,7 +317,8 @@ export function parsePads(text) {
     })
 }
 
-export function suite(manifest, { g3, g4, g5, g6, g7, g8, g9, g16 } = {}) {
+export function suite(manifest, { g3, g4, g5, g6, g7, g8, g9, g16, g17 } = {}) {
+  g16 ||= g17
   g9 ||= g16
   g8 ||= g9
   const cases = []
@@ -367,6 +404,16 @@ export function suite(manifest, { g3, g4, g5, g6, g7, g8, g9, g16 } = {}) {
     ])
       cases.push({ id, mapper: 1, pal: false, rom, frames, kind: id, check: 24 })
   }
+  if (g17)
+    cases.push({
+      id: 'palette-dma',
+      mapper: 1,
+      pal: false,
+      rom: paletteDma(),
+      frames,
+      kind: 'mix',
+      check: 48,
+    })
   if (g16)
     cases.push({
       id: 'dense-sprites',

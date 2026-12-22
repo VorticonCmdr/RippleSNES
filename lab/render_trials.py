@@ -29,12 +29,8 @@ static uint32_t unpack_rgb(unsigned c) {
          '''        unsigned rgb = (val << 8) | ppu->cgramBuffer;
         ppu->cache.rgb[ppu->cgramPointer] = unpack_rgb(rgb);
         ppu->cgram[ppu->cgramPointer++] = rgb;''')
-    path = core / 'simd_color.h'
-    text = path.read_text()
-    edit(path, text[text.index('    v128_t rgb ='):text.index('\n}')],
-         '''    const uint32_t *rgb = p->cache.rgb;
-    return wasm_i32x4_make(rgb[src[0] & 255], rgb[src[1] & 255],
-                           rgb[src[2] & 255], rgb[src[3] & 255]);''')
+    # The G15 trial changed only the SIMD lookup. Leave scan_color alone.
+    edit(core / 'simd_color.h', '#ifdef DECODED_PALETTE', '#if 1')
 
 
 def setup(core, edit):

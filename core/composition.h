@@ -9,6 +9,14 @@ static void composition_reset(Ppu *ppu) {
 #endif
 }
 
+#ifdef DECODED_PALETTE
+// Keep five bits per component through color math, before brightness.
+// Bit 15 stays in the raw word only. Reset clears both arrays to black.
+static inline uint32_t palette_rgb(unsigned color) {
+    return (color & 0x1f) | ((color & 0x3e0) << 3) | ((color & 0x7c00) << 6);
+}
+#endif
+
 #ifdef TILE_ROWS
 static inline TileRow *tile_slot(Ppu *ppu, unsigned kind, unsigned address) {
     return &ppu->cache.rows[kind][(address ^ (address >> 7)) & 1023];
