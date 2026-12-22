@@ -35,6 +35,25 @@ static inline void scan_paint(Ppu *ppu, Scanline *row, int layer, int x, uint32_
 #include "mode1.h"
 #endif
 
+#ifdef SPRITE_GROUPS
+static inline bool sprites_empty(const uint8_t *pixels) {
+#ifdef SIMD_MASKS
+    return !wasm_v128_any_true(wasm_v128_load(pixels));
+#else
+    // Unaligned loads without aliasing or alignment assumptions.
+    uint64_t words[2];
+    memcpy(words, pixels, sizeof words);
+    return !(words[0] | words[1]);
+#endif
+}
+
+static inline void scan_sprite(Ppu *ppu, Scanline *row, const uint32_t rank[4], int x, unsigned obj) {
+    // LakeSnes excludes sprite palettes 0–3 from color math (layer 6).
+    unsigned layer = obj < 0xc0 ? 6 : 4;
+    scan_paint(ppu, row, 4, x, rank[ppu->objPriorityBuffer[x]] | (layer << LAYER_SHIFT) | obj);
+}
+#endif
+
 static void scan_render(Ppu *ppu, int line, Scanline *row) {
     // Rebuild rank at every line, including the two alternate priority tables.
     int mode = ppu->mode;
@@ -60,6 +79,25 @@ static void scan_render(Ppu *ppu, int line, Scanline *row) {
     }
 #endif
     if (ppu->layer[4].mainScreenEnabled || ppu->layer[4].subScreenEnabled) {
+#ifdef SPRITE_GROUPS
+        // OAM evaluation and overflow are complete. Group only by pixel
+        // values, since transparent pixels can retain stale priority bytes.
+        const uint8_t *pixels = ppu->objPixelBuffer;
+        for (int start = 0; start < 256;) {
+            if (sprites_empty(pixels + start)) {
+                start += 16;
+                continue;
+            }
+            // Merge occupied neighbors so dense rows use one pixel loop.
+            int end = start + 16;
+            while (end < 256 && !sprites_empty(pixels + end)) end += 16;
+            for (int x = start; x < end; ++x) {
+                unsigned obj = pixels[x];
+                if (obj) scan_sprite(ppu, row, rank[4], x, obj);
+            }
+            start = end + 16;  // skip the empty separator, if any
+        }
+#else
         for (int x = 0; x < 256; x++) {
             unsigned obj = ppu->objPixelBuffer[x];
             if (!obj) continue;
@@ -67,6 +105,7 @@ static void scan_render(Ppu *ppu, int line, Scanline *row) {
             unsigned layer = obj < 0xc0 ? 6 : 4;
             scan_paint(ppu, row, 4, x, rank[4][ppu->objPriorityBuffer[x]] | (layer << LAYER_SHIFT) | obj);
         }
+#endif
     }
 }
 

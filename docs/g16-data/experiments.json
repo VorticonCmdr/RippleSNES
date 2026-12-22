@@ -1,0 +1,1556 @@
+{
+  "groups": {
+    "chrome-full-simd": {
+      "version": "159.0.8154.113",
+      "modules": {
+        "stock": {
+          "bytes": 139086,
+          "brotli": 35492,
+          "sha256": "ea33fb41c76a0cb3589f021868efe4819dad83bdd3614b5e9f77062846b20abe"
+        },
+        "g16": {
+          "bytes": 139386,
+          "brotli": 35585,
+          "sha256": "8020ee4a5e1efc14188fdad7b6012beee43b81d7ca6aab2b7a4b5fdb11e3df72"
+        }
+      },
+      "weighted": {
+        "stock": {
+          "mean": 0.757111111155942,
+          "p95": 0.8990000009536743,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 468
+        },
+        "g16": {
+          "mean": 0.7355341880138102,
+          "p95": 0.8659999990463256,
+          "speedup": 1.0293350377096635,
+          "wins": 388,
+          "blocks": 468
+        }
+      },
+      "cases": {
+        "level1-win": {
+          "stock": {
+            "mean": 0.7735642858573369,
+            "p95": 0.8169999980926513,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 140
+          },
+          "g16": {
+            "mean": 0.7438785713059562,
+            "p95": 0.782999997138977,
+            "speedup": 1.0399066671584105,
+            "wins": 132,
+            "blocks": 140
+          }
+        },
+        "two-player": {
+          "stock": {
+            "mean": 0.7430178568192891,
+            "p95": 0.8430000019073486,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 56
+          },
+          "g16": {
+            "mean": 0.7208214285543988,
+            "p95": 0.7930000019073487,
+            "speedup": 1.0307932414126548,
+            "wins": 42,
+            "blocks": 56
+          }
+        },
+        "password": {
+          "stock": {
+            "mean": 0.6731249995032945,
+            "p95": 0.7859999990463257,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 48
+          },
+          "g16": {
+            "mean": 0.6657499998807908,
+            "p95": 0.7459999990463256,
+            "speedup": 1.0110777313162964,
+            "wins": 32,
+            "blocks": 48
+          }
+        },
+        "boot-title": {
+          "stock": {
+            "mean": 0.7683482144773011,
+            "p95": 0.9059999990463257,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 224
+          },
+          "g16": {
+            "mean": 0.7489508929210051,
+            "p95": 0.8730000019073486,
+            "speedup": 1.0258993236267386,
+            "wins": 182,
+            "blocks": 224
+          }
+        }
+      }
+    },
+    "chrome-mixed-scalar": {
+      "version": "159.0.8154.113",
+      "modules": {
+        "stock": {
+          "bytes": 135315,
+          "brotli": 34304,
+          "sha256": "a7d8a5240cb20fb1bb093b4a42cc8ae3969e6d04903d07dfb9f9488e71c43291"
+        },
+        "g16": {
+          "bytes": 135631,
+          "brotli": 34475,
+          "sha256": "118ee8e1260634cb106c66d0cdb2dd290be3d3e0ec4e99a4f8cf97b28b6a6034"
+        }
+      },
+      "weighted": {
+        "stock": {
+          "mean": 1.271825000166893,
+          "p95": 1.535,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 40
+        },
+        "g16": {
+          "mean": 1.2577249999046325,
+          "p95": 1.5330000019073486,
+          "speedup": 1.011210717973587,
+          "wins": 27,
+          "blocks": 40
+        }
+      },
+      "cases": {
+        "lo-tiles-ntsc": {
+          "stock": {
+            "mean": 0.9851250004768373,
+            "p95": 0.9980000019073486,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.9505000001192093,
+            "p95": 0.9680000019073486,
+            "speedup": 1.0364281960581645,
+            "wins": 8,
+            "blocks": 8
+          }
+        },
+        "hi-modes-pal": {
+          "stock": {
+            "mean": 1.0901249998807907,
+            "p95": 1.1109999990463257,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.0513749998807906,
+            "p95": 1.065,
+            "speedup": 1.0368564974480026,
+            "wins": 8,
+            "blocks": 8
+          }
+        },
+        "layer-mix": {
+          "stock": {
+            "mean": 1.3958749997615814,
+            "p95": 1.4140000009536744,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.3929999989271162,
+            "p95": 1.4069999980926513,
+            "speedup": 1.0020638914836177,
+            "wins": 4,
+            "blocks": 8
+          }
+        },
+        "raster-mix": {
+          "stock": {
+            "mean": 1.5256250005960466,
+            "p95": 1.5490000009536744,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.5211250007152557,
+            "p95": 1.5419999980926513,
+            "speedup": 1.002958336677574,
+            "wins": 5,
+            "blocks": 8
+          }
+        },
+        "dense-sprites": {
+          "stock": {
+            "mean": 1.3623750001192092,
+            "p95": 1.3879999971389771,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.3726249998807907,
+            "p95": 1.39,
+            "speedup": 0.992532556406541,
+            "wins": 2,
+            "blocks": 8
+          }
+        }
+      }
+    },
+    "chrome-mixed-simd": {
+      "version": "159.0.8154.113",
+      "modules": {
+        "stock": {
+          "bytes": 139086,
+          "brotli": 35492,
+          "sha256": "ea33fb41c76a0cb3589f021868efe4819dad83bdd3614b5e9f77062846b20abe"
+        },
+        "g16": {
+          "bytes": 139386,
+          "brotli": 35585,
+          "sha256": "8020ee4a5e1efc14188fdad7b6012beee43b81d7ca6aab2b7a4b5fdb11e3df72"
+        }
+      },
+      "weighted": {
+        "stock": {
+          "mean": 0.811424999833107,
+          "p95": 1.0959999990463256,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 40
+        },
+        "g16": {
+          "mean": 0.8001999998092652,
+          "p95": 1.09,
+          "speedup": 1.0140277430973725,
+          "wins": 26,
+          "blocks": 40
+        }
+      },
+      "cases": {
+        "lo-tiles-ntsc": {
+          "stock": {
+            "mean": 0.5871250003576278,
+            "p95": 0.5930000019073486,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.5531250005960464,
+            "p95": 0.5660000038146973,
+            "speedup": 1.0614689260563943,
+            "wins": 8,
+            "blocks": 8
+          }
+        },
+        "hi-modes-pal": {
+          "stock": {
+            "mean": 0.7513749998807908,
+            "p95": 0.7690000009536743,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.721875,
+            "p95": 0.7440000009536744,
+            "speedup": 1.0408658007006626,
+            "wins": 8,
+            "blocks": 8
+          }
+        },
+        "layer-mix": {
+          "stock": {
+            "mean": 0.7663749998807907,
+            "p95": 0.7819999980926514,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.7612499994039535,
+            "p95": 0.7669999980926514,
+            "speedup": 1.0067323487433169,
+            "wins": 5,
+            "blocks": 8
+          }
+        },
+        "raster-mix": {
+          "stock": {
+            "mean": 1.0883749985694886,
+            "p95": 1.1039999961853026,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.0803749996423722,
+            "p95": 1.095,
+            "speedup": 1.0074048352930831,
+            "wins": 5,
+            "blocks": 8
+          }
+        },
+        "dense-sprites": {
+          "stock": {
+            "mean": 0.8638750004768371,
+            "p95": 0.8809999990463256,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.8843749994039535,
+            "p95": 0.895,
+            "speedup": 0.9768197891833974,
+            "wins": 0,
+            "blocks": 8
+          }
+        }
+      }
+    },
+    "firefox-mixed-scalar": {
+      "version": "162.0",
+      "modules": {
+        "stock": {
+          "bytes": 135315,
+          "brotli": 34304,
+          "sha256": "a7d8a5240cb20fb1bb093b4a42cc8ae3969e6d04903d07dfb9f9488e71c43291"
+        },
+        "g16": {
+          "bytes": 135631,
+          "brotli": 34475,
+          "sha256": "118ee8e1260634cb106c66d0cdb2dd290be3d3e0ec4e99a4f8cf97b28b6a6034"
+        }
+      },
+      "weighted": {
+        "stock": {
+          "mean": 1.4125,
+          "p95": 1.7,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 40
+        },
+        "g16": {
+          "mean": 1.4230000000000003,
+          "p95": 1.68,
+          "speedup": 0.9926212227687982,
+          "wins": 18,
+          "blocks": 40
+        }
+      },
+      "cases": {
+        "lo-tiles-ntsc": {
+          "stock": {
+            "mean": 1.145,
+            "p95": 1.18,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.095,
+            "p95": 1.15,
+            "speedup": 1.0456621004566211,
+            "wins": 7,
+            "blocks": 8
+          }
+        },
+        "hi-modes-pal": {
+          "stock": {
+            "mean": 1.1962499999999998,
+            "p95": 1.23,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.1975,
+            "p95": 1.23,
+            "speedup": 0.9989561586638829,
+            "wins": 3,
+            "blocks": 8
+          }
+        },
+        "layer-mix": {
+          "stock": {
+            "mean": 1.54125,
+            "p95": 1.56,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.57,
+            "p95": 1.61,
+            "speedup": 0.9816878980891719,
+            "wins": 2,
+            "blocks": 8
+          }
+        },
+        "raster-mix": {
+          "stock": {
+            "mean": 1.6762499999999998,
+            "p95": 1.72,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.6825,
+            "p95": 1.78,
+            "speedup": 0.9962852897473995,
+            "wins": 3,
+            "blocks": 8
+          }
+        },
+        "dense-sprites": {
+          "stock": {
+            "mean": 1.5037500000000001,
+            "p95": 1.57,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.5700000000000003,
+            "p95": 1.61,
+            "speedup": 0.9578025477707005,
+            "wins": 3,
+            "blocks": 8
+          }
+        }
+      }
+    },
+    "firefox-mixed-simd": {
+      "version": "162.0",
+      "modules": {
+        "stock": {
+          "bytes": 139086,
+          "brotli": 35492,
+          "sha256": "ea33fb41c76a0cb3589f021868efe4819dad83bdd3614b5e9f77062846b20abe"
+        },
+        "g16": {
+          "bytes": 139386,
+          "brotli": 35585,
+          "sha256": "8020ee4a5e1efc14188fdad7b6012beee43b81d7ca6aab2b7a4b5fdb11e3df72"
+        }
+      },
+      "weighted": {
+        "stock": {
+          "mean": 0.8675,
+          "p95": 1.18,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 40
+        },
+        "g16": {
+          "mean": 0.8512499999999997,
+          "p95": 1.17,
+          "speedup": 1.0190895741556538,
+          "wins": 26,
+          "blocks": 40
+        }
+      },
+      "cases": {
+        "lo-tiles-ntsc": {
+          "stock": {
+            "mean": 0.6225,
+            "p95": 0.66,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.5975,
+            "p95": 0.67,
+            "speedup": 1.0418410041841004,
+            "wins": 6,
+            "blocks": 8
+          }
+        },
+        "hi-modes-pal": {
+          "stock": {
+            "mean": 0.8262499999999999,
+            "p95": 0.88,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.77,
+            "p95": 0.81,
+            "speedup": 1.073051948051948,
+            "wins": 7,
+            "blocks": 8
+          }
+        },
+        "layer-mix": {
+          "stock": {
+            "mean": 0.8025,
+            "p95": 0.83,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.8125000000000001,
+            "p95": 0.9,
+            "speedup": 0.9876923076923075,
+            "wins": 4,
+            "blocks": 8
+          }
+        },
+        "raster-mix": {
+          "stock": {
+            "mean": 1.17,
+            "p95": 1.21,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.1612499999999997,
+            "p95": 1.21,
+            "speedup": 1.0075349838536063,
+            "wins": 5,
+            "blocks": 8
+          }
+        },
+        "dense-sprites": {
+          "stock": {
+            "mean": 0.91625,
+            "p95": 0.96,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.9149999999999999,
+            "p95": 0.96,
+            "speedup": 1.0013661202185793,
+            "wins": 4,
+            "blocks": 8
+          }
+        }
+      }
+    },
+    "webkit-mixed-scalar": {
+      "version": "27.2",
+      "modules": {
+        "stock": {
+          "bytes": 135315,
+          "brotli": 34304,
+          "sha256": "a7d8a5240cb20fb1bb093b4a42cc8ae3969e6d04903d07dfb9f9488e71c43291"
+        },
+        "g16": {
+          "bytes": 135631,
+          "brotli": 34475,
+          "sha256": "118ee8e1260634cb106c66d0cdb2dd290be3d3e0ec4e99a4f8cf97b28b6a6034"
+        }
+      },
+      "weighted": {
+        "stock": {
+          "mean": 1.2349999999999999,
+          "p95": 1.48,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 40
+        },
+        "g16": {
+          "mean": 1.2112500000000002,
+          "p95": 1.47,
+          "speedup": 1.0196078431372546,
+          "wins": 29,
+          "blocks": 40
+        }
+      },
+      "cases": {
+        "lo-tiles-ntsc": {
+          "stock": {
+            "mean": 0.9662499999999999,
+            "p95": 0.98,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.91875,
+            "p95": 0.93,
+            "speedup": 1.0517006802721087,
+            "wins": 8,
+            "blocks": 8
+          }
+        },
+        "hi-modes-pal": {
+          "stock": {
+            "mean": 1.0525,
+            "p95": 1.07,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.0112499999999998,
+            "p95": 1.02,
+            "speedup": 1.0407911001236096,
+            "wins": 8,
+            "blocks": 8
+          }
+        },
+        "layer-mix": {
+          "stock": {
+            "mean": 1.36875,
+            "p95": 1.39,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.3487500000000001,
+            "p95": 1.37,
+            "speedup": 1.0148285449490266,
+            "wins": 5,
+            "blocks": 8
+          }
+        },
+        "raster-mix": {
+          "stock": {
+            "mean": 1.47375,
+            "p95": 1.49,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.45875,
+            "p95": 1.48,
+            "speedup": 1.0102827763496143,
+            "wins": 4,
+            "blocks": 8
+          }
+        },
+        "dense-sprites": {
+          "stock": {
+            "mean": 1.3137500000000002,
+            "p95": 1.33,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.3187500000000003,
+            "p95": 1.34,
+            "speedup": 0.9962085308056872,
+            "wins": 4,
+            "blocks": 8
+          }
+        }
+      }
+    },
+    "webkit-mixed-simd": {
+      "version": "27.2",
+      "modules": {
+        "stock": {
+          "bytes": 139086,
+          "brotli": 35492,
+          "sha256": "ea33fb41c76a0cb3589f021868efe4819dad83bdd3614b5e9f77062846b20abe"
+        },
+        "g16": {
+          "bytes": 139386,
+          "brotli": 35585,
+          "sha256": "8020ee4a5e1efc14188fdad7b6012beee43b81d7ca6aab2b7a4b5fdb11e3df72"
+        }
+      },
+      "weighted": {
+        "stock": {
+          "mean": 0.7429999999999999,
+          "p95": 1.03,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 40
+        },
+        "g16": {
+          "mean": 0.7202500000000001,
+          "p95": 1.02,
+          "speedup": 1.0315862547726482,
+          "wins": 29,
+          "blocks": 40
+        }
+      },
+      "cases": {
+        "lo-tiles-ntsc": {
+          "stock": {
+            "mean": 0.52,
+            "p95": 0.54,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.48249999999999993,
+            "p95": 0.49,
+            "speedup": 1.0777202072538863,
+            "wins": 8,
+            "blocks": 8
+          }
+        },
+        "hi-modes-pal": {
+          "stock": {
+            "mean": 0.69125,
+            "p95": 0.7,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.645,
+            "p95": 0.65,
+            "speedup": 1.0717054263565893,
+            "wins": 8,
+            "blocks": 8
+          }
+        },
+        "layer-mix": {
+          "stock": {
+            "mean": 0.69875,
+            "p95": 0.71,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.67875,
+            "p95": 0.7,
+            "speedup": 1.0294659300184161,
+            "wins": 7,
+            "blocks": 8
+          }
+        },
+        "raster-mix": {
+          "stock": {
+            "mean": 1.025,
+            "p95": 1.04,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.01,
+            "p95": 1.04,
+            "speedup": 1.0148514851485149,
+            "wins": 5,
+            "blocks": 8
+          }
+        },
+        "dense-sprites": {
+          "stock": {
+            "mean": 0.78,
+            "p95": 0.8,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.7850000000000001,
+            "p95": 0.8,
+            "speedup": 0.9936305732484075,
+            "wins": 1,
+            "blocks": 8
+          }
+        }
+      }
+    }
+  },
+  "firstPixel": {
+    "chrome-full-simd": {
+      "version": "159.0.8154.113",
+      "modules": {
+        "stock": {
+          "bytes": 139086,
+          "brotli": 35492,
+          "sha256": "ea33fb41c76a0cb3589f021868efe4819dad83bdd3614b5e9f77062846b20abe"
+        },
+        "g16": {
+          "bytes": 139144,
+          "brotli": 35492,
+          "sha256": "b7cbb1093ce590fcba9408e735ca035ccea0f418811dd294d3dd2b21352a4e2f"
+        }
+      },
+      "weighted": {
+        "stock": {
+          "mean": 0.7565982906227441,
+          "p95": 0.8990000009536743,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 468
+        },
+        "g16": {
+          "mean": 0.7417329060623788,
+          "p95": 0.88,
+          "speedup": 1.0200414252069263,
+          "wins": 376,
+          "blocks": 468
+        }
+      },
+      "cases": {
+        "level1-win": {
+          "stock": {
+            "mean": 0.7733142856189185,
+            "p95": 0.8170000028610229,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 140
+          },
+          "g16": {
+            "mean": 0.7520500001907346,
+            "p95": 0.7929999971389771,
+            "speedup": 1.0282750953032256,
+            "wins": 127,
+            "blocks": 140
+          }
+        },
+        "two-player": {
+          "stock": {
+            "mean": 0.7413750000510894,
+            "p95": 0.842000002861023,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 56
+          },
+          "g16": {
+            "mean": 0.7262678572109769,
+            "p95": 0.8040000009536743,
+            "speedup": 1.0208010621564985,
+            "wins": 41,
+            "blocks": 56
+          }
+        },
+        "password": {
+          "stock": {
+            "mean": 0.6719791667660077,
+            "p95": 0.782000002861023,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 48
+          },
+          "g16": {
+            "mean": 0.666520833869775,
+            "p95": 0.7580000019073486,
+            "speedup": 1.0081892907451098,
+            "wins": 31,
+            "blocks": 48
+          }
+        },
+        "boot-title": {
+          "stock": {
+            "mean": 0.7680892857909206,
+            "p95": 0.905,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 224
+          },
+          "g16": {
+            "mean": 0.7552678570577076,
+            "p95": 0.8859999990463256,
+            "speedup": 1.0169760021075984,
+            "wins": 177,
+            "blocks": 224
+          }
+        }
+      }
+    },
+    "chrome-mixed-scalar": {
+      "version": "159.0.8154.113",
+      "modules": {
+        "stock": {
+          "bytes": 135315,
+          "brotli": 34304,
+          "sha256": "a7d8a5240cb20fb1bb093b4a42cc8ae3969e6d04903d07dfb9f9488e71c43291"
+        },
+        "g16": {
+          "bytes": 135380,
+          "brotli": 34410,
+          "sha256": "174fda1e72c59de376349a91658459e7cc3da85c268cd3df24299a6311618b89"
+        }
+      },
+      "weighted": {
+        "stock": {
+          "mean": 1.2696500000953672,
+          "p95": 1.5290000009536744,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 40
+        },
+        "g16": {
+          "mean": 1.2578000003099443,
+          "p95": 1.5240000009536743,
+          "speedup": 1.0094212114664516,
+          "wins": 30,
+          "blocks": 40
+        }
+      },
+      "cases": {
+        "lo-tiles-ntsc": {
+          "stock": {
+            "mean": 0.980375000834465,
+            "p95": 0.9990000009536744,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.9509999996423721,
+            "p95": 0.9659999990463257,
+            "speedup": 1.030888539645783,
+            "wins": 8,
+            "blocks": 8
+          }
+        },
+        "hi-modes-pal": {
+          "stock": {
+            "mean": 1.0881249994039537,
+            "p95": 1.1089999961853028,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.0672500002384184,
+            "p95": 1.0760000038146973,
+            "speedup": 1.0195596150488375,
+            "wins": 8,
+            "blocks": 8
+          }
+        },
+        "layer-mix": {
+          "stock": {
+            "mean": 1.3973750001192093,
+            "p95": 1.4090000009536743,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.3958750009536742,
+            "p95": 1.405,
+            "speedup": 1.0010745941896733,
+            "wins": 5,
+            "blocks": 8
+          }
+        },
+        "raster-mix": {
+          "stock": {
+            "mean": 1.5194999998807908,
+            "p95": 1.5330000019073486,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.5195000010728836,
+            "p95": 1.5410000038146974,
+            "speedup": 0.9999999992154703,
+            "wins": 4,
+            "blocks": 8
+          }
+        },
+        "dense-sprites": {
+          "stock": {
+            "mean": 1.3628750002384185,
+            "p95": 1.3730000019073487,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.355374999642372,
+            "p95": 1.3740000009536744,
+            "speedup": 1.005533524373716,
+            "wins": 5,
+            "blocks": 8
+          }
+        }
+      }
+    },
+    "chrome-mixed-simd": {
+      "version": "159.0.8154.113",
+      "modules": {
+        "stock": {
+          "bytes": 139086,
+          "brotli": 35492,
+          "sha256": "ea33fb41c76a0cb3589f021868efe4819dad83bdd3614b5e9f77062846b20abe"
+        },
+        "g16": {
+          "bytes": 139144,
+          "brotli": 35492,
+          "sha256": "b7cbb1093ce590fcba9408e735ca035ccea0f418811dd294d3dd2b21352a4e2f"
+        }
+      },
+      "weighted": {
+        "stock": {
+          "mean": 0.8118249999284745,
+          "p95": 1.1,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 40
+        },
+        "g16": {
+          "mean": 0.8039000004529953,
+          "p95": 1.1069999980926513,
+          "speedup": 1.0098581906593027,
+          "wins": 26,
+          "blocks": 40
+        }
+      },
+      "cases": {
+        "lo-tiles-ntsc": {
+          "stock": {
+            "mean": 0.5888749998807907,
+            "p95": 0.5980000019073486,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.5606250011920928,
+            "p95": 0.5710000038146973,
+            "speedup": 1.050390187074476,
+            "wins": 8,
+            "blocks": 8
+          }
+        },
+        "hi-modes-pal": {
+          "stock": {
+            "mean": 0.7523750007152558,
+            "p95": 0.7640000009536743,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.7340000021457673,
+            "p95": 0.7480000019073486,
+            "speedup": 1.0250340579233939,
+            "wins": 8,
+            "blocks": 8
+          }
+        },
+        "layer-mix": {
+          "stock": {
+            "mean": 0.7668749994039534,
+            "p95": 0.7759999990463257,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.7656249988079071,
+            "p95": 0.7730000019073486,
+            "speedup": 1.001632653842276,
+            "wins": 5,
+            "blocks": 8
+          }
+        },
+        "raster-mix": {
+          "stock": {
+            "mean": 1.0904999989271165,
+            "p95": 1.1069999980926513,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.0945000004768373,
+            "p95": 1.1090000009536742,
+            "speedup": 0.9963453617652096,
+            "wins": 3,
+            "blocks": 8
+          }
+        },
+        "dense-sprites": {
+          "stock": {
+            "mean": 0.8605000007152558,
+            "p95": 0.8669999980926514,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.8647499996423721,
+            "p95": 0.875,
+            "speedup": 0.9950852860030368,
+            "wins": 2,
+            "blocks": 8
+          }
+        }
+      }
+    },
+    "firefox-mixed-scalar": {
+      "version": "162.0",
+      "modules": {
+        "stock": {
+          "bytes": 135315,
+          "brotli": 34304,
+          "sha256": "a7d8a5240cb20fb1bb093b4a42cc8ae3969e6d04903d07dfb9f9488e71c43291"
+        },
+        "g16": {
+          "bytes": 135380,
+          "brotli": 34410,
+          "sha256": "174fda1e72c59de376349a91658459e7cc3da85c268cd3df24299a6311618b89"
+        }
+      },
+      "weighted": {
+        "stock": {
+          "mean": 1.4137499999999996,
+          "p95": 1.68,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 40
+        },
+        "g16": {
+          "mean": 1.4039999999999997,
+          "p95": 1.68,
+          "speedup": 1.0069444444444444,
+          "wins": 24,
+          "blocks": 40
+        }
+      },
+      "cases": {
+        "lo-tiles-ntsc": {
+          "stock": {
+            "mean": 1.1262500000000002,
+            "p95": 1.17,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.0737500000000002,
+            "p95": 1.1,
+            "speedup": 1.048894062863795,
+            "wins": 7,
+            "blocks": 8
+          }
+        },
+        "hi-modes-pal": {
+          "stock": {
+            "mean": 1.21875,
+            "p95": 1.25,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.1774999999999998,
+            "p95": 1.21,
+            "speedup": 1.035031847133758,
+            "wins": 7,
+            "blocks": 8
+          }
+        },
+        "layer-mix": {
+          "stock": {
+            "mean": 1.5499999999999998,
+            "p95": 1.61,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.5675000000000001,
+            "p95": 1.61,
+            "speedup": 0.9888357256778307,
+            "wins": 2,
+            "blocks": 8
+          }
+        },
+        "raster-mix": {
+          "stock": {
+            "mean": 1.66625,
+            "p95": 1.71,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.66625,
+            "p95": 1.71,
+            "speedup": 1,
+            "wins": 4,
+            "blocks": 8
+          }
+        },
+        "dense-sprites": {
+          "stock": {
+            "mean": 1.5075000000000003,
+            "p95": 1.55,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.535,
+            "p95": 1.61,
+            "speedup": 0.9820846905537461,
+            "wins": 4,
+            "blocks": 8
+          }
+        }
+      }
+    },
+    "firefox-mixed-simd": {
+      "version": "162.0",
+      "modules": {
+        "stock": {
+          "bytes": 139086,
+          "brotli": 35492,
+          "sha256": "ea33fb41c76a0cb3589f021868efe4819dad83bdd3614b5e9f77062846b20abe"
+        },
+        "g16": {
+          "bytes": 139144,
+          "brotli": 35492,
+          "sha256": "b7cbb1093ce590fcba9408e735ca035ccea0f418811dd294d3dd2b21352a4e2f"
+        }
+      },
+      "weighted": {
+        "stock": {
+          "mean": 0.8637499999999999,
+          "p95": 1.19,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 40
+        },
+        "g16": {
+          "mean": 0.8527500000000001,
+          "p95": 1.19,
+          "speedup": 1.0128994429785985,
+          "wins": 20,
+          "blocks": 40
+        }
+      },
+      "cases": {
+        "lo-tiles-ntsc": {
+          "stock": {
+            "mean": 0.61375,
+            "p95": 0.64,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.59,
+            "p95": 0.62,
+            "speedup": 1.0402542372881356,
+            "wins": 4,
+            "blocks": 8
+          }
+        },
+        "hi-modes-pal": {
+          "stock": {
+            "mean": 0.8087500000000001,
+            "p95": 0.84,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.7937500000000001,
+            "p95": 0.82,
+            "speedup": 1.0188976377952756,
+            "wins": 5,
+            "blocks": 8
+          }
+        },
+        "layer-mix": {
+          "stock": {
+            "mean": 0.8125,
+            "p95": 0.84,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.80125,
+            "p95": 0.82,
+            "speedup": 1.0140405616224648,
+            "wins": 5,
+            "blocks": 8
+          }
+        },
+        "raster-mix": {
+          "stock": {
+            "mean": 1.17625,
+            "p95": 1.19,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.1725,
+            "p95": 1.2,
+            "speedup": 1.0031982942430704,
+            "wins": 3,
+            "blocks": 8
+          }
+        },
+        "dense-sprites": {
+          "stock": {
+            "mean": 0.9075,
+            "p95": 0.94,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.90625,
+            "p95": 0.95,
+            "speedup": 1.0013793103448276,
+            "wins": 3,
+            "blocks": 8
+          }
+        }
+      }
+    },
+    "webkit-mixed-scalar": {
+      "version": "27.2",
+      "modules": {
+        "stock": {
+          "bytes": 135315,
+          "brotli": 34304,
+          "sha256": "a7d8a5240cb20fb1bb093b4a42cc8ae3969e6d04903d07dfb9f9488e71c43291"
+        },
+        "g16": {
+          "bytes": 135380,
+          "brotli": 34410,
+          "sha256": "174fda1e72c59de376349a91658459e7cc3da85c268cd3df24299a6311618b89"
+        }
+      },
+      "weighted": {
+        "stock": {
+          "mean": 1.2367499999999996,
+          "p95": 1.48,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 40
+        },
+        "g16": {
+          "mean": 1.2262499999999998,
+          "p95": 1.48,
+          "speedup": 1.0085626911314982,
+          "wins": 26,
+          "blocks": 40
+        }
+      },
+      "cases": {
+        "lo-tiles-ntsc": {
+          "stock": {
+            "mean": 0.95875,
+            "p95": 0.97,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.9312499999999999,
+            "p95": 0.94,
+            "speedup": 1.029530201342282,
+            "wins": 8,
+            "blocks": 8
+          }
+        },
+        "hi-modes-pal": {
+          "stock": {
+            "mean": 1.05125,
+            "p95": 1.07,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.015,
+            "p95": 1.03,
+            "speedup": 1.0357142857142858,
+            "wins": 8,
+            "blocks": 8
+          }
+        },
+        "layer-mix": {
+          "stock": {
+            "mean": 1.38,
+            "p95": 1.4,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.3737500000000002,
+            "p95": 1.4,
+            "speedup": 1.0045495905368513,
+            "wins": 4,
+            "blocks": 8
+          }
+        },
+        "raster-mix": {
+          "stock": {
+            "mean": 1.4775,
+            "p95": 1.5,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.47625,
+            "p95": 1.5,
+            "speedup": 1.0008467400508043,
+            "wins": 5,
+            "blocks": 8
+          }
+        },
+        "dense-sprites": {
+          "stock": {
+            "mean": 1.3162500000000001,
+            "p95": 1.33,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.335,
+            "p95": 1.36,
+            "speedup": 0.9859550561797754,
+            "wins": 1,
+            "blocks": 8
+          }
+        }
+      }
+    },
+    "webkit-mixed-simd": {
+      "version": "27.2",
+      "modules": {
+        "stock": {
+          "bytes": 139086,
+          "brotli": 35492,
+          "sha256": "ea33fb41c76a0cb3589f021868efe4819dad83bdd3614b5e9f77062846b20abe"
+        },
+        "g16": {
+          "bytes": 139144,
+          "brotli": 35492,
+          "sha256": "b7cbb1093ce590fcba9408e735ca035ccea0f418811dd294d3dd2b21352a4e2f"
+        }
+      },
+      "weighted": {
+        "stock": {
+          "mean": 0.7427500000000001,
+          "p95": 1.03,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 40
+        },
+        "g16": {
+          "mean": 0.7384999999999999,
+          "p95": 1.04,
+          "speedup": 1.0057549085985107,
+          "wins": 25,
+          "blocks": 40
+        }
+      },
+      "cases": {
+        "lo-tiles-ntsc": {
+          "stock": {
+            "mean": 0.52125,
+            "p95": 0.53,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.49749999999999994,
+            "p95": 0.51,
+            "speedup": 1.0477386934673367,
+            "wins": 8,
+            "blocks": 8
+          }
+        },
+        "hi-modes-pal": {
+          "stock": {
+            "mean": 0.6812499999999999,
+            "p95": 0.69,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.6687500000000001,
+            "p95": 0.68,
+            "speedup": 1.0186915887850465,
+            "wins": 7,
+            "blocks": 8
+          }
+        },
+        "layer-mix": {
+          "stock": {
+            "mean": 0.7025,
+            "p95": 0.71,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.6912499999999999,
+            "p95": 0.7,
+            "speedup": 1.0162748643761303,
+            "wins": 6,
+            "blocks": 8
+          }
+        },
+        "raster-mix": {
+          "stock": {
+            "mean": 1.02375,
+            "p95": 1.04,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 1.025,
+            "p95": 1.05,
+            "speedup": 0.998780487804878,
+            "wins": 4,
+            "blocks": 8
+          }
+        },
+        "dense-sprites": {
+          "stock": {
+            "mean": 0.785,
+            "p95": 0.8,
+            "speedup": 1,
+            "wins": 0,
+            "blocks": 8
+          },
+          "g16": {
+            "mean": 0.81,
+            "p95": 0.82,
+            "speedup": 0.9691358024691358,
+            "wins": 0,
+            "blocks": 8
+          }
+        }
+      }
+    }
+  }
+}

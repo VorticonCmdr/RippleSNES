@@ -1,13 +1,16 @@
-// Match the frame ranges and inputs of a local G15 release sampling run.
+// Match the frame ranges and inputs of a G15 sampling run or the G15 control of a G16 comparison.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { select, sha } from './suite.js'
+import { padText, select, sha } from './suite.js'
 import { playback } from '../web/playback.js'
 
 const [, , file, manifest] = process.argv
-const { workloads, warmup, release, render } = JSON.parse(readFileSync(file))
+const report = JSON.parse(readFileSync(file))
+const { workloads, warmup } = report
 const root = 'build/render/'
-assert.equal(render, 'release')
+const paired = report.baseline === 'G15 SIMD with rewind'
+if (!paired) assert.equal(report.render, 'release')
+const release = paired ? report.modules.stock.sha256 : report.release
 assert.equal(release, sha(readFileSync(root + 'release/player.wasm')))
 const bytes = readFileSync(root + 'counts/player.wasm')
 const module = new WebAssembly.Module(bytes)
@@ -16,9 +19,14 @@ const keys =
     ' ',
   )
 const results = {}
-const cases = select(manifest, workloads.map((w) => w.id).join(','), [], { g9: true })
+const cases = select(manifest, workloads.map((w) => w.id).join(','), [], { g9: true, g16: paired })
 for (const [i, item] of cases.entries()) {
-  const frames = workloads[i].runs[0].frames
+  const row = workloads[i]
+  const frames = paired ? row.frames - warmup : row.runs[0].frames
+  if (paired) {
+    assert.equal(row.rom, sha(item.rom))
+    assert.equal(row.pads, sha(padText(item.frames.slice(0, row.frames))))
+  }
   assert.ok(item.frames.length >= warmup + frames)
   const c = new WebAssembly.Instance(module).exports
   new Uint8Array(c.memory.buffer, c.rom_buffer(), item.rom.length).set(item.rom)
@@ -42,6 +50,10 @@ for (const [i, item] of cases.entries()) {
   )
   assert.equal(r.chunks, 16 * r.objects)
   assert.ok(r.active + r.blank > 0 && r.empty <= r.chunks)
+  if (item.id === 'dense-sprites') {
+    assert.equal(r.objects, r.active)
+    assert.equal(r.empty, 0)
+  }
   results[item.id] = { frames, ...r }
 }
 console.log(JSON.stringify({ release, probe: sha(bytes), results }, null, 2))

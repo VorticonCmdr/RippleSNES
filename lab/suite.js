@@ -9,7 +9,7 @@ export const variants = ['stock', 'mode1', 'events', 'both']
 export const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 // All offsets below are CPU bank 00. The same program can live under any mapper.
-export function raster(mapper, pal, cycling, mix = false) {
+export function raster(mapper, pal, cycling, mix = false, dense = false) {
   const rom = cartridge(mapper, pal)
   const base = [0, 0, 0x8000, 0x408000][mapper]
   const put = (address, bytes) => rom.set(bytes, base + address - 0x8000)
@@ -68,9 +68,22 @@ export function raster(mapper, pal, cycling, mix = false) {
     word(0x2116, 0x2000)
     dma(1, 0x18, 0x9400, map.length)
     const objects = []
-    for (let i = 0; i < 128; i++)
-      objects.push((i * 31) & 255, (i * 17) & 255, i & 7, (i * 14) & 254)
-    put(0xa000, objects.concat(Array(32).fill(0x88)))
+    if (dense) {
+      // Eight opaque 32x32 sprites across each row. Use the second OBJ
+      // tile page so background tile and map data stay unchanged.
+      write(0x2101, 0x60)
+      put(0xb000, Buffer.alloc(2048, 0xff))
+      word(0x2116, 0x1000)
+      dma(1, 0x18, 0xb000, 2048)
+      for (let i = 0; i < 64; i++)
+        objects.push((i & 7) * 32, (i >> 3) * 32, 0, 0x31 | ((i & 7) << 1))
+      // Park the other 64 at X = −256.
+      put(0xa000, objects.concat(Array(256).fill(0), Array(16).fill(0xaa), Array(16).fill(0x55)))
+    } else {
+      for (let i = 0; i < 128; i++)
+        objects.push((i * 31) & 255, (i * 17) & 255, i & 7, (i * 14) & 254)
+      put(0xa000, objects.concat(Array(32).fill(0x88)))
+    }
     word(0x2102, 0)
     dma(0, 4, 0xa000, 544)
     // Two overlapping windows, distinct logic per layer and subscreen math.
@@ -268,7 +281,8 @@ export function parsePads(text) {
     })
 }
 
-export function suite(manifest, { g3, g4, g5, g6, g7, g8, g9 } = {}) {
+export function suite(manifest, { g3, g4, g5, g6, g7, g8, g9, g16 } = {}) {
+  g9 ||= g16
   g8 ||= g9
   const cases = []
   const frames = Array.from({ length: 1000 }, (_, i) => [(i * 23) & 4095, (i * 17 + 1) & 4095])
@@ -353,6 +367,16 @@ export function suite(manifest, { g3, g4, g5, g6, g7, g8, g9 } = {}) {
     ])
       cases.push({ id, mapper: 1, pal: false, rom, frames, kind: id, check: 24 })
   }
+  if (g16)
+    cases.push({
+      id: 'dense-sprites',
+      mapper: 1,
+      pal: false,
+      rom: raster(1, false, false, true, true),
+      frames,
+      kind: 'mix',
+      check: 48,
+    })
   if (g9) {
     for (const [id, rom] of [
       ['cpu-loop', cpuLoop()],

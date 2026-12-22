@@ -25,6 +25,7 @@ const { values } = parseArgs({
     g13: { type: 'boolean' },
     g14: { type: 'boolean' },
     g15: { type: 'boolean' },
+    g16: { type: 'boolean' },
     scalar: { type: 'boolean' },
     blank: { type: 'boolean' },
     original: { type: 'string' },
@@ -37,14 +38,14 @@ const { values } = parseArgs({
   },
 })
 const { original, trials, render, scalar } = values
-const pairs = ['g13', 'g14', 'g15'].filter((key) => values[key])
+const pairs = ['g13', 'g14', 'g15', 'g16'].filter((key) => values[key])
 const [pair] = pairs
 const previous = render ? 'g15' : pair ? 'g' + (Number(pair.slice(1)) - 1) : 'g12'
 const comparePlayback = trials || render || !!pair
 const overall = values.overall || comparePlayback
 if ([trials, render, ...pairs, values.overall].filter(Boolean).length > 1)
   throw Error('Choose one comparison')
-if (scalar && !pair) throw Error('--scalar requires --g13, --g14 or --g15')
+if (scalar && !pair) throw Error('--scalar requires --g13, --g14, --g15 or --g16')
 if (values.blank && !trials) throw Error('--blank requires --trials')
 const trialNames = render
   ? ['split', 'sprites', 'palette', 'setup', 'combined']
@@ -76,6 +77,7 @@ function comparison() {
 }
 const { root: out, variants, toolchain, stage } = comparison()
 const defaults = {
+  g16: ['lo-tiles-ntsc', 'hi-modes-pal', 'layer-mix', 'raster-mix', 'dense-sprites'],
   render: ['lo-tiles-ntsc', 'hi-modes-pal', 'layer-mix', 'raster-mix'],
   overall: [
     'cpu-loop',
@@ -93,8 +95,13 @@ const defaults = {
   g5: ['lo-tiles-ntsc', 'layer-mix', 'video-switch'],
   g4: ['lo-tiles-ntsc', 'video-switch'],
   g3: ['bus-copy', 'dma-stream', 'hi-modes-pal'],
-}[render ? 'render' : stage] ?? ['lo-tiles-ntsc', 'hi-modes-pal', 'noise']
-const workloads = select(values.manifest, values.cases, defaults, overall ? { g9: true } : values)
+}[render ? 'render' : values.g16 ? 'g16' : stage] ?? ['lo-tiles-ntsc', 'hi-modes-pal', 'noise']
+const workloads = select(
+  values.manifest,
+  values.cases,
+  defaults,
+  overall ? { g9: true, g16: values.g16 } : values,
+)
 if (original && workloads.some((w) => w.pal || w.mapper !== 1 || w.rom.length !== 1048576))
   throw Error('The original stock ABI requires 1 MiB NTSC LoROM inputs')
 if (overall && new Set(workloads.map((w) => w.id)).size !== workloads.length)

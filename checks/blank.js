@@ -1,11 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 import { suite, videoSwitch } from '../lab/suite.js'
 import { normalizedPixels } from '../lab/pixels.js'
 import { playback } from '../web/playback.js'
 
-const cases = suite(null, { g9: true })
+// G16 inherits the G15 blanking cases and adds full sprite coverage.
+const site = process.env.RIPPLE_SITE || 'build/g15/site'
+const root = dirname(site)
+const version = basename(root)
+assert.ok(['g15', 'g16'].includes(version))
+const previous = version === 'g16' ? 'g15' : 'g14'
+const cases = suite(null, { g9: true, g16: version === 'g16' })
 for (const pal of [false, true]) {
   const rom = videoSwitch(true)
   rom[0x7fd9] = pal ? 2 : 1
@@ -34,12 +41,13 @@ function frame({ c }) {
 }
 
 for (const file of ['player.wasm', 'player-simd.wasm']) {
-  const modules = ['g14', 'site'].map(
-    (dir) => new WebAssembly.Module(readFileSync('build/g15/' + dir + '/' + file)),
-  )
+  const bytes = [join(root, previous), site].map((dir) => readFileSync(join(dir, file)))
+  assert.ok(!bytes[0].equals(bytes[1]))
+  const modules = bytes.map((data) => new WebAssembly.Module(data))
   assert.ok(!WebAssembly.Module.exports(modules[1]).some((e) => e.name === 'blank_rows'))
+  const label = file + ' ' + previous.toUpperCase() + ' rendering and state exchange on '
   for (const item of cases)
-    test(file + ' G14 rendering and state exchange on ' + item.id, () => {
+    test(label + item.id, () => {
       const [a, b] = modules.map((m) => load(m, item))
       function compare(input) {
         assert.deepEqual(a.timeline.run(...input), b.timeline.run(...input))

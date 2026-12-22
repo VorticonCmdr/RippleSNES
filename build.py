@@ -33,7 +33,8 @@ def wasi_tools():
 def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix=False, options=(),
           video='stock', ppu=(), scanlines=None, simd=None, timing=(),
           interpreter=None, costs=None, tools=False, compat=False, shortcuts=False, bulk=False,
-          blank=False, line_probe=None, symbols=None, trials=(), prepare_sources=None):
+          blank=False, sprite_groups=False, line_probe=None, symbols=None, trials=(),
+          prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
     config = experiments.MATRIX[variant]
@@ -89,6 +90,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         defines.extend('-D' + bus.PPU_FLAGS[k] for k in ppu)
         if scanlines:
             defines.append(f'-DSCAN_MODES={bus.SCANS[scanlines]}')
+        if sprite_groups:
+            defines.append('-DSPRITE_GROUPS')
         if scanlines == 'hybrid':
             defines.append('-DSCAN_HYBRID')
         if simd:
@@ -162,7 +165,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
 
 def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=False, line_probe=None):
     config = dict(tools=version >= 11, compat=version >= 12, shortcuts=version >= 13,
-                  bulk=version >= 14, blank=version >= 15, variant='direct',
+                  bulk=version >= 14, blank=version >= 15, sprite_groups=version >= 16,
+                  variant='direct',
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -212,6 +216,8 @@ if __name__ == '__main__':
     parser.add_argument('--g8', action='store_true', help='build the time and audio matrix')
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g16', action='store_true', help='build the G15 player with empty sprite group skipping')
+    parser.add_argument('--g16-pair', action='store_true', help='build isolated G15 and G16 sites for comparison')
     parser.add_argument('--g15', action='store_true', help='build the G14 player with fast forced blank')
     parser.add_argument('--g15-pair', action='store_true', help='build isolated G14 and G15 sites for comparison')
     parser.add_argument('--g14', action='store_true', help='build the G13 player with bulk rewind snapshots')
@@ -235,8 +241,8 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in range(10, 16) if getattr(args, f'g{n}')]
-    pairs = [n for n in range(13, 16) if getattr(args, f'g{n}_pair')]
+    players = [n for n in range(10, 17) if getattr(args, f'g{n}')]
+    pairs = [n for n in range(13, 17) if getattr(args, f'g{n}_pair')]
     selections = len(stages + players + pairs) + args.lab + args.overall + args.profile
     if selections > 1:
         parser.error('choose one matrix')

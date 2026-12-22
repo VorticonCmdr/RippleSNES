@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 FLAGS = ['-DBRIGHTNESS_TABLE', '-DWINDOW_SPANS', '-DACTIVE_LAYERS', '-DSPRITE_LISTS']
 
 
-def capture(folder, name, patches, flags, wasm=False):
+def capture(folder, name, patches, flags, wasm=False, simd=False):
     work = folder / name
     core = work / 'snes'
     shutil.copytree(ROOT / 'vendor/lakesnes/snes', core)
@@ -32,7 +32,9 @@ def capture(folder, name, patches, flags, wasm=False):
         from build import wasi_tools
         clang, sysroot = wasi_tools()
         compiler = [clang, '--target=wasm32-wasi', f'--sysroot={sysroot}',
-                    '-O3', '-msimd128', '-nostdlib', sysroot / 'lib/wasm32-wasi/crt1-command.o']
+                    '-O3', '-nostdlib', sysroot / 'lib/wasm32-wasi/crt1-command.o']
+        if simd:
+            compiler.append('-msimd128')
     else:
         compiler = [os.environ.get('CC', 'cc'), '-O2']
     libraries = ['-lc'] if wasm else []
@@ -49,10 +51,11 @@ parser = argparse.ArgumentParser(description=__doc__)
 stage = parser.add_mutually_exclusive_group()
 stage.add_argument('--g6', action='store_true')
 stage.add_argument('--g7', action='store_true')
+stage.add_argument('--g16', action='store_true')
 args = parser.parse_args()
 with TemporaryDirectory() as tmp:
     folder = Path(tmp)
-    trace_flags = ['-DCHECK_SCREENS'] if args.g6 or args.g7 else []
+    trace_flags = ['-DCHECK_SCREENS'] if args.g6 or args.g7 or args.g16 else []
     stock = capture(folder, 'stock', [], trace_flags)
     patches = ['rgba', 'composition']
     configs = [
@@ -77,8 +80,16 @@ with TemporaryDirectory() as tmp:
              [*FLAGS, '-DSCAN_MODES=255', '-DSCAN_HYBRID', *('-DSIMD_' + k for k in parts)])
             for name, parts in SIMD.items()
         ]
+    if args.g16:
+        from lab.bus import SIMD
+        patches.append('forced-blank')
+        base = [*FLAGS, '-DSCAN_MODES=255', '-DSCAN_HYBRID', '-DSPRITE_GROUPS']
+        configs = [
+            ('g16-scalar', ['0008-mode1'], base),
+            ('g16-simd', ['0008-mode1', 'simd-echo'], [*base, *('-DSIMD_' + k for k in SIMD['full'])]),
+        ]
     for name, extra, flags in configs:
         trace = capture(folder, name, extra + patches, ['-DVIDEO_RGBA', *trace_flags, *flags],
-                        wasm=args.g7)
+                        wasm=args.g7 or args.g16, simd=args.g7 or name == 'g16-simd')
         subprocess.run(['cmp', stock, trace], check=True)
         print(f'PASS {name} matched {trace.stat().st_size:,} bytes', flush=True)

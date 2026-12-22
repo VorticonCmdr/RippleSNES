@@ -14,8 +14,8 @@ translated game code or assets belong in the core.
 [G9 interpreter](g9.md), [G10 browser scheduling](g10.md),
 [G11 saves and playback](g11.md), the first
 [G12 compatibility pass](g12.md), [G13 CPU access shortcuts](g13-results.md),
-[G14 bulk snapshots](g14-results.md) and
-[G15 forced blank](g15-results.md) are complete.
+[G14 bulk snapshots](g14-results.md), [G15 forced blank](g15-results.md)
+and [G16 empty sprite groups](g16-results.md) are complete.
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -53,8 +53,10 @@ scanlines directly while keeping field, sprite and Mode 7 state. The
 default reference build stays unchanged. The [G15 rendering profile](render-results.md)
 found that backgrounds and final color output account for most video
 time. Skipping transparent sprite groups gave the largest measured gain
-among three isolated experiments. Test dense sprites first, then evaluate
-decoded palettes and priority reuse separately before adoption.
+among three isolated experiments. [G16](g16-results.md) skips empty
+groups and merges adjacent occupied groups to limit the cost for
+dense scenes. Evaluate decoded palettes and priority reuse
+separately before adoption.
 
 ## Starting evidence and goals
 

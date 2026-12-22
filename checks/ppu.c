@@ -164,6 +164,60 @@ static void all_writes(Ppu *p) {
 
 #include "simd.h"
 
+#ifdef SPRITE_GROUPS
+static void sprite_groups(Ppu *p) {
+    // All possible occupancy masks, including only the first or last lane.
+    uint8_t bytes[18] = {0};
+    bytes[0] = bytes[17] = 0xff;
+    for (unsigned mask = 0; mask < 65536; ++mask) {
+        for (int i = 0; i < 16; ++i)
+            bytes[i + 1] = mask & (1u << i) ? 0x81 : 0;
+        assert(sprites_empty(bytes + 1) == !mask);
+    }
+
+    // One opaque pixel among stale priority bytes. Exercise every group
+    // boundary, both palette classes, all priorities and both screens.
+    ppu_reset(p);
+    p->forcedBlank = false;
+    p->mode = 1;
+    p->pseudoHires = true;
+    p->layer[4].mainScreenEnabled = p->layer[4].subScreenEnabled = true;
+    active_layers(p);
+    memset(p->objPriorityBuffer, 3, sizeof p->objPriorityBuffer);
+    for (int x = 0; x < 256; ++x) {
+        unsigned obj = x & 1 ? 0x81 : 0xff;
+        unsigned layer = x & 1 ? 6 : 4;
+        p->objPixelBuffer[x] = obj;
+        p->objPriorityBuffer[x] = x & 3;
+        Scanline row;
+        scan_render(p, 1, &row);
+        for (int i = 0; i < 256; ++i) {
+            assert(row.main[i] == row.sub[i]);
+            if (i == x) {
+                assert((row.main[i] & 255) == obj);
+                assert(((row.main[i] >> LAYER_SHIFT) & 7) == layer);
+            } else assert(row.main[i] == 0);
+        }
+        p->objPixelBuffer[x] = 0;
+    }
+
+    // Exhaust the 16-group occupancy patterns too. Alternate the occupied
+    // lane between the first and last byte of each group.
+    for (unsigned groups = 0; groups < 65536; ++groups) {
+        for (int i = 0; i < 16; ++i) {
+            int x = i * 16 + (i & 1 ? 0 : 15);
+            p->objPixelBuffer[x] = groups & (1u << i) ? 0x8f : 0;
+        }
+        Scanline row;
+        scan_render(p, 1, &row);
+        for (int x = 0; x < 256; ++x) {
+            assert((row.main[x] & 255) == p->objPixelBuffer[x]);
+            assert(row.main[x] == row.sub[x]);
+        }
+    }
+}
+#endif
+
 int main(void) {
 #ifdef SIMD_CONVERT
     test_color();
@@ -177,6 +231,9 @@ int main(void) {
     ppu_setPixelOutputFormat(p, ppu_pixelOutputFormatBGRX);
 #ifdef TILE_ROWS
     all_writes(p);
+#endif
+#ifdef SPRITE_GROUPS
+    sprite_groups(p);
 #endif
     hot(p);
     for (int frame = 0; frame < 32; frame++) {
