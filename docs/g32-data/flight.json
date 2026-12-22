@@ -1,0 +1,258 @@
+{
+  "modules": {
+    "simd": "93336a04f103da6ec2717467ecd0c7efebd5f76b1bea12563f831c984522c7b1",
+    "scalar": "ae2f2065e5f5534f625d081a7b9a4e7362cb95fc6c110d618e34f969a3b6f09d"
+  },
+  "ripple": {
+    "frames": 6400,
+    "starts": [
+      201,
+      816,
+      1212,
+      1962,
+      3512,
+      4932
+    ],
+    "firstSound": 159,
+    "pairs": 5111480
+  },
+  "response": 5717,
+  "changes": 684,
+  "revision": "e466fef5b122825090097eb78370638d554fd492",
+  "snes9x": {
+    "frames": 6400,
+    "starts": [
+      197,
+      810,
+      1191,
+      1963,
+      3509,
+      4836
+    ],
+    "firstSound": 161,
+    "pairs": 3411905
+  },
+  "launch": {
+    "ripple": {
+      "pictures": 180,
+      "duration": 1300
+    },
+    "snes9x": {
+      "pictures": 180,
+      "duration": 1210
+    },
+    "matched": 164
+  },
+  "checkpoints": [
+    {
+      "scene": "intro",
+      "frame": 300,
+      "same": 161,
+      "best": 0,
+      "offset": -12,
+      "rippleDb": [
+        -25.1,
+        -21.6
+      ],
+      "referenceDb": [
+        -25.2,
+        -19.6
+      ]
+    },
+    {
+      "scene": "flyby",
+      "frame": 460,
+      "same": 6883,
+      "best": 0,
+      "offset": -31,
+      "rippleDb": [
+        -20.2,
+        -15.5
+      ],
+      "referenceDb": [
+        -20.7,
+        -16
+      ]
+    },
+    {
+      "scene": "title",
+      "frame": 950,
+      "same": 2132,
+      "best": 45,
+      "offset": -24,
+      "rippleDb": [
+        -21.9,
+        -20.8
+      ],
+      "referenceDb": [
+        -21.1,
+        -20.1
+      ]
+    },
+    {
+      "scene": "controls",
+      "frame": 1300,
+      "same": 64,
+      "best": 0,
+      "offset": -29,
+      "rippleDb": [
+        -31.4,
+        -30.1
+      ],
+      "referenceDb": [
+        -30.8,
+        -29.7
+      ]
+    },
+    {
+      "scene": "game",
+      "frame": 1800,
+      "same": 72,
+      "best": 0,
+      "offset": -67,
+      "rippleDb": [
+        -30.8,
+        -30.5
+      ],
+      "referenceDb": [
+        -29.9,
+        -30.3
+      ]
+    },
+    {
+      "scene": "map",
+      "frame": 2300,
+      "same": 63,
+      "best": 0,
+      "offset": -6,
+      "rippleDb": [
+        -23,
+        -22
+      ],
+      "referenceDb": [
+        -23.3,
+        -22.3
+      ]
+    },
+    {
+      "scene": "briefing",
+      "frame": 3250,
+      "same": 2005,
+      "best": 1970,
+      "offset": -4,
+      "rippleDb": [
+        -38.5,
+        -38.5
+      ],
+      "referenceDb": [
+        -37.7,
+        -37.7
+      ]
+    },
+    {
+      "scene": "hangar",
+      "frame": 4100,
+      "same": 15138,
+      "best": 0,
+      "offset": -44,
+      "rippleDb": [
+        -19.2,
+        -16.5
+      ],
+      "referenceDb": [
+        -19.4,
+        -16.6
+      ]
+    },
+    {
+      "scene": "tunnel",
+      "frame": 4550,
+      "same": 23825,
+      "best": 0,
+      "offset": -87,
+      "rippleDb": [
+        -13.5,
+        -13.4
+      ],
+      "referenceDb": [
+        -13.5,
+        -13.5
+      ]
+    },
+    {
+      "scene": "base",
+      "frame": 5150,
+      "same": 21408,
+      "best": 0,
+      "offset": -103,
+      "rippleDb": [
+        -19,
+        -18.4
+      ],
+      "referenceDb": [
+        -17.7,
+        -17.9
+      ]
+    },
+    {
+      "scene": "takeoff",
+      "frame": 5600,
+      "same": 14069,
+      "best": 10276,
+      "offset": -118,
+      "rippleDb": [
+        -13.3,
+        -15.2
+      ],
+      "referenceDb": [
+        -10.9,
+        -16.4
+      ]
+    },
+    {
+      "scene": "steer",
+      "frame": 5770,
+      "same": 15051,
+      "best": 5673,
+      "offset": -11,
+      "rippleDb": [
+        -11,
+        -15.9
+      ],
+      "referenceDb": [
+        -10.4,
+        -15.6
+      ]
+    },
+    {
+      "scene": "flight",
+      "frame": 5950,
+      "same": 9857,
+      "best": 9508,
+      "offset": -1,
+      "rippleDb": [
+        -10.2,
+        -15.4
+      ],
+      "referenceDb": [
+        -15.4,
+        -10.1
+      ]
+    },
+    {
+      "scene": "after bomb",
+      "frame": 6220,
+      "same": 24902,
+      "best": 11819,
+      "offset": -16,
+      "rippleDb": [
+        -9.9,
+        -13.3
+      ],
+      "referenceDb": [
+        -9.1,
+        -13.2
+      ]
+    }
+  ]
+}

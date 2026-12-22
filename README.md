@@ -65,6 +65,13 @@ revision. That same trick works with a tap on a tablet. For games like
 *Mario Paint* and *Cannon Fodder*, RippleSNES can emulate the
 [SNES mouse](docs/g22.md) the games already support.
 
+Then I tried *Star Fox*. Its cartridge has a second processor, the
+Super FX, that draws the game's polygons. That gave me a new test for
+rewind. Could I save while the chip was halfway through writing pixels,
+load the save in the other Wasm build and get the same flight back?
+[The G32 tests](docs/g32.md) did that on the first flight over Corneria.
+Support is experimental and limited to the original MARIO board.
+
 ## Build and play
 
 You'll need Node.js, Python 3.10+, `patch` and the WASI SDK. From the
@@ -74,7 +81,7 @@ The [toolchain guide](docs/README.md#build-and-play) also covers separate
 
 ```sh
 export WASI_SDK_PATH=/absolute/path/to/wasi-sdk
-npm run g25:build
+npm run g32:build
 npm run start:isolated
 ```
 
@@ -95,6 +102,9 @@ links to the results from each milestone.
 - The [MIT-licensed](LICENSE) wrapper, browser controls and optional hardware
   paths build on the earlier static recompilation experiments. The interpreter
   does not depend on a lifter, translated regions or a game manifest.
+- [ares](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/component/processor/gsu)
+  served as a reference for Super FX behavior. The player includes the
+  [ares license notice](core/ares.license.txt).
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their
   [Space Grotesk](web/space-grotesk.license.txt) and
   [IBM Plex Mono](web/ibm-plex-mono.license.txt) licenses.

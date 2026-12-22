@@ -1,0 +1,16 @@
+Device snapshots include the region as the first console field after
+the cartridge header. Reject a mismatch before touching the live console.
+Preserve the version 4 MARIO layout used by G30 and G31.
+
+--- a/snes/snes_other.c
++++ b/snes/snes_other.c
+@@ -180,6 +180,9 @@
+   uint32_t id = 0, version = 0, length = 0;
+   sh_handleInts(sh, &id, &version, &length, NULL);
+   bool cartMatch = cart_handleTypeState(snes->cart, sh);
++  // snes_handleState starts with palTiming. Check it before deserializing.
++  if(snes->cart->device && (sh->offset >= sh->allocSize ||
++      sh->data[sh->offset] != snes->palTiming)) cartMatch = false;
+   if(id != 0x4653534c || version != stateVersion || length != size || !cartMatch) {
+     sh_free(sh);
+     return false;

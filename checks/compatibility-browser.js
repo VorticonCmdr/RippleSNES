@@ -5,7 +5,8 @@ import { boards, expansion, extended } from './boards.js'
 import { cartridge } from './cartridge.js'
 import { boardRom, instructionProgram, pixelProgram } from './gsu-rom.js'
 
-const pixels = process.argv.includes('--gsu-pixels')
+const mario = process.argv.includes('--mario')
+const pixels = mario || process.argv.includes('--gsu-pixels')
 const interpreter = pixels || process.argv.includes('--gsu-cpu')
 const gsu = interpreter || process.argv.includes('--gsu')
 
@@ -57,7 +58,7 @@ async function exercise(browser, schedule) {
     if (gsu) {
       const probe = pixels ? pixelProgram(4, 512) : interpreter ? instructionProgram(512) : boardRom(10, false, 512)
       await page.setInputFiles('#rom', file(probe, 'probe.smc'))
-      const label = interpreter ? 'experimental' : 'board only'
+      const label = mario ? 'MARIO' : interpreter ? 'experimental' : 'board only'
       await page.waitForSelector('#region:text("Super FX · ' + label + ' · NTSC")')
       await page.waitForSelector('#pause:enabled')
       if (await page.isVisible('#resume')) await page.click('#resume')

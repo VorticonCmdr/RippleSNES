@@ -38,7 +38,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           interpreter=None, costs=None, tools=False, compat=False, shortcuts=False, bulk=False,
           blank=False, sprite_groups=False, palette=False, reuse_priorities=False, mapped_reads=False,
           pointing=False, mouse=False, devices=False, test_device=False, gsu=False, gsu_cpu=False,
-          gsu_timing=False, gsu_pixels=False, line_probe=None, symbols=None,
+          gsu_timing=False, gsu_pixels=False, region_guard=False, line_probe=None, symbols=None,
           trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
@@ -102,6 +102,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         patches.append('g26-devices')
     if gsu:
         patches.append('g27-board')
+        if region_guard:
+            patches.append('g32-region')
     if set(trials) - {'blank'}:
         patches.append('profile-trials')
     if 'blank' in trials:
@@ -230,6 +232,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   pointing=version >= 20, mouse=version >= 22, variant='direct',
                   devices=version >= 26, test_device=test_device, gsu=version >= 27,
                   gsu_cpu=version >= 28, gsu_timing=version >= 29, gsu_pixels=version >= 30,
+                  region_guard=version >= 32,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -246,6 +249,8 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
             shutil.copyfile(Path(tmp) / 'player.wasm', scalar_trial)
         index = site / 'index.html'
         attributes = 'data-simd data-gsu-cpu' if version >= 28 else 'data-simd'
+        if version >= 32:
+            attributes += ' data-mario'
         index.write_text(index.read_text().replace('<html ', f'<html {attributes} ', 1))
     if profile and version == 12:
         # Keep all experimental players separate from the G12 control.
@@ -330,6 +335,8 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g32', action='store_true', help='build the public player with original Super FX support')
+    parser.add_argument('--g32-pair', action='store_true', help='compare G25 and G32 on ordinary cartridges')
     parser.add_argument('--g31', action='store_true', help='build the isolated MARIO integration player')
     parser.add_argument('--g30', action='store_true', help='build the isolated MARIO pixel interpreter')
     parser.add_argument('--g30-pair', action='store_true', help='build G29 and G30 pixel players')
@@ -375,8 +382,8 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31) if getattr(args, f'g{n}')]
-    pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30) if getattr(args, f'g{n}_pair')]
+    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32) if getattr(args, f'g{n}')]
+    pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32) if getattr(args, f'g{n}_pair')]
     selections = len(stages + players + pairs) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')
@@ -386,14 +393,15 @@ if __name__ == '__main__':
             parser.error('matrix builds select their own options')
     timing = bus.TIMING[args.timing][1] if args.timing else ()
     if players:
-        site = ROOT / (f'build/g{players[0]}/site' if players[0] >= 27 else 'build/site')
+        site = ROOT / (f'build/g{players[0]}/site' if 27 <= players[0] <= 31 else 'build/site')
         worker_site(site, players[0])
     elif pairs:
         version = pairs[0]
         root = ROOT / f'build/g{version}'
         if args.g26_pair:
             worker_site(root / 'fixture', version, test_device=True)
-        worker_site(root / f'g{version - 1}', version - 1)
+        previous = 25 if args.g32_pair else version - 1
+        worker_site(root / f'g{previous}', previous)
         worker_site(root / 'site', version,
                     line_probe=root / 'lines.wasm' if args.g15_pair else None,
                     scalar_trial=root / 'scalar-trial.wasm' if args.g18_pair else None)

@@ -8,14 +8,15 @@ to build the player. See the [work plan](work-plan.md).
 The [cartridge expansion roadmap](work-plan.md#cartridge-expansion-roadmap)
 covers the [G26 device interface](g26.md), [G27 Super FX board](g27.md),
 [G28 instruction interpreter](g28.md), [G29 pipeline and timing](g29.md),
-[G30 pixel operations](g30.md) and [G31 system integration](g31.md).
-The development player reaches controllable flight in Star Fox USA 1.2.
-Launch timing differs from Snes9x. Full-game compatibility is unverified.
-The public player still rejects cartridges that require a coprocessor.
+[G30 pixel operations](g30.md), [G31 system integration](g31.md) and
+[G32 persistence and compatibility](g32.md). The G32 local build supports
+the original Super FX (MARIO) board experimentally. Star Fox USA 1.2
+reaches controllable flight. Launch timing differs from Snes9x and
+full-game compatibility is unverified. Later boards remain unsupported.
 
 ## Touch and mouse pointing
 
-Build the current player with `npm run g25:build` and start it with
+Build the current player with `npm run g32:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,
@@ -477,9 +478,9 @@ To serve the isolated comparison build, also set
   does not depend on a lifter, translated regions or a game manifest.
 - [ares](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/component/processor/gsu)
   provided the GSU behavior reference and optional comparison core for G28 through G30.
-  The development build includes the [ares notice](../core/ares.license.txt).
+  Super FX builds include the [ares notice](../core/ares.license.txt).
 - [Snes9x](https://github.com/snes9xgit/snes9x/tree/e466fef5b122825090097eb78370638d554fd492)
-  is the optional external reference for G31. It has its own
+  is the optional external reference for G31 and G32. It has its own
   [license](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/LICENSE)
   and is built separately for local tests. No Snes9x code ships in the player.
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their

@@ -332,6 +332,12 @@ async function prepare() {
     if (core.save_state) enableTools()
     screen.dataset.module = loadedModule
   }
+  if (document.documentElement.hasAttribute('data-mario')) {
+    $('expansions').innerHTML =
+      'Original Super FX (MARIO) support is experimental. Star Fox USA 1.2 was tested through the first flight. ' +
+      'Later Super FX boards and other expansion chips are unsupported. ' +
+      '<a href="ares.license.txt">ares license</a>.'
+  }
   if (compat) $('maps').textContent = 'LoROM, HiROM, ExHiROM and 8 MiB big-first ExLoROM'
   if (!worker || !config.offscreen) drawing = presenter(screen)
   screen.dataset.thread = worker ? 'worker' : 'main'
@@ -655,6 +661,8 @@ async function load(file, record = recordingMode, recordPorts) {
     }
     if (!mapper) {
       const chip = boardName(board)
+      if (chip === 'Super FX' && document.documentElement.hasAttribute('data-mario'))
+        throw Error('Unsupported or invalid Super FX cartridge. Only original MARIO boards with 512 KiB or 1 MiB ROM are supported.')
       if (chip)
         throw Error('This header indicates ' + chip + '. This expansion chip is unsupported.')
       throw Error(
@@ -689,9 +697,11 @@ async function load(file, record = recordingMode, recordPorts) {
     capture?.begin(file.name, digest, mapper, pal, bytes)
     loaded = true
     $('session').textContent = file.name
-    const superFX = document.documentElement.hasAttribute('data-gsu-cpu')
-      ? 'Super FX · experimental'
-      : 'Super FX · board only'
+    const superFX = document.documentElement.hasAttribute('data-mario')
+      ? 'Super FX · MARIO'
+      : document.documentElement.hasAttribute('data-gsu-cpu')
+        ? 'Super FX · experimental'
+        : 'Super FX · board only'
     $('region').textContent =
       ['', 'LoROM', 'HiROM', 'ExHiROM', 'ExLoROM', superFX][mapper] + (pal ? ' · PAL' : ' · NTSC')
     await start()
