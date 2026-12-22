@@ -195,7 +195,7 @@ and check whether a different group size helps.
 
 ## Reproduce
 
-Use the [build prerequisites](../README.md#build-and-play) and Playwright
+Use the [build prerequisites](README.md#build-and-play) and Playwright
 browsers. For engines installed under `build/browsers`, set
 `export PLAYWRIGHT_BROWSERS_PATH="$PWD/build/browsers"`. Generated inputs
 require no game files.

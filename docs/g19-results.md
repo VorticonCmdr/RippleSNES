@@ -155,7 +155,7 @@ for programs that spend most of their time waiting for interrupts.
 
 ## Reproduce
 
-See the [build prerequisites](../README.md#build-and-play). Run
+See the [build prerequisites](README.md#build-and-play). Run
 `npm run g19:build` for the standalone site. The commands below use
 `build/g19/g18` and `build/g19/site` for isolated comparison and require
 a native C compiler, Node, Playwright and installed browser engines.

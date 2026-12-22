@@ -114,7 +114,7 @@ largest observed slowdown at 0.81%.
 
 ## Reproduce
 
-See the [build prerequisites](../README.md#build-and-play). Use
+See the [build prerequisites](README.md#build-and-play). Use
 `npm run g17:build` for the standalone site. The paired commands use
 `build/g17/g16` and `build/g17/site`. The checks require a native C
 compiler, WASI Clang, Node and Playwright. For local browser installs

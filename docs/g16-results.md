@@ -138,7 +138,7 @@ with Brotli (+242).
 
 ## Reproduce
 
-See the [build prerequisites](../README.md#build-and-play). Use
+See the [build prerequisites](README.md#build-and-play). Use
 `npm run g16:build` for the standalone site. The following commands
 use the isolated pair at `build/g16/g15` and `build/g16/site`, a native
 C compiler, WASI Clang, Node and Playwright. For browsers installed

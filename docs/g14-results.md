@@ -132,7 +132,7 @@ is 137,918 bytes, 35,362 with Brotli (+280 compressed bytes). Scalar is
 
 ## Reproduce
 
-Follow the [build instructions](../README.md#build-and-play). Use
+Follow the [build instructions](README.md#build-and-play). Use
 `npm run g14:build` for the standalone site. The following comparison
 commands build to `build/g14/g13` and `build/g14/site` and leave
 `build/site` untouched. They use generated inputs, a native C compiler,

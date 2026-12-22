@@ -129,7 +129,7 @@ size rose by 115 bytes for SIMD and 187 for scalar.
 
 ## Reproduce the comparison
 
-Use the [build prerequisites](../README.md#build-and-play), a native C
+Use the [build prerequisites](README.md#build-and-play), a native C
 compiler, Node, Playwright and installed browsers. The pair build writes
 the release to `build/g13/site` and the control to `build/g13/g12`,
 leaving `build/site` alone. Serve only the desired site directory.

@@ -170,7 +170,7 @@ cold startup. None of these times contributes to the speedups.
 
 ## Reproduce
 
-Use the [build prerequisites](../README.md#build-and-play), Node,
+Use the [build prerequisites](README.md#build-and-play), Node,
 Playwright and installed browser engines. The comparison build writes
 to `build/overall/` and leaves the served player alone.
 

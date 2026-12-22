@@ -180,7 +180,7 @@ denotes that G12 control.
 
 ## Reproduce
 
-Use the [build prerequisites](../README.md#build-and-play), Node,
+Use the [build prerequisites](README.md#build-and-play), Node,
 Playwright, Chrome and the installed Firefox and WebKit engines. The
 default commands use generated inputs only.
 

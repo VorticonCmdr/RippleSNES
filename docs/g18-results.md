@@ -140,7 +140,7 @@ in the paired build. The browser never selects it.
 
 ## Reproduce
 
-See the [build prerequisites](../README.md#build-and-play). Use
+See the [build prerequisites](README.md#build-and-play). Use
 `npm run g18:build` for the standalone site. The paired commands use
 `build/g18/g17` and `build/g18/site`. The checks require a native C
 compiler, WASI Clang, Node and Playwright. For local browser installs

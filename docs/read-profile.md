@@ -246,7 +246,7 @@ tests. The results here are for the SIMD path on one machine.
 
 ## Reproduce
 
-Use the [build prerequisites](../README.md#build-and-play), Node,
+Use the [build prerequisites](README.md#build-and-play), Node,
 Playwright and installed browser engines. The following Bash commands
 run the seven generated workloads without private inputs. Reports go
 under `build/reads/`. The comparison scripts call the G18 control

@@ -109,7 +109,7 @@ Brotli (−92). The production modules contain no scanline counter.
 
 ## Reproduce
 
-See the [build instructions](../README.md#build-and-play). Use
+See the [build instructions](README.md#build-and-play). Use
 `npm run g15:build` for the standalone site. The following commands
 build to `build/g15/g14` and `build/g15/site` and leave `build/site`
 untouched. They use generated inputs, a native C compiler, Node,
