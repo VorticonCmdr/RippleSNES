@@ -11,3 +11,4 @@
 *.lss
 __pycache__/
 .DS_Store
+*.ripple.json

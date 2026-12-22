@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { cartridge } from './cartridge.js'
 
@@ -18,7 +19,28 @@ try {
       if (!req.url().startsWith(url) || req.method() !== 'GET')
         errors.push('Unexpected request ' + req.url())
     })
-    await page.goto(url)
+    // Count frames coalesced by the live player separately from uncapped timings.
+    await page.addInitScript(() => {
+      const proto = CanvasRenderingContext2D.prototype
+      const put = proto.putImageData
+      proto.putImageData = function (...args) {
+        if (this.canvas.id !== 'screen') return put.apply(this, args)
+        const previous = Number(this.canvas.dataset.frame)
+        const start = performance.now()
+        put.apply(this, args)
+        const elapsed = performance.now() - start
+        queueMicrotask(() => {
+          const frame = Number(this.canvas.dataset.frame)
+          if (!previous) window.draws = { count: 0, skipped: 0, ms: 0 }
+          else {
+            window.draws.count++
+            window.draws.skipped += frame - previous - 1
+            window.draws.ms += elapsed
+          }
+        })
+      }
+    })
+    await page.goto(mobile ? url : url + '?record')
     await page.waitForSelector('#choose:enabled')
     const label = mobile ? 'phone' : 'desktop'
     await page.screenshot({ path: 'build/' + label + '.png' })
@@ -53,6 +75,19 @@ try {
     await color(255)
     await page.click('#pause')
     await page.waitForSelector('#resume')
+    if (!mobile) {
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.click('#saveReplay'),
+      ])
+      const path = 'build/recorded.ripple.json'
+      await download.saveAs(path)
+      writeFileSync('build/pad.sfc', cartridge())
+      const { select } = await import('../lab/suite.js')
+      const [{ frames }] = select(path, 'recorded')
+      assert.equal(frames.length, Number(await page.getAttribute('#screen', 'data-frame')))
+      assert.ok(frames.some(([p1, p2]) => p1 === 1 && p2 === 0))
+    }
     await page.click('#resume')
     await load(Buffer.alloc(32768))
     await page.waitForSelector('#error')
@@ -73,6 +108,12 @@ try {
     assert.ok(ntsc >= 56 && ntsc <= 64, 'NTSC rate ' + ntsc)
     assert.equal(await page.isVisible('#error'), false)
     console.log(label, 'passed', fps, 'PAL fps,', ntsc, 'NTSC fps')
+    const presentation = await page.evaluate(() => ({
+      ...window.draws,
+      underruns: Number(document.getElementById('screen').dataset.underruns),
+    }))
+    assert.ok(presentation.count > 0 && presentation.skipped >= 0)
+    console.log('ExHiROM after priming', presentation)
     if (!mobile && process.env.RIPPLE_ROM) {
       await input.setInputFiles(process.env.RIPPLE_ROM)
       await page.waitForFunction(

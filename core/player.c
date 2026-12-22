@@ -3,10 +3,12 @@
 #include <string.h>
 
 // The browser has no WASI console. Suppress LakeSnes diagnostic prints.
+#ifdef __wasm__
 int printf(const char *format, ...) {
     (void)format;
     return 0;
 }
+#endif
 
 static Snes *console;
 static uint8_t input[0x800000 + 512];

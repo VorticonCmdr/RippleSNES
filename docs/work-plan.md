@@ -7,6 +7,9 @@ dependency. The compiler experiment that motivated this project remains
 separate. No address lists, per-title patches, ROM checksums for admission,
 translated game code or assets belong in the core.
 
+[G0 player](g0.md) and [G1 verification](g1.md) are complete. The
+[G1 baseline measurements](g1-results.md) provide the comparison for G2.
+
 ## Starting evidence and goals
 
 In the precursor experiment on Apple M1 Max, Chrome 159 measured the following

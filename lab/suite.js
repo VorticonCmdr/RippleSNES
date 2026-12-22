@@ -1,0 +1,203 @@
+import { readFileSync, statSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { createHash } from 'node:crypto'
+import { cartridge } from '../checks/cartridge.js'
+
+export const variants = ['stock', 'mode1', 'events', 'both']
+export const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
+
+// All offsets below are CPU bank 00. The same program can live under any mapper.
+export function raster(mapper, pal, cycling) {
+  const rom = cartridge(mapper, pal)
+  const base = [0, 0, 0x8000, 0x408000][mapper]
+  const put = (address, bytes) => rom.set(bytes, base + address - 0x8000)
+  const code = []
+  const write = (address, value) => code.push(0xa9, value, 0x8d, address & 255, address >> 8)
+  const word = (address, value) => {
+    write(address, value & 255)
+    write(address + 1, value >> 8)
+  }
+  put(0xffd6, [2, Math.ceil(Math.log2(rom.length / 1024)), 3]) // battery RAM, 8 KiB
+  // Native mode. Exercise M/X = 00, 01, 10 and 11. Leave evidence in WRAM.
+  // prettier-ignore
+  code.push(0x78,0x18,0xfb,0xc2,0x30,
+    0xa2,0x34,0x12,0x86,0x10,
+    0xe2,0x10,0xa9,0x78,0x56,0x85,0x12,
+    0xc2,0x10,0xe2,0x20,0xa2,0xcd,0xab,0x86,0x14,
+    0xe2,0x10,0xa9,0xef,0x85,0x16)
+  const sram = mapper === 1 ? [0, 0, 0x70] : [0, 0x60, 0]
+  code.push(0xa9, 0x5a, 0x8f, ...sram, 0xaf, ...sram, 0x85, 0x17)
+
+  // Channel 0 copies 256 colors then 256 bytes of nonempty tiles.
+  function dma(mode, reg, address, count) {
+    write(0x4300, mode)
+    write(0x4301, reg)
+    word(0x4302, address)
+    write(0x4304, 0)
+    word(0x4305, count)
+    write(0x420b, 1)
+  }
+  write(0x2100, 0x80)
+  write(0x2121, 0)
+  put(
+    0x9000,
+    Array.from({ length: 512 }, (_, i) => (i & 1 ? (i * 27) & 127 : (i * 5 + 31) & 255)),
+  )
+  dma(0, 0x22, 0x9000, 512)
+  write(0x2115, 0x80)
+  word(0x2116, 0)
+  put(
+    0x9200,
+    Array.from({ length: 256 }, (_, i) => (i * 31 + 73) & 255),
+  )
+  dma(1, 0x18, 0x9200, 256)
+  for (let i = 0; i < 4; i++) write(0x2107 + i, 0x20)
+  write(0x212c, 0x1f)
+  write(0x2105, 1)
+  for (const reg of [0x211b, 0x211e]) {
+    write(reg, 0)
+    write(reg, 1)
+  }
+  // Direct HDMA writes three visible brightness bands, then terminates.
+  put(0x9300, [64, 15, 64, 3, 100, 11, 0])
+  word(0x4310, 0)
+  word(0x4312, 0x9300)
+  write(0x4314, 0)
+  write(0x420c, 2)
+  write(0x2100, 15)
+  word(0x4209, 96)
+  write(0x4200, 0xa1) // NMI, V IRQ, automatic controller reads
+  code.push(0x58, 0xcb, 0xe6, 0x02, 0x80, 0xfb) // CLI, WAI, INC $02, BRA WAI
+  put(0x8000, code)
+  put(0xffea, [0, 0x88])
+  put(0xffee, [0x40, 0x88])
+  // Sample previous pad latch and scroll once per VBlank.
+  // prettier-ignore
+  put(0x8800,[0x48,0xad,0x10,0x42,0xe6,0x00,
+    0xad,0x19,0x42,0x45,0x00,0x8d,0x0d,0x21,0x9c,0x0d,0x21,
+    ...(cycling?[0xa5,0x00,0x29,7,0x8d,0x05,0x21]:[]),0x68,0x40])
+  put(0x8840, [0x48, 0xad, 0x11, 0x42, 0xe6, 0x01, 0x68, 0x40])
+  return rom
+}
+
+// Upload a tiny original SPC700 noise instrument through the IPL port handshake.
+export function sound() {
+  const rom = cartridge()
+  const spc = []
+  for (const [reg, value] of [
+    [0x6c, 0x3c],
+    [0x0c, 85],
+    [0x1c, 75],
+    [0, 96],
+    [1, 64],
+    [5, 0],
+    [7, 96],
+    [0x3d, 1],
+    [0x4c, 1],
+  ]) {
+    spc.push(0x8f, reg, 0xf2, 0x8f, value, 0xf3) // MOV dp,#imm
+  }
+  spc.push(0x2f, 0xfe) // BRA forever
+  const code = [0x78]
+  const port = (index, v) => code.push(0xa9, v, 0x8d, 0x40 + index, 0x21)
+  const wait = (value) => code.push(0xad, 0x40, 0x21, 0xc9, value, 0xd0, 0xf9)
+  wait(0xaa)
+  port(2, 0)
+  port(3, 2)
+  port(1, 1)
+  port(0, 0xcc)
+  wait(0xcc)
+  spc.forEach((v, i) => {
+    port(1, v)
+    port(0, i)
+    wait(i)
+  })
+  port(2, 0)
+  port(3, 2)
+  port(1, 0)
+  port(0, spc.length + 1)
+  code.push(0x80, 0xfe)
+  rom.set(code)
+  return rom
+}
+
+export function padText(frames) {
+  return frames
+    .map((pair) => pair.map((v) => v.toString(16).padStart(3, '0')).join(' ') + '\n')
+    .join('')
+}
+
+export function parsePads(text) {
+  return text
+    .replace(/\r?\n$/, '')
+    .split(/\r?\n/)
+    .map((line, i) => {
+      if (!/^[a-f0-9]{3} [a-f0-9]{3}$/i.test(line))
+        throw Error('Invalid pad masks on line ' + (i + 1))
+      return line.split(' ').map((value) => parseInt(value, 16))
+    })
+}
+
+export function suite(manifest) {
+  const cases = []
+  const frames = Array.from({ length: 1000 }, (_, i) => [(i * 23) & 4095, (i * 17 + 1) & 4095])
+  for (const mapper of [1, 2, 3])
+    for (const pal of [false, true]) {
+      const cycling = pal
+      const id = ['', 'lo', 'hi', 'exhi'][mapper] + (pal ? '-modes-pal' : '-tiles-ntsc')
+      cases.push({
+        id,
+        mapper,
+        pal,
+        rom: raster(mapper, pal, cycling),
+        frames,
+        kind: 'raster',
+        check: 24,
+      })
+    }
+  cases.push({ id: 'noise', mapper: 1, pal: false, rom: sound(), frames, kind: 'sound', check: 24 })
+  cases.push({
+    id: 'pads',
+    mapper: 1,
+    pal: false,
+    rom: cartridge(),
+    frames,
+    kind: 'pads',
+    check: 24,
+  })
+  if (manifest)
+    for (const entry of JSON.parse(readFileSync(manifest, 'utf8'))) {
+      const { id, mapper, pal } = entry
+      if (
+        !/^[a-z][a-z0-9-]{0,62}$/.test(id) ||
+        typeof id !== 'string' ||
+        cases.some((c) => c.id === id) ||
+        ![1, 2, 3].includes(mapper) ||
+        typeof pal !== 'boolean'
+      )
+        throw Error('Invalid or duplicate replay ID, mapper or region')
+      const path = resolve(dirname(manifest), entry.rom)
+      const size = statSync(path).size
+      if (size < 32768 || size > 0x800000 + 512 || ![0, 512].includes(size % 32768))
+        throw Error(id + ' invalid ROM length')
+      const rom = readFileSync(path)
+      if (sha(rom) !== entry.sha256) throw Error(id + ' cartridge digest mismatch')
+      if ((typeof entry.inputs === 'string') === (typeof entry.pads === 'string'))
+        throw Error('Provide either inputs or a pads path')
+      const frames = parsePads(
+        entry.inputs ?? readFileSync(resolve(dirname(manifest), entry.pads), 'utf8'),
+      )
+      cases.push({ id, mapper, pal, rom, frames, kind: 'private', check: frames.length })
+    }
+  return cases
+}
+
+export function select(manifest, ids, defaults) {
+  const all = suite(manifest)
+  if (!ids && !defaults) return all
+  return (ids ? ids.split(',') : defaults).map((id) => {
+    const row = all.find((c) => c.id === id)
+    if (!row) throw Error('Unknown workload ' + id)
+    return row
+  })
+}

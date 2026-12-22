@@ -63,6 +63,24 @@ Then run `npm run test:browser`. Screenshots of the empty player go into
 cartridge for an additional audio check. Use one that plays audio within
 30 seconds of reset.
 
+## G1 correctness and benchmark suite
+
+With a native C compiler installed, build the test matrix and compare
+every frame against LakeSnes. Browser benchmarks also need Playwright
+and Google Chrome.
+
+```sh
+npm run lab:build
+npm run lab:check -- --self-test
+npm run lab:bench
+```
+
+[Record your own replay](http://127.0.0.1:5196/?record) on the running
+server. In this mode Restart clears cartridge RAM and starts a fresh
+recording. See the [verification guide](docs/g1.md) for private manifests,
+failure traces and additional browser engines. The [G1 results](docs/g1-results.md)
+include profiles and raw measurements.
+
 ## Sources and licenses
 
 - [LakeSnes](https://github.com/angelo-wf/LakeSnes/tree/9db90b86e46a377609305e298dd92d71cd1d4c8a)

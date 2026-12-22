@@ -1,0 +1,691 @@
+{
+  "engine": "firefox",
+  "version": "162.0",
+  "cpu": "Apple M1 Max",
+  "warmup": 600,
+  "span": 100,
+  "repeats": 2,
+  "modules": {
+    "stock": {
+      "bytes": 98351,
+      "brotli": 22631,
+      "sha256": "a2b849afb5c540f23d0feebc7ab0e448af3b00cda17cf1e89b13aad1be74b66f"
+    },
+    "mode1": {
+      "bytes": 101521,
+      "brotli": 23635,
+      "sha256": "cb36d700b21224d2e70102d6007a28bea3beb6ab9a909cd806446cc3992e2618"
+    },
+    "events": {
+      "bytes": 98796,
+      "brotli": 22783,
+      "sha256": "d3ede6cabc93c214799b25882aa88ddf915aca495a9871e810d44f9d814ae228"
+    },
+    "both": {
+      "bytes": 101966,
+      "brotli": 23780,
+      "sha256": "8427b889e8925b9af92d852bbbc72331e228497f461dc4206743adbc0b443d50"
+    },
+    "profile": {
+      "bytes": 98608,
+      "brotli": 22720,
+      "sha256": "839808db1c1593311e47dd80cf7d05d77f34da1caed30dbeed7ed9cb76e51aee"
+    }
+  },
+  "workloads": [
+    {
+      "id": "lo-tiles-ntsc",
+      "rom": "0b90de58543aa4ca54df616b497b623eb87d3f0f096529029ee6e6c59217beb1",
+      "pads": "de40720f911e06218d46a7a0c6b09d7cd9d60a6d0fbf0e1e72cd3fdaffcb5ad7",
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "instantiate": 6,
+            "load": 0,
+            "memory": 10813440,
+            "times": [
+              4.09,
+              4.07,
+              4.07,
+              4.08
+            ]
+          },
+          {
+            "name": "mode1",
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10813440,
+            "times": [
+              2.84,
+              2.93,
+              2.89,
+              2.94
+            ]
+          },
+          {
+            "name": "events",
+            "instantiate": 2,
+            "load": 0,
+            "memory": 10813440,
+            "times": [
+              3.81,
+              3.75,
+              3.69,
+              3.74
+            ]
+          },
+          {
+            "name": "both",
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10813440,
+            "times": [
+              2.52,
+              2.5,
+              3.04,
+              2.48
+            ]
+          }
+        ],
+        [
+          {
+            "name": "stock",
+            "instantiate": 3,
+            "load": 0,
+            "memory": 10813440,
+            "times": [
+              4.04,
+              4.14,
+              4.02,
+              4.11
+            ]
+          },
+          {
+            "name": "mode1",
+            "instantiate": 2,
+            "load": 0,
+            "memory": 10813440,
+            "times": [
+              2.88,
+              2.88,
+              2.9,
+              2.87
+            ]
+          },
+          {
+            "name": "events",
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10813440,
+            "times": [
+              3.67,
+              3.66,
+              3.68,
+              3.67
+            ]
+          },
+          {
+            "name": "both",
+            "instantiate": 2,
+            "load": 0,
+            "memory": 10813440,
+            "times": [
+              2.47,
+              2.52,
+              2.46,
+              2.47
+            ]
+          }
+        ]
+      ],
+      "profile": {
+        "name": "profile",
+        "instantiate": 4,
+        "load": 0,
+        "memory": 10813440,
+        "times": [
+          4.17,
+          4.14,
+          4.13,
+          4.13
+        ],
+        "breakdown": {
+          "ppu": 2.51,
+          "apu": 0.2425,
+          "cpuBusClockDma": 1.1850000000000003,
+          "output": 0.20499999999999918
+        }
+      },
+      "summary": {
+        "stock": {
+          "mean": 4.077500000000001,
+          "p95": 4.14,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "mode1": {
+          "mean": 2.89125,
+          "p95": 2.94,
+          "speedup": 1.410289667099006,
+          "wins": 8,
+          "blocks": 8
+        },
+        "events": {
+          "mean": 3.70875,
+          "p95": 3.81,
+          "speedup": 1.0994270306707112,
+          "wins": 8,
+          "blocks": 8
+        },
+        "both": {
+          "mean": 2.5574999999999997,
+          "p95": 3.04,
+          "speedup": 1.594330400782014,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "hi-modes-pal",
+      "rom": "9e2d29ae53799b772a415275f678408919d21f04f985dca70bd5ec2e1088766f",
+      "pads": "de40720f911e06218d46a7a0c6b09d7cd9d60a6d0fbf0e1e72cd3fdaffcb5ad7",
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "instantiate": 4,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              4.61,
+              4.61,
+              4.7,
+              4.62
+            ]
+          },
+          {
+            "name": "mode1",
+            "instantiate": 2,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              4.5,
+              4.59,
+              4.43,
+              4.48
+            ]
+          },
+          {
+            "name": "events",
+            "instantiate": 3,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              4.17,
+              4.22,
+              4.13,
+              4.14
+            ]
+          },
+          {
+            "name": "both",
+            "instantiate": 2,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              4,
+              4.13,
+              4.07,
+              4
+            ]
+          }
+        ],
+        [
+          {
+            "name": "stock",
+            "instantiate": 4,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              4.62,
+              4.62,
+              4.67,
+              4.66
+            ]
+          },
+          {
+            "name": "mode1",
+            "instantiate": 2,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              4.51,
+              4.55,
+              4.46,
+              4.54
+            ]
+          },
+          {
+            "name": "events",
+            "instantiate": 2,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              4.13,
+              4.2,
+              4.22,
+              4.14
+            ]
+          },
+          {
+            "name": "both",
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              4.08,
+              4.05,
+              4.01,
+              4.09
+            ]
+          }
+        ]
+      ],
+      "profile": {
+        "name": "profile",
+        "instantiate": 4,
+        "load": 0,
+        "memory": 10878976,
+        "times": [
+          4.68,
+          4.68,
+          4.64,
+          4.71
+        ],
+        "breakdown": {
+          "ppu": 2.7875,
+          "apu": 0.3175,
+          "cpuBusClockDma": 1.3750000000000004,
+          "output": 0.1974999999999998
+        }
+      },
+      "summary": {
+        "stock": {
+          "mean": 4.63875,
+          "p95": 4.7,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "mode1": {
+          "mean": 4.5075,
+          "p95": 4.59,
+          "speedup": 1.0291181364392679,
+          "wins": 8,
+          "blocks": 8
+        },
+        "events": {
+          "mean": 4.168749999999999,
+          "p95": 4.22,
+          "speedup": 1.1127436281859073,
+          "wins": 8,
+          "blocks": 8
+        },
+        "both": {
+          "mean": 4.053750000000001,
+          "p95": 4.13,
+          "speedup": 1.144310823311748,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "noise",
+      "rom": "ca07d3eab12d2653f830035012f31ae53fa6c2519c2130b1b0c30262092e2214",
+      "pads": "de40720f911e06218d46a7a0c6b09d7cd9d60a6d0fbf0e1e72cd3fdaffcb5ad7",
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "instantiate": 3,
+            "load": 0,
+            "memory": 10813440,
+            "times": [
+              2.13,
+              2.12,
+              2.13,
+              2.09
+            ]
+          },
+          {
+            "name": "mode1",
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10813440,
+            "times": [
+              2.17,
+              2.13,
+              2.14,
+              2.13
+            ]
+          },
+          {
+            "name": "events",
+            "instantiate": 2,
+            "load": 0,
+            "memory": 10813440,
+            "times": [
+              1.76,
+              1.72,
+              1.73,
+              1.72
+            ]
+          },
+          {
+            "name": "both",
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10813440,
+            "times": [
+              1.71,
+              1.71,
+              1.76,
+              1.77
+            ]
+          }
+        ],
+        [
+          {
+            "name": "stock",
+            "instantiate": 4,
+            "load": 0,
+            "memory": 10813440,
+            "times": [
+              2.13,
+              2.15,
+              2.19,
+              2.12
+            ]
+          },
+          {
+            "name": "mode1",
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10813440,
+            "times": [
+              2.16,
+              2.14,
+              2.15,
+              2.13
+            ]
+          },
+          {
+            "name": "events",
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10813440,
+            "times": [
+              1.72,
+              1.74,
+              1.74,
+              1.74
+            ]
+          },
+          {
+            "name": "both",
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10813440,
+            "times": [
+              1.72,
+              1.73,
+              1.76,
+              1.74
+            ]
+          }
+        ]
+      ],
+      "profile": {
+        "name": "profile",
+        "instantiate": 3,
+        "load": 0,
+        "memory": 10813440,
+        "times": [
+          2.16,
+          2.17,
+          2.14,
+          2.17
+        ],
+        "breakdown": {
+          "ppu": 0.5175,
+          "apu": 0.245,
+          "cpuBusClockDma": 1.2025000000000001,
+          "output": 0.19500000000000006
+        }
+      },
+      "summary": {
+        "stock": {
+          "mean": 2.1325,
+          "p95": 2.19,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "mode1": {
+          "mean": 2.1437500000000003,
+          "p95": 2.17,
+          "speedup": 0.9947521865889211,
+          "wins": 2,
+          "blocks": 8
+        },
+        "events": {
+          "mean": 1.7337500000000001,
+          "p95": 1.76,
+          "speedup": 1.2299927901946646,
+          "wins": 8,
+          "blocks": 8
+        },
+        "both": {
+          "mean": 1.7375,
+          "p95": 1.77,
+          "speedup": 1.2273381294964028,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "private-ntsc",
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "instantiate": 3,
+            "load": 0,
+            "memory": 12845056,
+            "times": [
+              4.49,
+              3.99,
+              4.62,
+              4.69
+            ]
+          },
+          {
+            "name": "mode1",
+            "instantiate": 1,
+            "load": 1,
+            "memory": 12845056,
+            "times": [
+              2.99,
+              2.91,
+              3.04,
+              3.08
+            ]
+          },
+          {
+            "name": "events",
+            "instantiate": 1,
+            "load": 2,
+            "memory": 12845056,
+            "times": [
+              3.97,
+              3.45,
+              4.21,
+              4.18
+            ]
+          },
+          {
+            "name": "both",
+            "instantiate": 2,
+            "load": 0,
+            "memory": 12845056,
+            "times": [
+              2.54,
+              2.35,
+              2.57,
+              2.61
+            ]
+          }
+        ],
+        [
+          {
+            "name": "stock",
+            "instantiate": 3,
+            "load": 1,
+            "memory": 12845056,
+            "times": [
+              4.44,
+              3.97,
+              4.69,
+              4.68
+            ]
+          },
+          {
+            "name": "mode1",
+            "instantiate": 1,
+            "load": 0,
+            "memory": 12845056,
+            "times": [
+              3,
+              2.89,
+              3.02,
+              3.09
+            ]
+          },
+          {
+            "name": "events",
+            "instantiate": 1,
+            "load": 1,
+            "memory": 12845056,
+            "times": [
+              4,
+              3.48,
+              4.17,
+              4.19
+            ]
+          },
+          {
+            "name": "both",
+            "instantiate": 1,
+            "load": 0,
+            "memory": 12845056,
+            "times": [
+              2.51,
+              2.41,
+              2.57,
+              2.58
+            ]
+          }
+        ]
+      ],
+      "profile": {
+        "name": "profile",
+        "instantiate": 3,
+        "load": 1,
+        "memory": 12845056,
+        "times": [
+          4.53,
+          4.33,
+          4.76,
+          4.73
+        ],
+        "breakdown": {
+          "ppu": 2.705,
+          "apu": 0.2875,
+          "cpuBusClockDma": 1.3924999999999996,
+          "output": 0.20250000000000057
+        }
+      },
+      "summary": {
+        "stock": {
+          "mean": 4.446250000000001,
+          "p95": 4.69,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "mode1": {
+          "mean": 3.0025,
+          "p95": 3.09,
+          "speedup": 1.4808492922564533,
+          "wins": 8,
+          "blocks": 8
+        },
+        "events": {
+          "mean": 3.9562500000000003,
+          "p95": 4.21,
+          "speedup": 1.1238546603475514,
+          "wins": 8,
+          "blocks": 8
+        },
+        "both": {
+          "mean": 2.5175,
+          "p95": 2.61,
+          "speedup": 1.7661370407149954,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    }
+  ],
+  "weighted": {
+    "stock": {
+      "mean": 3.8237499999999995,
+      "p95": 4.69,
+      "speedup": 1,
+      "wins": 0,
+      "blocks": 32
+    },
+    "mode1": {
+      "mean": 3.1362499999999995,
+      "p95": 4.55,
+      "speedup": 1.219210840972499,
+      "wins": 26,
+      "blocks": 32
+    },
+    "events": {
+      "mean": 3.3918749999999998,
+      "p95": 4.22,
+      "speedup": 1.1273263313064308,
+      "wins": 32,
+      "blocks": 32
+    },
+    "both": {
+      "mean": 2.716562499999999,
+      "p95": 4.09,
+      "speedup": 1.4075693086391354,
+      "wins": 32,
+      "blocks": 32
+    }
+  },
+  "equalTitle": {
+    "stock": 3.8237500000000004,
+    "mode1": 3.13625,
+    "events": 3.391875,
+    "both": 2.7165625
+  }
+}

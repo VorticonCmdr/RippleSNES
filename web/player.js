@@ -1,3 +1,4 @@
+import { recorder } from './recorder.js'
 import { touchInput } from './touch.js'
 import { landscape } from './scene.js'
 import { keyboards, groups, keyName, gamepad } from './inputs.js'
@@ -32,6 +33,10 @@ function button(id, title, name) {
   $(id).setAttribute('aria-label', title)
   $(id).innerHTML = '<i>' + icon(name) + '</i>'
 }
+const capture = new URLSearchParams(location.search).has('record')
+  ? recorder($('saveReplay'))
+  : null
+if (capture) $('restart').title = 'New recording from power-on (clears cartridge RAM)'
 const touchMode = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches
 document.documentElement.classList.toggle('touch-mode', touchMode)
 landscape($('scene'))
@@ -264,7 +269,8 @@ async function start() {
   await play()
 }
 $('restart').onclick = () => {
-  core.reset()
+  if (capture) capture.restart(core)
+  else core.reset()
   start().catch(error)
 }
 
@@ -273,7 +279,10 @@ function pump() {
     readPads()
     while (sent - consumed < targetSamples) {
       lastTouch = [touch.frame(0), touch.frame(1)]
-      const n = core.run_frame(pads[0] | lastTouch[0], pads[1] | lastTouch[1])
+      const p1 = pads[0] | lastTouch[0],
+        p2 = pads[1] | lastTouch[1]
+      const n = core.run_frame(p1, p2)
+      capture?.frame(p1, p2)
       if (!n) throw Error('No sound returned by the console.')
       const samples = new Int16Array(core.memory.buffer, core.audio_buffer(), 2 * n).slice()
       node.port.postMessage({ samples }, [samples.buffer])
@@ -323,12 +332,14 @@ async function load(file) {
         'Choose a raw .sfc or .smc file from 32 KiB to 8 MiB, optionally with a 512-byte header.',
       )
     const bytes = new Uint8Array(await file.arrayBuffer())
+    const digest = await capture?.identify(bytes)
     new Uint8Array(core.memory.buffer, core.rom_buffer(), bytes.length).set(bytes)
     const mapper = core.load_rom(bytes.length)
     if (!mapper)
       throw Error(
         'Invalid header or unsupported cartridge. Use standard LoROM, HiROM or ExHiROM without expansion chips.',
       )
+    capture?.begin(file.name, digest, mapper, !!core.is_pal(), bytes)
     loaded = true
     $('session').textContent = file.name
     $('region').textContent =
