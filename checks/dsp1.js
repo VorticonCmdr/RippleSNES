@@ -5,8 +5,9 @@ import { concurrent, variant } from './gsu-compat-rom.js'
 import { files, session, sameState } from './gsu-session.js'
 import { boardName } from '../web/loader.js'
 
-const protocol = process.env.RIPPLE_DSP1_PROTOCOL === '1'
-const root = protocol ? 'build/g36' : 'build/g35'
+const math = process.env.RIPPLE_DSP1_MATH === '1'
+const protocol = math || process.env.RIPPLE_DSP1_PROTOCOL === '1'
+const root = math ? 'build/g37' : protocol ? 'build/g36' : 'build/g35'
 const probe = root + '/probe',
   control = root + '/g34'
 const small = { mode: 0x20, model: 1, size: 10, ram: 0, data: 0x308000, status: 0x30c000 }
@@ -254,3 +255,74 @@ test('switching from DSP-1 to every Super FX family and ordinary ROMs matches G3
       assert.equal(new Uint8Array(b.c.memory.buffer, b.c.wram(), 8)[7], 0)
     }
 })
+
+// A generated CPU program polls RQM for each word. Cross VBlank while
+// reading the reciprocal, then finish a mix of primary and alias commands.
+if (math) {
+  const commands = [
+    [0x10, [12345, -2], [21744, 4]],
+    [0x30, [0, 0], [32767, 47]],
+    [0x04, [-32768, 16384], [0, -16384]],
+    [0x24, [113, -32768], [-354, -32767]],
+    [0x0c, [4660, 10000, -20000], [377, -22358]],
+    [0x2c, [8192, 32767, 32767], [-19198, 0]],
+    [0x18, [0, 0, 0, 1], [-1]],
+    [0x38, [0, 0, 0, 1], [0]],
+    [0x28, [4096, 16384, 0], [16887]],
+    [0x28, [300, 400, 0], [499]],
+  ]
+  const bytes = (word) => [word & 255, (word >> 8) & 255]
+  const results = commands.flatMap(([, , outputs]) => outputs.flatMap(bytes))
+  function arithmetic(layout, pal) {
+    const rom = image(layout, pal)
+    const code = [0x78]
+    const addr = (a) => [...bytes(a), a >> 16]
+    const ready = () => code.push(0xaf, ...addr(layout.status), 0x10, 0xfa)
+    const write = (value) => code.push(0xa9, value, 0x8f, ...addr(layout.data))
+    let slot = 0
+    for (const [command, inputs, outputs] of commands) {
+      ready()
+      write(command)
+      for (const input of inputs) {
+        ready()
+        bytes(input).forEach(write)
+      }
+      for (let i = 0; i < outputs.length; ++i) {
+        ready()
+        for (let j = 0; j < 2; ++j) {
+          code.push(0xaf, ...addr(layout.data), 0x85, slot++)
+          if (slot === 1) code.push(0xad, 0x12, 0x42, 0x10, 0xfb)
+        }
+      }
+    }
+    ready()
+    code.push(0x85, slot, 0xdb)
+    rom.set(code, layout.model === 3 ? 0x8000 : 0)
+    return rom
+  }
+
+  for (const pal of [false, true])
+    test((pal ? 'PAL' : 'NTSC') + ' fixed-point commands and partial result restore', () => {
+      for (const layout of layouts) {
+        const rom = arithmetic(layout, pal)
+        const [a, b] = files.map((file) => session(file, rom, probe, 6))
+        a.t.run(0, 0)
+        const half = a.save()
+        const end = Buffer.from(half.bytes).readUInt32LE(8)
+        assert.deepEqual([...half.bytes.slice(end - 4, end)], [0x10, 5, 0, 1])
+        assert.equal(half.bytes[25], 3)
+        const old = { ...half, bytes: half.bytes.slice() }
+        old.bytes[25] = 2
+        assert.throws(() => b.restore(old), /Incompatible/)
+        b.restore(half)
+        for (const { c, t } of [a, b]) {
+          t.run(0, 0)
+          const data = new Uint8Array(c.memory.buffer, c.wram(), results.length + 1)
+          assert.deepEqual([...data], [...results, 0x84])
+        }
+        sameState(a.save(), b.save())
+        a.t.action('rewind')
+        sameState(half, a.save())
+      }
+    })
+}

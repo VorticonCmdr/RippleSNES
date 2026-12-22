@@ -6,15 +6,17 @@ import { boardName } from '../web/loader.js'
 import { cartridge } from './cartridge.js'
 import { session, files, sameState } from './gsu-session.js'
 
-const protocol = process.argv.includes('--protocol')
-const root = protocol ? 'build/g36' : 'build/g35'
-const [path] = process.argv.slice(2).filter((arg) => arg !== '--protocol')
+const args = process.argv.slice(2)
+const mode = args.find((arg) => arg === '--math' || arg === '--protocol')
+const [path] = args.filter((arg) => arg !== mode)
+const protocol = Boolean(mode)
+const root = mode === '--math' ? 'build/g37' : protocol ? 'build/g36' : 'build/g35'
 if (!path) throw Error('Pass the local Super Mario Kart USA revision 0 cartridge.')
 const bytes = readFileSync(path)
 const rom = bytes.length === 0x80200 ? bytes.subarray(512) : bytes
 assert.equal(rom.length, 0x80000)
 assert.deepEqual([...rom.subarray(0xffd5, 0xffdc)], [0x31, 5, 9, 1, 1, 1, 0])
-execFileSync('python3', ['checks/dsp1.py', ...(protocol ? ['--protocol'] : []), path], {
+execFileSync('python3', ['checks/dsp1.py', ...(protocol ? [mode] : []), path], {
   stdio: 'inherit',
 })
 const players = files.map((file) => {

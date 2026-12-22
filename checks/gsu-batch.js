@@ -6,8 +6,10 @@ import { concurrent, variant } from './gsu-compat-rom.js'
 import * as flight from './flight-input.js'
 import * as doom from './doom-input.js'
 
-const roots = process.env.RIPPLE_DSP1_PROTOCOL === '1'
-  ? ['build/g36/g34', 'build/g36/probe']
+const dsp = process.env.RIPPLE_DSP1_MATH === '1' ? 'build/g37'
+  : process.env.RIPPLE_DSP1_PROTOCOL === '1' ? 'build/g36' : null
+const roots = dsp
+  ? [dsp + '/g34', dsp + '/probe']
   : ['build/g34/g33', 'build/g34/site']
 
 function compare(name, rom, pads, file) {

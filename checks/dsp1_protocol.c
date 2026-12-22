@@ -139,6 +139,13 @@ static void opcodes(Snes *s) {
             case 0x00: assert(get(s) == 0xc000); break;
             case 0x20: assert(get(s) == 0xc001); break;
             case 0x08: assert(!get(s) && get(s) == 0xc000); break;
+#ifdef DSP1_MATH
+            case 0x04: case 0x24: assert(get(s) == 0 && get(s) == 0xc000); break;
+            case 0x0c: case 0x2c: assert(get(s) == 0xc000 && get(s) == 0xc000); break;
+            case 0x10: case 0x30: assert(get(s) == 0xc000 && get(s) == 0xc001); break;
+            case 0x18: case 0x38: assert(get(s) == 0xa000 + (op == 0x38)); break;
+            case 0x28: assert(get(s) == 20165); break;
+#endif
             case 0x07: case 0x0f: assert(!get(s)); break;
             case 0x27: case 0x2f: assert(get(s) == 0x101); break;
             default:
@@ -169,6 +176,27 @@ static void raster(Snes *s) {
     puts("PASS synthetic raster repeat and explicit last-word abort");
 }
 
+#ifdef DSP1_MATH
+// The large arithmetic corpus reuses the Snes9x adapter's byte stream.
+// Advance to each request using the device's actual scheduled event.
+void math_vectors(Snes *s) {
+    unsigned at, arg;
+    char op;
+    snes_reset(s, true);
+    while (scanf("%u %c %u", &at, &op, &arg) == 3) {
+        wait_ready(s);
+        assert(status(s) & 0x80);
+        if (op == 'W') snes_write(s, DATA, arg);
+        else {
+            assert(op == 'D' && ((Dsp1 *)s->cart->deviceState)->stage == DSP1_OUTPUT);
+            printf("%u D %u\n", at, snes_read(s, DATA));
+        }
+    }
+    wait_ready(s);
+    assert(status(s) == 0x84);
+}
+#endif
+
 // Replay a schedule generated independently from manual cycle counts.
 static void replay(Snes *s) {
     unsigned at, arg;
@@ -179,7 +207,7 @@ static void replay(Snes *s) {
             snes_reset(s, true);
             continue;
         }
-        assert(at >= s->cycles && at < 536);
+        assert(at >= s->cycles && at < 1024);
         if (at != s->cycles) snes_runCycles(s, at - s->cycles);
         assert(s->cycles == at);
         if (op == 'W') snes_write(s, DATA, arg);

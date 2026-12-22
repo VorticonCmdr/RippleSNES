@@ -19,6 +19,13 @@ typedef struct {
     bool high;
 } Dsp1;
 
+static inline int32_t dsp1_signed(uint16_t word) {
+    return word < 0x8000 ? (int32_t)word : (int32_t)word - 65536;
+}
+
+#ifdef DSP1_MATH
+bool dsp1_math(Dsp1 *d, unsigned op);
+#endif
 void dsp1_reset(Cart *c);
 void dsp1_sync(Cart *c, uint64_t now);
 void dsp1_state(Cart *c, StateHandler *sh);

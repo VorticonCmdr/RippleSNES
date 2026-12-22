@@ -58,6 +58,8 @@ static uint8_t dsp1_transfer(Cart *c, bool write, uint8_t value) {
 }
 
 #define DSP1_VERSION 1
+#elif defined(DSP1_MATH)
+#define DSP1_VERSION 3
 #else
 #define DSP1_VERSION 2
 #endif

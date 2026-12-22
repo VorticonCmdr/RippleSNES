@@ -175,6 +175,14 @@ int main(int argc, char **argv) {
 #ifdef DSP1_PROTOCOL
     extern void protocol_tests(Snes *s, bool trace);
     Snes *s = board(DSP1_HI, true);
+#ifdef DSP1_MATH
+    if (argc == 2 && !strcmp(argv[1], "--vectors")) {
+        extern void math_vectors(Snes *s);
+        math_vectors(s);
+        snes_free(s);
+        return 0;
+    }
+#endif
     bool trace = argc == 2 && !strcmp(argv[1], "--trace");
     protocol_tests(s, trace);
     snes_free(s);

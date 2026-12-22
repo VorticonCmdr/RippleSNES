@@ -1,4 +1,4 @@
-"""Independent, tick-stepped bus schedule for the G36 native player."""
+"""Independent, tick-stepped bus schedule for the native DSP-1 probe."""
 from fractions import Fraction
 import os
 import random
@@ -9,7 +9,7 @@ from compatibility import ROOT
 REV = 'e466fef5b122825090097eb78370638d554fd492'
 
 
-def vectors():
+def vectors(math=False):
     rng = random.Random(36)
     edges = [0, 1, -1, 128, -128, -32768, 32767, 16384]
     for op in [0x00, 0x20, 0x08]:
@@ -23,13 +23,17 @@ def vectors():
                 value = (a * b) // 32768 + (op == 0x20)
                 yield op, [a, b], [value], [6, 12, 4, 4]
 
+    if math:
+        from dsp1_math import cases
+        yield from cases()
 
-def timeline():
-    # Book II, multiply and radius tables. Step a separate oscillator on
+
+def timeline(math=False):
+    # Book II, command delays. Step a separate oscillator on
     # every two-master-clock tick. Never consult the core's deadlines.
     for pal, master in enumerate([Fraction(236250000, 11), Fraction(21281370)]):
         step = Fraction(2 * 7600000, master)
-        for index, (op, inputs, outputs, delays) in enumerate(vectors()):
+        for index, (op, inputs, outputs, delays) in enumerate(vectors(math)):
             yield 0, 'R', pal
             at = 2 * (index % 32 + 1)
             yield at, 'S', 0x84
@@ -53,8 +57,8 @@ def timeline():
                 yield at, action, (value >> 8) & 255
 
 
-def compare(binary, work, reference):
-    trace = list(timeline())
+def compare(binary, work, reference, math=False):
+    trace = list(timeline(math))
     request = ''.join(f'{at} {op} {arg if op in "WR" else 0}\n' for at, op, arg in trace)
     expected = [f'{at} {op} {arg}' for at, op, arg in trace if op in 'SD']
 
@@ -65,7 +69,8 @@ def compare(binary, work, reference):
 
     for i, (line, result) in enumerate(zip(expected, run(binary, '--trace'))):
         assert line == result, f'Observation {i}: expected {line}, got {result}'
-    print(f'PASS {len(expected)} timed observations across 768 NTSC/PAL transactions', flush=True)
+    transactions = sum(op == "R" for _, op, _ in trace)
+    print(f'PASS {len(expected)} timed observations across {transactions} NTSC/PAL transactions', flush=True)
     if not reference:
         return
     root = reference.resolve()
@@ -85,3 +90,6 @@ def compare(binary, work, reference):
             assert result == f'{at} S 128'
             busy += int(arg) < 128
     print(f'PASS Snes9x matched {matches} result bytes. It reported ready at {busy} busy samples.')
+    if math:
+        from dsp1_math import compare_vectors
+        compare_vectors(binary, oracle)

@@ -39,7 +39,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           blank=False, sprite_groups=False, palette=False, reuse_priorities=False, mapped_reads=False,
           pointing=False, mouse=False, devices=False, test_device=False, gsu=False, gsu_cpu=False,
           gsu_timing=False, gsu_pixels=False, variants=False, gsu_batch=False, region_guard=False,
-          dsp1=False, dsp1_protocol=False, line_probe=None, symbols=None,
+          dsp1=False, dsp1_protocol=False, dsp1_math=False, line_probe=None, symbols=None,
           trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
@@ -97,6 +97,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         raise ValueError('GSU interpreter requires the MARIO board')
     if gsu and (not devices or test_device):
         raise ValueError('The Super FX development board needs a separate device build')
+    if dsp1_math and not dsp1_protocol:
+        raise ValueError('DSP-1 arithmetic requires the timed protocol')
     if dsp1_protocol and not dsp1:
         raise ValueError('The command protocol needs a DSP-1 board')
     if dsp1 and (not devices or test_device):
@@ -188,6 +190,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.extend(['-DDSP1_BOARD', ROOT / 'core/dsp1.c'])
         if dsp1_protocol:
             sources.extend(['-DDSP1_PROTOCOL', ROOT / 'core/dsp1_protocol.c'])
+        if dsp1_math:
+            from lab import dsp1_tables
+            dsp1_tables.generate(core)
+            sources.extend(['-DDSP1_MATH', ROOT / 'core/dsp1_math.c'])
         if test_device:
             sources.extend(['-DTEST_DEVICE', ROOT / 'checks/device.c'])
         flags, training = experiments.flags(config, Path(tmp), compiler, sources)
@@ -251,7 +257,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   devices=version >= 26, test_device=test_device, gsu=version >= 27,
                   gsu_cpu=version >= 28, gsu_timing=version >= 29, gsu_pixels=version >= 30,
                   region_guard=version >= 32, variants=version >= 33, gsu_batch=version >= 34,
-                  dsp1=version >= 35, dsp1_protocol=version >= 36,
+                  dsp1=version >= 35, dsp1_protocol=version >= 36, dsp1_math=version >= 37,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -356,6 +362,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g37', action='store_true', help='build DSP-1 arithmetic probes and G34 controls')
     parser.add_argument('--g36', action='store_true', help='build timed DSP-1 probes and G34 controls')
     parser.add_argument('--g35', action='store_true', help='build isolated DSP-1 probes and G34 controls')
     parser.add_argument('--g34', action='store_true', help='build the player with batched Super FX execution')
@@ -410,7 +417,8 @@ if __name__ == '__main__':
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
     players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34) if getattr(args, f'g{n}_pair')]
-    selections = len(stages + players + pairs) + args.g35 + args.g36 + args.lab + args.overall + args.overall_g18 + args.profile
+    probes = [n for n in (35, 36, 37) if getattr(args, f'g{n}')]
+    selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')
     if selections:
@@ -418,9 +426,9 @@ if __name__ == '__main__':
                 or args.events or args.simd or args.timing or args.interpreter):
             parser.error('matrix builds select their own options')
     timing = bus.TIMING[args.timing][1] if args.timing else ()
-    if args.g35 or args.g36:
+    if probes:
         # No playable site or browser save storage for an incomplete DSP.
-        milestone = 36 if args.g36 else 35
+        milestone = probes[0]
         for version, name in [(34, 'g34'), (milestone, 'probe')]:
             out = ROOT / f'build/g{milestone}' / name
             out.mkdir(parents=True, exist_ok=True)

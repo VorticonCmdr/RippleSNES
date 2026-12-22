@@ -76,14 +76,11 @@ static void wait_clocks(Cart *c, uint8_t stage, unsigned clocks) {
     cart_schedule(c, now + (clocks * master - phase + dsp - 1) / dsp);
 }
 
-static int32_t signed_word(uint16_t word) {
-    return word < 0x8000 ? (int32_t)word : (int32_t)word - 65536;
-}
-
 static bool execute(Dsp1 *d) {
-    switch (primary(d->command)) {
+    unsigned op = primary(d->command);
+    switch (op) {
         case 0x00: {
-            int32_t product = signed_word(d->input[0]) * signed_word(d->input[1]);
+            int32_t product = dsp1_signed(d->input[0]) * dsp1_signed(d->input[1]);
             // Select bits 15..30 even for negative, non-integral products.
             d->output[0] = ((uint32_t)product >> 15) + (d->command == 0x20);
             return true;
@@ -92,7 +89,7 @@ static bool execute(Dsp1 *d) {
             // Sum of squares in the double-length format, low word first.
             uint32_t sum = 0;
             for (unsigned i = 0; i < 3; ++i) {
-                int32_t x = signed_word(d->input[i]);
+                int32_t x = dsp1_signed(d->input[i]);
                 sum += (uint32_t)(x * x);
             }
             d->output[0] = sum << 1;
@@ -101,7 +98,11 @@ static bool execute(Dsp1 *d) {
         }
         case 0x0f: d->output[0] = 0; return true; // memory test passes
         case 0x2f: d->output[0] = 0x0101; return true; // DSP-1B
+#ifdef DSP1_MATH
+        default: return dsp1_math(d, op);
+#else
         default: return false;
+#endif
     }
 }
 

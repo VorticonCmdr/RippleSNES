@@ -18,9 +18,11 @@ coverage. Timing differences and full-game compatibility remain open.
 
 The [DSP-1 roadmap](work-plan.md#dsp-1-roadmap) starts with
 [G35 board and port tests](g35.md). The [G36 command protocol](g36.md)
-adds timed transfers and signed multiplication. The separate probe
-accepts Super Mario Kart’s first projection request, but cannot yet
-return the result. DSP-1 games remain unsupported in the player.
+adds timed transfers and signed multiplication. [G37 fixed-point
+arithmetic](g37.md) covers reciprocals, trigonometry, 2D rotation,
+range and distance. The separate probe accepts Super Mario Kart’s
+first projection request, but cannot yet return the result. DSP-1
+games remain unsupported in the player.
 
 ## Touch and mouse pointing
 
@@ -488,7 +490,7 @@ To serve the isolated comparison build, also set
   provided the GSU behavior reference and optional comparison core for G28 through G30.
   Super FX builds include the [ares notice](../core/ares.license.txt).
 - [Snes9x](https://github.com/snes9xgit/snes9x/tree/e466fef5b122825090097eb78370638d554fd492)
-  is the optional external reference for G31 through G34 and G36. It has its own
+  is the optional external reference for G31 through G34, G36 and G37. It has its own
   [license](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/LICENSE)
   and is built separately for local tests. No Snes9x code ships in the player.
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their
