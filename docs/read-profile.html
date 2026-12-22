@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RippleSNES G18 · CPU read profile</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#163447;background:#f3f6f7;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1080px,100%);margin:auto;padding:32px 26px}
+header,.controls,.headline{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #ccd9de;padding-bottom:16px}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,31px);letter-spacing:-.04em}h2{font-size:18px;letter-spacing:-.02em}
+small,.note,footer{color:#486273;font-size:13px}
+.controls{margin:20px 0}
+label{font-weight:600;display:flex;align-items:center;gap:10px}
+select{appearance:auto;background:white;color:inherit;font:inherit;font-weight:500;max-width:100%;padding:8px 12px;border:1px solid #b6c8cf;border-radius:6px}
+select:focus-visible{outline:3px solid #117567}
+.headline{background:#12384b;color:white;border-radius:12px;padding:20px 24px;gap:32px}
+.metric{display:grid;font-size:14px;color:#c5dce2}
+.metric b{color:#fff;font-size:30px;font-weight:650;line-height:1.3}
+.metric:first-child b{color:#80ead2}
+#scope{margin-left:auto;text-align:right;font-size:14px;color:#d4e4e9}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:15px}
+section{background:white;border:1px solid #dce5e8;border-radius:12px;padding:20px}
+.rows{display:grid;gap:12px;margin:17px 0 12px}
+.row{display:grid;grid-template-columns:minmax(114px,34%) 1fr 64px;gap:10px;align-items:center;font-size:14px}
+.row span:first-child{overflow-wrap:anywhere}
+.row span:last-child{text-align:right;font-weight:600}
+.track{height:12px;background:#edf2f4;border-radius:2px;overflow:hidden}
+.track i{display:block;height:100%;background:#167869}
+#stages .track i{background:#9e602a}
+footer{padding:18px 2px}
+@media(max-width:780px){
+main{padding:16px 12px}.grid{grid-template-columns:1fr}section{padding:16px}.headline{padding:18px;gap:15px}
+#scope{margin:0;text-align:left;width:100%}.metric b{font-size:24px}.row{font-size:13px}
+label{width:100%;justify-content:space-between}select{max-width:72%}
+}
+.trialtitle{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap} #engine{padding:4px 6px;font-size:14px}#engine:disabled{opacity:1} #gains .track{position:relative;background:linear-gradient(to right,#edf2f4 49.5%,#8fa6b1 49.5% 50.5%,#edf2f4 50.5%)}#access .row:nth-child(4){border-top:1px solid #d5dfe6;padding-top:10px}#access .row:nth-child(n+4) i{background:#446693}
+</style>
+<main>
+<header><h1>RippleSNES G18 <span style="font-weight:400">/ CPU reads</span></h1><small>Chrome 159 profiles &nbsp;·&nbsp; Apple M1 Max &nbsp;·&nbsp; SIMD with rewind</small></header>
+<div class="controls">
+<label>Suite <select id="suite"><option value="full">Recorded play</option><option value="mixed">Mixed workloads</option></select></label>
+<label>Workload <select id="case"></select></label>
+</div>
+<div class="headline" aria-live="polite">
+<div class="metric"><b id="freq"></b>CPU reads per frame</div>
+<div class="metric"><b id="base"></b>Inside snes_cpuRead</div>
+<div class="metric"><b id="slow"></b>In its clock fallback</div>
+<div id="scope"></div>
+</div>
+<div class="grid">
+<section><h2>Read stages</h2><p class="note">Separate diagnostic · share of the whole run</p><div id="stages" class="rows"></div><p class="note">Sampling each stage separately adds call overhead. The header uses release samples. Its fallback figure counts time in snes_runCycles directly attributed to CPU reads.</p></section>
+<section><h2>Where reads go</h2><p class="note">Share of CPU reads by destination and access length</p><div id="access" class="rows"></div><p class="note">The first three rows group reads by memory type. The last three show the same reads by master cycles before refresh or DMA.</p></section>
+<section><h2>Hardware events</h2><p class="note">Share of CPU reads · conditions can overlap</p><div id="events" class="rows"></div><p class="note">A quiet read fits before the next event without refresh and takes six or eight cycles. The mapped subset also requires a direct page and no pending DMA. DMA is checked before the clock advances.</p></section>
+<section><div class="trialtitle"><h2>Throughput vs G18</h2><select aria-label="Timing engine" id="engine"><option value="chrome">Chrome</option><option value="firefox">Firefox</option><option value="webkit">WebKit</option></select></div>
+<p class="note">Unprofiled · positive values are faster</p><div id="gains" class="rows"></div><p class="note">The second run compares page reuse plus the DMA check, the mapped shortcut and a repeat of all three changes against a fresh G18 control. The engine selector affects only this panel.</p></section>
+</div>
+<footer>Counts cover one pass after warmup. Timing and sample shares cover two passes. Each panel scales to its largest bar. A zero sample share can reflect a short capture. Recorded play covers one NTSC game, Lemmings. Mixed workloads include a short excerpt and seven generated programs.</footer>
+</main>
+<script type="application/json" id="data">{"full":[{"title":"All four recordings","reads":377511310,"frames":11700,"base":22.92766,"slow":2.95238,"stages":[13.09074,5.88186,4.38046,0.23768],"access":[74.92242,24.2414,0.83618,99.16382,0.83618,0.0],"events":[96.352,94.96038,3.04545,0.60256,0.58422],"trial":{"chrome":[1.00359,0.67799,-0.03183,1.75144,2.14927,1.9669,3.12146]}},{"title":"Level 1 win","reads":110330322,"frames":3500,"base":22.49219,"slow":3.26057,"stages":[13.11619,5.51214,4.73621,0.40358],"access":[71.95654,27.00535,1.03811,98.96189,1.03811,0.0],"events":[96.05772,94.44161,3.34089,0.60139,0.61749],"trial":{"chrome":[1.08922,0.61173,0.06546,1.26649,2.23969,1.78743,2.57171]}},{"title":"Two players","reads":46055375,"frames":1400,"base":23.63081,"slow":2.90021,"stages":[13.47378,6.39137,5.07588,0.39236],"access":[74.50815,23.4262,2.06565,97.93435,2.06565,0.0],"events":[96.27686,93.70348,3.11933,0.6038,0.57533],"trial":{"chrome":[1.63783,1.39392,0.44512,1.96662,1.80956,1.57914,2.28415]}},{"title":"Password","reads":37813116,"frames":1200,"base":24.09011,"slow":2.73672,"stages":[14.03575,6.35325,4.58152,0.34702],"access":[75.76076,22.37972,1.85952,98.14048,1.85952,0.0],"events":[96.43784,94.06576,2.95912,0.60304,0.57099],"trial":{"chrome":[1.035,0.77424,-0.42078,1.63326,1.96576,1.8001,2.88998]}},{"title":"Boot and title","reads":183312497,"frames":5600,"base":22.80617,"slow":2.81485,"stages":[12.80113,5.89817,3.95188,0.07598],"access":[76.63864,23.1667,0.19466,99.80534,0.19466,0.0],"events":[96.53028,95.77294,2.86687,0.60285,0.56915],"trial":{"chrome":[0.79154,0.52999,-0.13375,2.03113,2.21032,2.20396,3.71365]}}],"mixed":[{"title":"All eight workloads","reads":58578000,"frames":3200,"base":15.12534,"slow":1.77034,"stages":[8.69052,3.64587,2.49576,0.08313],"access":[87.16562,9.57202,3.26236,82.86924,17.13076,0.0],"events":[96.65441,93.00585,2.76879,0.5768,0.49371],"trial":{"chrome":[0.52746,0.51977,-0.88931,0.66597,-0.01515,0.77101,1.49675],"firefox":[0.10984,0.68493,0.37445,0.97496,1.26442,0.99558,3.63224],"webkit":[-0.2981,-0.10861,-0.43302,0.4368,0.85048,1.35098,2.94035]}},{"title":"Level 1 excerpt","reads":13431157,"frames":400,"base":28.42391,"slow":4.06781,"stages":[13.39554,7.6706,4.3554,0.22234],"access":[76.16186,21.74006,2.09808,97.90192,2.09808,0.0],"events":[96.54535,93.9706,2.84953,0.60512,0.54013],"trial":{"chrome":[2.18738,1.05283,-0.994,2.02938,1.30669,1.67792,3.61635],"firefox":[0.6483,1.47059,-0.95694,1.14007,0.65253,1.31363,5.11073],"webkit":[-0.19084,-0.38095,-0.57034,0.96525,1.36187,1.16505,4.82897]}},{"title":"CPU loop","reads":12623569,"frames":400,"base":32.87727,"slow":4.50329,"stages":[16.88006,8.82682,6.30977,0],"access":[100.0,0.0,0.0,100.0,0.0,0.0],"events":[96.49887,96.04254,2.89679,0.60434,0.45634],"trial":{"chrome":[-0.13524,0.98468,-0.83266,2.35653,1.11778,2.45856,3.98094],"firefox":[-0.65359,2.24215,0.88496,5.55556,1.59091,1.36054,6.42857],"webkit":[0.6006,0.2994,-0.88757,1.51515,3.65854,3.0303,4.93827]}},{"title":"Memory copy","reads":16644589,"frames":400,"base":41.48407,"slow":3.36487,"stages":[24.77988,7.16822,5.11338,0.49565],"access":[93.75007,6.24993,0.0,51.19235,48.80765,0.0],"events":[96.89274,96.43901,2.57917,0.52809,0.45373],"trial":{"chrome":[1.76715,1.37199,-2.90107,0.38452,0.82072,2.74438,3.85733],"firefox":[1.00604,2.44898,-0.79051,1.61943,1.41988,1.62602,6.83761],"webkit":[1.7192,1.1396,-2.20386,-0.56022,1.70455,4.98534,6.86567]}},{"title":"Continuous DMA","reads":63612,"frames":400,"base":0.28446,"slow":0.0,"stages":[0.11471,0.20025,0.1429,0],"access":[96.77419,3.22581,0.0,100.0,0.0,0.0],"events":[96.67201,89.92014,2.83437,0.49362,6.96095],"trial":{"chrome":[1.3706,0.77478,0.13273,0.26582,-0.90474,-1.58562,-0.21436],"firefox":[-0.21786,1.10375,1.55211,3.386,3.75276,1.51188,4.91071],"webkit":[-1.15942,-0.2924,-0.58309,-1.15942,0.29412,-1.15942,0.29412]}},{"title":"NTSC tiles","reads":24400,"frames":400,"base":0.17847,"slow":0.0,"stages":[0,0,0,0],"access":[70.4918,24.59016,4.91803,95.08197,4.91803,0.0],"events":[97.81557,92.89754,2.18443,0.0,0.0],"trial":{"chrome":[-1.04336,1.13744,-1.18083,0.28195,-1.06211,0.16363,-0.44145],"firefox":[1.13122,-3.03688,-0.22321,-3.66379,0.4415,2.01794,0.22026],"webkit":[-1.5748,-2.08877,-2.08877,-1.31579,0.5291,1.06383,0.5291]}},{"title":"PAL modes","reads":27600,"frames":400,"base":0.05785,"slow":0.0,"stages":[0,0,0,0],"access":[72.46377,23.18841,4.34783,95.65217,4.34783,0.0],"events":[98.06884,93.72101,1.93116,0.0,0.0],"trial":{"chrome":[0.50215,-0.17813,0.30428,0.43011,0.07066,0.31875,0.08834],"firefox":[0.49917,0.16584,-0.49423,1.51261,-1.96721,-0.66445,-0.82919],"webkit":[-0.38835,0.39139,0.39139,0.39139,-1.36452,-0.19724,0.59642]}},{"title":"Raster effects","reads":44800,"frames":400,"base":0.1031,"slow":0.02578,"stages":[0,0,0.02584,0],"access":[83.92857,14.28571,1.78571,98.21429,1.78571,0.0],"events":[97.02009,95.23438,2.08705,0.89286,0.0],"trial":{"chrome":[-0.6685,-0.16797,-0.44269,-0.81059,-0.24723,-0.08255,0.10633],"firefox":[-1.96507,-0.66372,0.55991,-2.70856,1.32743,-0.10905,2.57559],"webkit":[-0.50063,0.12594,0.25221,0.12594,0.12658,1.28041,0.89286]}},{"title":"BRR audio","reads":15718273,"frames":400,"base":34.4986,"slow":3.93652,"stages":[19.99099,7.24831,5.53634,0],"access":[79.31034,10.34483,10.34483,89.65517,10.34483,0.0],"events":[96.61472,86.11224,2.80185,0.58342,0.50325],"trial":{"chrome":[1.1656,0.15241,-1.8562,1.7249,-1.08861,1.42889,2.82933],"firefox":[1.78253,2.51346,2.69784,4.19708,3.69004,2.18182,5.6391],"webkit":[-0.45045,-0.22573,0.91324,3.27103,2.09302,1.62037,7.07317]}}]}</script>
+<script>
+const el = id => document.getElementById(id)
+const data = JSON.parse(el('data').textContent)
+const suite = el('suite'), choice = el('case'), engine = el('engine')
+const number = n => n.toLocaleString('en-US')
+function chart(id, labels, values) {
+  const change=id==='gains'
+  const max=Math.max(...values.map(Math.abs))
+  el(id).replaceChildren(...labels.map((label,i)=>{
+    const value=values[i]
+    const row=document.createElement('div')
+    row.className='row'
+    const name=document.createElement('span'), track=document.createElement('span')
+    const bar=document.createElement('i'), num=document.createElement('span')
+    name.textContent=label
+    num.textContent=(change&&value>0?'+':'')+value.toFixed(2)+'%'
+    track.className='track'
+    bar.style.width=(max ? (change?50:100)*Math.abs(value)/max : 0)+'%'
+    if (change) {
+      bar.style.position='absolute'
+      bar.style[value<0?'right':'left']='50%'
+      if(value<0) bar.style.background='#ac552c'
+    }
+    track.append(bar)
+    row.append(name,track,num)
+    return row
+  }))
+}
+function update() {
+  const r=data[suite.value][choice.selectedIndex]
+  el('freq').textContent=number(Math.round(r.reads/r.frames))
+  el('base').textContent=r.base.toFixed(2)+'%'
+  el('slow').textContent=r.slow.toFixed(2)+'%'
+  el('scope').textContent=number(r.reads)+' reads over '+number(r.frames)+' frames'
+  chart('stages',['Clock advance','Access length','Data and open bus','DMA check'],r.stages)
+  chart('access',['ROM','RAM','Decoder','8 cycles','6 cycles','12 cycles'],r.access)
+  chart('events',['Quiet','Mapped subset','Event boundary','DRAM refresh','DMA pending'],r.events)
+  chart('gains',['Page reuse','DMA check','Clock checks','All three','All three · repeat','Page + DMA','Mapped shortcut'],r.trial[engine.value])
+}
+function populate(){
+  choice.replaceChildren(...data[suite.value].map(row=>new Option(row.title)))
+  choice.selectedIndex=0
+  engine.disabled=suite.value==='full'
+  if(engine.disabled) engine.value='chrome'
+  update()
+}
+suite.onchange=populate
+choice.onchange=engine.onchange=update
+populate()
+</script>
+</html>

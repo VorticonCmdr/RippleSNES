@@ -22,6 +22,8 @@ const { values } = parseArgs({
     overall: { type: 'boolean' },
     release: { type: 'string' },
     trials: { type: 'boolean' },
+    mapped: { type: 'boolean' },
+    reads: { type: 'boolean' },
     render: { type: 'boolean' },
     g13: { type: 'boolean' },
     g14: { type: 'boolean' },
@@ -40,23 +42,28 @@ const { values } = parseArgs({
     blocks: { type: 'string', default: '4' },
   },
 })
-const { original, trials, render, scalar, release = 'g12' } = values
+const { original, trials, render, reads, scalar, release = 'g12' } = values
 if (values.release !== undefined && (!values.overall || !['g12', 'g18'].includes(release)))
   throw Error('--release requires --overall and takes g12 or g18')
 const pairs = ['g13', 'g14', 'g15', 'g16', 'g17', 'g18'].filter((key) => values[key])
 const [pair] = pairs
-const previous = render ? 'g15' : pair ? 'g' + (Number(pair.slice(1)) - 1) : 'g12'
-const comparePlayback = trials || render || !!pair
+const previous = reads ? 'g18' : render ? 'g15' : pair ? 'g' + (Number(pair.slice(1)) - 1) : 'g12'
+const comparePlayback = trials || render || reads || !!pair
 const overall = values.overall || comparePlayback
-if ([trials, render, ...pairs, values.overall].filter(Boolean).length > 1)
+if ([trials, render, reads, ...pairs, values.overall].filter(Boolean).length > 1)
   throw Error('Choose one comparison')
 if (scalar && !pair) throw Error('--scalar requires --g13, --g14, --g15, --g16, --g17 or --g18')
 if (values.blank && !trials) throw Error('--blank requires --trials')
-const trialNames = render
-  ? ['split', 'sprites', 'palette', 'setup', 'combined']
-  : values.blank
-    ? ['blank', 'clock-read-bulk', 'clock-read-bulk-blank']
-    : ['clock', 'read', 'clock-read', 'bulk', 'clock-read-bulk']
+if (values.mapped && !reads) throw Error('--mapped requires --reads')
+const trialNames = values.mapped
+  ? ['combined', 'page-guard', 'mapped']
+  : reads
+    ? ['split', 'page', 'guard', 'clock', 'combined']
+    : render
+      ? ['split', 'sprites', 'palette', 'setup', 'combined']
+      : values.blank
+        ? ['blank', 'clock-read-bulk', 'clock-read-bulk-blank']
+        : ['clock', 'read', 'clock-read', 'bulk', 'clock-read-bulk']
 if (values.original !== undefined && (!values.overall || !original))
   throw Error('--original needs --overall and a path to the original stock Wasm')
 if (overall && (values.variants || Object.keys(values).some((k) => /^g[2-9]$/.test(k))))
@@ -72,7 +79,12 @@ const warmup = 600,
 function comparison() {
   if (!overall) return matrix(values)
   if (pair) return { root: 'build/' + pair, variants: ['stock', pair], stage: 'overall' }
-  if (render) return { root: 'build/render', variants: ['stock', ...trialNames], stage: 'overall' }
+  if (reads || render)
+    return {
+      root: reads ? 'build/reads' : 'build/render',
+      variants: ['stock', ...trialNames],
+      stage: 'overall',
+    }
   if (trials) return { root: 'build/profile', variants: ['stock', ...trialNames], stage: 'overall' }
   return {
     root: release === 'g18' ? 'build/overall-g18' : 'build/overall',
@@ -130,11 +142,12 @@ const finalPaths = pair
       [pair]: scalarTrial ? out + '/scalar-trial.wasm' : out + '/site' + player,
     }
   : {
-      stock: render
-        ? out + '/release/player.wasm'
-        : trials
-          ? out + '/player-simd.wasm'
-          : original || out + '/stock/player.wasm',
+      stock:
+        reads || render
+          ? out + '/release/player.wasm'
+          : trials
+            ? out + '/player-simd.wasm'
+            : original || out + '/stock/player.wasm',
       ...Object.fromEntries(trialNames.map((name) => [name, out + '/' + name + '/player.wasm'])),
       scalar: out + '/' + release + '/player.wasm',
       simd: out + '/' + release + '/player-simd.wasm',
@@ -158,8 +171,8 @@ const modules = Object.fromEntries(
     }),
 )
 if (values.overall) modules.rewind = modules.simd
-if (render && new Set(variants.map((k) => modules[k].sha256)).size !== variants.length)
-  throw Error('Expected distinct rendering modules')
+if ((reads || render) && new Set(variants.map((k) => modules[k].sha256)).size !== variants.length)
+  throw Error('Expected distinct comparison modules')
 if (pair && modules.stock.sha256 === modules[pair].sha256)
   throw Error('Identical control and candidate binaries')
 const meta = Object.fromEntries(Object.entries(modules).map(([k, { data, ...rest }]) => [k, rest]))
@@ -266,6 +279,7 @@ for (const engine of values.engines.split(',')) {
       if (!overall || report.workloads.length === workloads.length) {
         let suffix = original ? '-original' : values.variants ? '-subset' : ''
         if (comparePlayback) suffix = (full ? '-full' : '-mixed') + (values.blank ? '-blank' : '')
+        if (values.mapped) suffix += '-mapped'
         if (pair) suffix += scalar ? '-scalar' : '-simd'
         writeFileSync(out + '/' + engine + suffix + '.json', JSON.stringify(report, null, 2) + '\n')
       }

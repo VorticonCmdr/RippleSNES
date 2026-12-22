@@ -4,13 +4,28 @@ import { readFileSync } from 'node:fs'
 import { suite, videoSwitch } from '../lab/suite.js'
 import { playback } from '../web/playback.js'
 
-const g18 = process.env.RIPPLE_OVERALL === 'g18'
-const variants = g18
-  ? ['g18/player-simd', 'g18/named-simd', 'split/player', 'split/named']
-  : ['release', 'split', 'counts', 'sprites', 'palette', 'setup', 'combined'].map(
-      (v) => v + '/player',
-    )
-const root = g18 ? 'build/overall-g18/' : 'build/render/'
+const reads = process.env.RIPPLE_OVERALL === 'reads'
+const g18 = reads || process.env.RIPPLE_OVERALL === 'g18'
+const variants = reads
+  ? [
+      'release/player',
+      'release/named',
+      'split/player',
+      'split/named',
+      'counts/player',
+      'page/player',
+      'guard/player',
+      'clock/player',
+      'combined/player',
+      'page-guard/player',
+      'mapped/player',
+    ]
+  : g18
+    ? ['g18/player-simd', 'g18/named-simd', 'split/player', 'split/named']
+    : ['release', 'split', 'counts', 'sprites', 'palette', 'setup', 'combined'].map(
+        (v) => v + '/player',
+      )
+const root = reads ? 'build/reads/' : g18 ? 'build/overall-g18/' : 'build/render/'
 const modules = variants.map((name) => new WebAssembly.Module(readFileSync(root + name + '.wasm')))
 const cases = suite(null, { g9: true, g18 })
 // Keep switching modes and rewriting CGRAM in VBlank. A state exchange

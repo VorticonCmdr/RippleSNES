@@ -1,0 +1,1890 @@
+{
+  "engine": "webkit",
+  "version": "27.2",
+  "cpu": "Apple M1 Max",
+  "warmup": 600,
+  "span": 100,
+  "repeats": 2,
+  "modules": {
+    "stock": {
+      "bytes": 139387,
+      "brotli": 35591,
+      "sha256": "a0015d731dd7e359be33b1f4d68836458bc1ad654f0672a997e56e35c26a0707"
+    },
+    "split": {
+      "bytes": 139442,
+      "brotli": 35684,
+      "sha256": "81bbb962e600379553d93c1b39c44f99de57ad9abc810d35ab6db3c93a0718a2"
+    },
+    "page": {
+      "bytes": 139377,
+      "brotli": 35626,
+      "sha256": "e4bdc5f90968fac17cb84ce7adc6eedbbf4e1789677147c4489d9dae9bb05f3c"
+    },
+    "guard": {
+      "bytes": 139379,
+      "brotli": 35537,
+      "sha256": "22dc9c44e63ffb89282434e34c61eb9d65786a467da2ce4a1f7a53d9b26cc61f"
+    },
+    "clock": {
+      "bytes": 139343,
+      "brotli": 35667,
+      "sha256": "744c2c97b32ed2aef1deebfe3b9c066b7387c9f9eae7924a2a89a68f9d0f54c2"
+    },
+    "combined": {
+      "bytes": 139325,
+      "brotli": 35650,
+      "sha256": "12cb873d8682a71ecbb6e2b6f5c3b9e0ebeab4b9dac7d03e99a0ca10f589ea24"
+    }
+  },
+  "baseline": "G18 SIMD with rewind",
+  "finalStateCompared": true,
+  "playback": "2c2a3db39561efdfd107d9c4def53f750d53a0f80aec8c3fd6095ad8d1f4018e",
+  "checks": "WRAM, normalized RGBA, stereo sample count and PCM every 100 frames including warmup",
+  "workloads": [
+    {
+      "id": "private-ntsc",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.65,
+              0.64,
+              0.66,
+              0.65
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "split",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.69,
+              0.66,
+              0.68,
+              0.72
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "page",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.64,
+              0.64,
+              0.67,
+              0.67
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "guard",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 2,
+            "memory": 12910592,
+            "times": [
+              0.65,
+              0.63,
+              0.66,
+              0.67
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "clock",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.65,
+              0.64,
+              0.68,
+              0.66
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 12910592,
+            "times": [
+              0.64,
+              0.65,
+              0.65,
+              0.65
+            ],
+            "endMemory": 12910592
+          }
+        ],
+        [
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.64,
+              0.65,
+              0.66,
+              0.64
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "clock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.65,
+              0.65,
+              0.67,
+              0.66
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "guard",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.67,
+              0.65,
+              0.66,
+              0.66
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "page",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.64,
+              0.64,
+              0.66,
+              0.68
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "split",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.68,
+              0.64,
+              0.69,
+              0.72
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "stock",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.65,
+              0.64,
+              0.67,
+              0.67
+            ],
+            "endMemory": 12910592
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.65375,
+          "p95": 0.67,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "split": {
+          "mean": 0.6849999999999999,
+          "p95": 0.72,
+          "speedup": 0.9543795620437958,
+          "wins": 0,
+          "blocks": 8
+        },
+        "page": {
+          "mean": 0.655,
+          "p95": 0.68,
+          "speedup": 0.9980916030534351,
+          "wins": 3,
+          "blocks": 8
+        },
+        "guard": {
+          "mean": 0.65625,
+          "p95": 0.67,
+          "speedup": 0.9961904761904763,
+          "wins": 3,
+          "blocks": 8
+        },
+        "clock": {
+          "mean": 0.6575000000000001,
+          "p95": 0.68,
+          "speedup": 0.9942965779467681,
+          "wins": 1,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.6475,
+          "p95": 0.66,
+          "speedup": 1.0096525096525097,
+          "wins": 5,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "cpu-loop",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.41,
+              0.41,
+              0.42,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.44,
+              0.43,
+              0.42,
+              0.44
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.42,
+              0.41,
+              0.42,
+              0.41
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "guard",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.41,
+              0.43,
+              0.42,
+              0.41
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "clock",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.41,
+              0.43,
+              0.43,
+              0.41
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.41,
+              0.41,
+              0.42,
+              0.42
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "combined",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.41,
+              0.41,
+              0.41,
+              0.41
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "clock",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.43,
+              0.42,
+              0.42,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "guard",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.42,
+              0.42,
+              0.41,
+              0.42
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 2,
+            "memory": 10878976,
+            "times": [
+              0.42,
+              0.43,
+              0.41,
+              0.41
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.41,
+              0.42,
+              0.43,
+              0.42
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 2,
+            "memory": 10878976,
+            "times": [
+              0.42,
+              0.42,
+              0.43,
+              0.41
+            ],
+            "endMemory": 10878976
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.41875,
+          "p95": 0.43,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "split": {
+          "mean": 0.42625,
+          "p95": 0.44,
+          "speedup": 0.9824046920821115,
+          "wins": 1,
+          "blocks": 8
+        },
+        "page": {
+          "mean": 0.41625000000000006,
+          "p95": 0.43,
+          "speedup": 1.0060060060060059,
+          "wins": 2,
+          "blocks": 8
+        },
+        "guard": {
+          "mean": 0.4175,
+          "p95": 0.43,
+          "speedup": 1.0029940119760479,
+          "wins": 2,
+          "blocks": 8
+        },
+        "clock": {
+          "mean": 0.4225,
+          "p95": 0.43,
+          "speedup": 0.9911242603550297,
+          "wins": 2,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.41250000000000003,
+          "p95": 0.42,
+          "speedup": 1.0151515151515151,
+          "wins": 4,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "bus-copy",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.44,
+              0.46,
+              0.44,
+              0.44
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.44,
+              0.43,
+              0.46,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.44,
+              0.43,
+              0.44,
+              0.45
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "guard",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.44,
+              0.44,
+              0.43,
+              0.44
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "clock",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.46,
+              0.45,
+              0.46,
+              0.45
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.45,
+              0.45,
+              0.44,
+              0.44
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "combined",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.44,
+              0.44,
+              0.45,
+              0.46
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "clock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.46,
+              0.45,
+              0.45,
+              0.45
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "guard",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.45,
+              0.44,
+              0.44,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.43,
+              0.45,
+              0.42,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.43,
+              0.44,
+              0.45,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.43,
+              0.44,
+              0.45,
+              0.45
+            ],
+            "endMemory": 10878976
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.44375000000000003,
+          "p95": 0.46,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "split": {
+          "mean": 0.43875000000000003,
+          "p95": 0.46,
+          "speedup": 1.0113960113960114,
+          "wins": 3,
+          "blocks": 8
+        },
+        "page": {
+          "mean": 0.43625,
+          "p95": 0.45,
+          "speedup": 1.0171919770773639,
+          "wins": 3,
+          "blocks": 8
+        },
+        "guard": {
+          "mean": 0.43875000000000003,
+          "p95": 0.45,
+          "speedup": 1.0113960113960114,
+          "wins": 4,
+          "blocks": 8
+        },
+        "clock": {
+          "mean": 0.4537500000000001,
+          "p95": 0.46,
+          "speedup": 0.9779614325068869,
+          "wins": 1,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.44625000000000004,
+          "p95": 0.46,
+          "speedup": 0.9943977591036415,
+          "wins": 1,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "dma-stream",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.43,
+              0.43,
+              0.42,
+              0.42
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.42,
+              0.42,
+              0.43,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.43,
+              0.43,
+              0.43,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "guard",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.42,
+              0.42,
+              0.43,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "clock",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.43,
+              0.43,
+              0.43,
+              0.42
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.44,
+              0.42,
+              0.43,
+              0.43
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.43,
+              0.43,
+              0.44,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "clock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.42,
+              0.43,
+              0.44,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "guard",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.42,
+              0.42,
+              0.43,
+              0.45
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.44,
+              0.43,
+              0.43,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.44,
+              0.43,
+              0.42,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 2,
+            "memory": 10878976,
+            "times": [
+              0.42,
+              0.44,
+              0.43,
+              0.42
+            ],
+            "endMemory": 10878976
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.42625,
+          "p95": 0.44,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "split": {
+          "mean": 0.42750000000000005,
+          "p95": 0.44,
+          "speedup": 0.9970760233918128,
+          "wins": 4,
+          "blocks": 8
+        },
+        "page": {
+          "mean": 0.4312500000000001,
+          "p95": 0.44,
+          "speedup": 0.9884057971014492,
+          "wins": 1,
+          "blocks": 8
+        },
+        "guard": {
+          "mean": 0.42750000000000005,
+          "p95": 0.45,
+          "speedup": 0.9970760233918128,
+          "wins": 3,
+          "blocks": 8
+        },
+        "clock": {
+          "mean": 0.42875,
+          "p95": 0.44,
+          "speedup": 0.9941690962099126,
+          "wins": 1,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.43125,
+          "p95": 0.44,
+          "speedup": 0.9884057971014493,
+          "wins": 2,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "lo-tiles-ntsc",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.47,
+              0.46,
+              0.47,
+              0.46
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.46,
+              0.47,
+              0.47,
+              0.47
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.49,
+              0.47,
+              0.48,
+              0.47
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "guard",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.48,
+              0.49,
+              0.47,
+              0.47
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "clock",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.48,
+              0.47,
+              0.49,
+              0.48
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.47,
+              0.48,
+              0.48,
+              0.49
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.48,
+              0.46,
+              0.47,
+              0.47
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "clock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.49,
+              0.48,
+              0.47,
+              0.47
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "guard",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.48,
+              0.49,
+              0.48,
+              0.47
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.46,
+              0.48,
+              0.49,
+              0.47
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.48,
+              0.46,
+              0.47,
+              0.48
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.46,
+              0.48,
+              0.47,
+              0.48
+            ],
+            "endMemory": 10878976
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.46874999999999994,
+          "p95": 0.48,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "split": {
+          "mean": 0.4699999999999999,
+          "p95": 0.48,
+          "speedup": 0.9973404255319149,
+          "wins": 2,
+          "blocks": 8
+        },
+        "page": {
+          "mean": 0.47624999999999995,
+          "p95": 0.49,
+          "speedup": 0.984251968503937,
+          "wins": 1,
+          "blocks": 8
+        },
+        "guard": {
+          "mean": 0.47875,
+          "p95": 0.49,
+          "speedup": 0.9791122715404699,
+          "wins": 1,
+          "blocks": 8
+        },
+        "clock": {
+          "mean": 0.47875,
+          "p95": 0.49,
+          "speedup": 0.9791122715404699,
+          "wins": 1,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.475,
+          "p95": 0.49,
+          "speedup": 0.9868421052631579,
+          "wins": 2,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "hi-modes-pal",
+      "mapper": 2,
+      "pal": true,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.63,
+              0.64,
+              0.64,
+              0.66
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "split",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.63,
+              0.63,
+              0.65,
+              0.63
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "page",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.64,
+              0.65,
+              0.66,
+              0.64
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "guard",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.65,
+              0.65,
+              0.62,
+              0.64
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "clock",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.63,
+              0.64,
+              0.64,
+              0.63
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "combined",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.63,
+              0.64,
+              0.63,
+              0.64
+            ],
+            "endMemory": 10944512
+          }
+        ],
+        [
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.66,
+              0.64,
+              0.63,
+              0.64
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "clock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.65,
+              0.64,
+              0.64,
+              0.64
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "guard",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.64,
+              0.63,
+              0.63,
+              0.65
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "page",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.64,
+              0.63,
+              0.63,
+              0.66
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "split",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.63,
+              0.63,
+              0.63,
+              0.65
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.63,
+              0.66,
+              0.64,
+              0.63
+            ],
+            "endMemory": 10944512
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.64125,
+          "p95": 0.66,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "split": {
+          "mean": 0.635,
+          "p95": 0.65,
+          "speedup": 1.0098425196850394,
+          "wins": 4,
+          "blocks": 8
+        },
+        "page": {
+          "mean": 0.64375,
+          "p95": 0.66,
+          "speedup": 0.9961165048543689,
+          "wins": 3,
+          "blocks": 8
+        },
+        "guard": {
+          "mean": 0.63875,
+          "p95": 0.65,
+          "speedup": 1.0039138943248531,
+          "wins": 4,
+          "blocks": 8
+        },
+        "clock": {
+          "mean": 0.6387499999999999,
+          "p95": 0.65,
+          "speedup": 1.0039138943248533,
+          "wins": 2,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.63875,
+          "p95": 0.66,
+          "speedup": 1.0039138943248531,
+          "wins": 4,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "raster-mix",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.99,
+              0.98,
+              0.98,
+              1.01
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.98,
+              1,
+              0.99,
+              0.98
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.99,
+              1,
+              1.02,
+              0.99
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "guard",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.99,
+              0.98,
+              0.99,
+              1.01
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "clock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.99,
+              1.01,
+              0.98,
+              0.98
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.98,
+              0.98,
+              1.02,
+              0.99
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "combined",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.99,
+              1,
+              1,
+              0.98
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "clock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.98,
+              0.99,
+              1.01,
+              0.99
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "guard",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.99,
+              0.98,
+              0.99,
+              1.01
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.99,
+              1.02,
+              0.99,
+              0.99
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.97,
+              0.97,
+              1.01,
+              0.99
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.99,
+              0.99,
+              1,
+              1.01
+            ],
+            "endMemory": 10878976
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.99375,
+          "p95": 1.01,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "split": {
+          "mean": 0.98625,
+          "p95": 1.01,
+          "speedup": 1.0076045627376427,
+          "wins": 5,
+          "blocks": 8
+        },
+        "page": {
+          "mean": 0.99875,
+          "p95": 1.02,
+          "speedup": 0.9949937421777222,
+          "wins": 3,
+          "blocks": 8
+        },
+        "guard": {
+          "mean": 0.9924999999999999,
+          "p95": 1.01,
+          "speedup": 1.0012594458438289,
+          "wins": 2,
+          "blocks": 8
+        },
+        "clock": {
+          "mean": 0.99125,
+          "p95": 1.01,
+          "speedup": 1.0025220680958387,
+          "wins": 3,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.9924999999999999,
+          "p95": 1.02,
+          "speedup": 1.0012594458438289,
+          "wins": 3,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "brr",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.55,
+              0.55,
+              0.56,
+              0.56
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.59,
+              0.59,
+              0.59,
+              0.58
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.54,
+              0.54,
+              0.55,
+              0.55
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "guard",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.56,
+              0.55,
+              0.55,
+              0.55
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "clock",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.54,
+              0.55,
+              0.54,
+              0.55
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.54,
+              0.53,
+              0.54,
+              0.54
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.54,
+              0.53,
+              0.53,
+              0.53
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "clock",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.55,
+              0.55,
+              0.55,
+              0.55
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "guard",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.55,
+              0.55,
+              0.56,
+              0.56
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.57,
+              0.56,
+              0.57,
+              0.56
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.57,
+              0.58,
+              0.57,
+              0.58
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.55,
+              0.55,
+              0.55,
+              0.55
+            ],
+            "endMemory": 10878976
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.5525,
+          "p95": 0.56,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "split": {
+          "mean": 0.58125,
+          "p95": 0.59,
+          "speedup": 0.9505376344086021,
+          "wins": 0,
+          "blocks": 8
+        },
+        "page": {
+          "mean": 0.5549999999999999,
+          "p95": 0.57,
+          "speedup": 0.9954954954954955,
+          "wins": 4,
+          "blocks": 8
+        },
+        "guard": {
+          "mean": 0.55375,
+          "p95": 0.56,
+          "speedup": 0.9977426636568849,
+          "wins": 2,
+          "blocks": 8
+        },
+        "clock": {
+          "mean": 0.5475,
+          "p95": 0.55,
+          "speedup": 1.0091324200913243,
+          "wins": 3,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.5350000000000001,
+          "p95": 0.54,
+          "speedup": 1.0327102803738315,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    }
+  ],
+  "weighted": {
+    "stock": {
+      "mean": 0.5748437499999997,
+      "p95": 0.99,
+      "speedup": 1,
+      "wins": 0,
+      "blocks": 64
+    },
+    "split": {
+      "mean": 0.5812499999999998,
+      "p95": 0.99,
+      "speedup": 0.9889784946236556,
+      "wins": 19,
+      "blocks": 64
+    },
+    "page": {
+      "mean": 0.5765624999999998,
+      "p95": 0.99,
+      "speedup": 0.9970189701897018,
+      "wins": 20,
+      "blocks": 64
+    },
+    "guard": {
+      "mean": 0.5754687499999996,
+      "p95": 0.99,
+      "speedup": 0.9989139288623405,
+      "wins": 21,
+      "blocks": 64
+    },
+    "clock": {
+      "mean": 0.5773437499999996,
+      "p95": 0.99,
+      "speedup": 0.9956698240866036,
+      "wins": 14,
+      "blocks": 64
+    },
+    "combined": {
+      "mean": 0.5723437499999998,
+      "p95": 0.99,
+      "speedup": 1.004368004368004,
+      "wins": 29,
+      "blocks": 64
+    }
+  },
+  "equalTitle": {
+    "stock": 0.57484375,
+    "split": 0.5812499999999999,
+    "page": 0.5765625,
+    "guard": 0.57546875,
+    "clock": 0.57734375,
+    "combined": 0.57234375
+  }
+}

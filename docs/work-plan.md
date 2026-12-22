@@ -68,6 +68,9 @@ The [G18 benchmark and profile](overall-g18.md) repeat the original
 comparison and the broader G0 suite. Chrome sampled the current
 player and a separate build that exposes individual rendering stages.
 The [interactive charts](overall-g18.html) show time by workload.
+The [CPU read profile](read-profile.md) measures where time goes
+inside a timed read and tests page reuse, DMA checks, clock changes
+and a shortcut for mapped accesses. All trials stay in the lab.
 
 ## Starting evidence and goals
 

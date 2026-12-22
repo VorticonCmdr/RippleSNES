@@ -34,12 +34,14 @@ def capture(folder, variant, programs):
     return trace_cpu(core, flags, programs)
 
 
-def trace_cpu(core, flags, programs, shortcuts=False, extra=()):
+def trace_cpu(core, flags, programs, shortcuts=False, extra=(), read_helper=None):
     work = core.parent
     path = core / 'snes.c'
     before, calls = path.read_text().split('void snes_cpuIdle(void* mem, bool waiting) {')
     idle = 'snes_cpuCycles(snes, 6);' if shortcuts else 'snes_runCycles(snes, 6);'
     read = 'snes_readBus(snes, adr);' if shortcuts else 'snes_read(snes, adr);'
+    if read_helper:
+        read = read_helper + '(snes, adr);'
     calls = calls.replace(idle, idle + '\n  observe(snes, 0, 0, waiting);', 1)
     calls = calls.replace('return ' + read, 'uint8_t val = ' + read +
                           '\n  observe(snes, 1, adr, val);\n  return val;', 1)

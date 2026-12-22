@@ -8,6 +8,7 @@ import { playback } from '../web/playback.js'
 
 const { values } = parseArgs({
   options: {
+    reads: { type: 'string' },
     render: { type: 'string' },
     g18: { type: 'boolean' },
     match: { type: 'string' },
@@ -19,20 +20,28 @@ const { values } = parseArgs({
     blocks: { type: 'string', default: '4' },
   },
 })
-const { render, g18 } = values
+const { render, reads } = values
+if (
+  reads !== undefined &&
+  (!['release', 'split'].includes(reads) || render || values.g18 || values.scalar || values.core)
+)
+  throw Error('--reads takes release or split and uses G18 SIMD with rewind')
+const g18 = values.g18 || !!reads
 if (render && (!['release', 'split'].includes(render) || values.scalar || values.core))
   throw Error('--render takes release or split and uses SIMD with rewind')
 const split = render === 'split'
-const root = g18
-  ? 'build/overall-g18/' + (split ? 'split' : 'g18')
-  : render
-    ? 'build/render/' + render
-    : 'build/profile'
+const root = reads
+  ? 'build/reads/' + reads
+  : g18
+    ? 'build/overall-g18/' + (split ? 'split' : 'g18')
+    : render
+      ? 'build/render/' + render
+      : 'build/profile'
 const label =
   (values.blocks === 'all' ? 'full-' : 'mixed-') +
   (values.scalar ? 'scalar' : 'simd') +
   (values.core ? '-core' : '-rewind')
-const suffix = values.scalar || split || (render && !g18) ? '' : '-simd'
+const suffix = reads || values.scalar || split || (render && !g18) ? '' : '-simd'
 const bytes = (name) => readFileSync(root + '/' + name + suffix + '.wasm')
 const player = bytes('player')
 const named = bytes('named')
@@ -63,16 +72,21 @@ function frameLimit(item) {
 }
 
 // Validate against the local, unsanitized timing report before sampling.
-// Only the profile build differs when separating inlined renderer stages.
+// Only the diagnostic build differs when separating inlined helpers.
 const match = values.match === undefined ? null : JSON.parse(readFileSync(values.match))
 if (match) {
-  const target = values.scalar ? 'scalar' : 'simd'
-  const release = split ? readFileSync('build/overall-g18/g18/player-simd.wasm') : player
+  const local = reads && match.baseline === 'G18 SIMD with rewind'
+  const target = local ? 'stock' : values.scalar ? 'scalar' : 'simd'
+  const release = reads
+    ? readFileSync('build/reads/release/player.wasm')
+    : split
+      ? readFileSync('build/overall-g18/g18/player-simd.wasm')
+      : player
   if (
     !g18 ||
-    match.release !== 'g18' ||
+    (!local && match.release !== 'g18') ||
     match.engine !== 'chrome' ||
-    match.modules[target].sha256 !== sha(release) ||
+    match.modules[target]?.sha256 !== sha(release) ||
     match.warmup !== warmup ||
     match.workloads.length !== inputs.length ||
     match.repeats !== repeats ||
@@ -166,6 +180,7 @@ function callers(profile) {
   const byId = new Map(profile.nodes.map((n) => [n.id, n.callFrame]))
   for (const n of profile.nodes) for (const id of n.children ?? []) parent.set(id, n.callFrame)
   const targets = new Set(['snes_cpuRead', 'snes_runCycles', 'memcpy'])
+  if (reads) targets.add('snes_rread')
   const result = {}
   for (const id of profile.samples) {
     const leaf = byId.get(id)
@@ -184,6 +199,7 @@ const report = {
   label,
   ...(g18 && { version: 'g18', baseline: match?.baseline }),
   render,
+  reads,
   chrome: browser.version(),
   cpu: cpus()[0].model,
   release: sha(player),

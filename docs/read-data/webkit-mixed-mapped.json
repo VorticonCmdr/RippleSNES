@@ -1,0 +1,1304 @@
+{
+  "engine": "webkit",
+  "version": "27.2",
+  "cpu": "Apple M1 Max",
+  "warmup": 600,
+  "span": 100,
+  "repeats": 2,
+  "modules": {
+    "stock": {
+      "bytes": 139387,
+      "brotli": 35591,
+      "sha256": "a0015d731dd7e359be33b1f4d68836458bc1ad654f0672a997e56e35c26a0707"
+    },
+    "combined": {
+      "bytes": 139325,
+      "brotli": 35650,
+      "sha256": "12cb873d8682a71ecbb6e2b6f5c3b9e0ebeab4b9dac7d03e99a0ca10f589ea24"
+    },
+    "page-guard": {
+      "bytes": 139369,
+      "brotli": 35557,
+      "sha256": "26d6ad662b24a876acaf3f3ac83bd947dada9d232cfbd382b73750f75c8ec763"
+    },
+    "mapped": {
+      "bytes": 139748,
+      "brotli": 35673,
+      "sha256": "0fc0706f15690061bdefc5539d463c2a0bd06b2b15bd62b706849c64b35252be"
+    }
+  },
+  "baseline": "G18 SIMD with rewind",
+  "finalStateCompared": true,
+  "playback": "2c2a3db39561efdfd107d9c4def53f750d53a0f80aec8c3fd6095ad8d1f4018e",
+  "checks": "WRAM, normalized RGBA, stereo sample count and PCM every 100 frames including warmup",
+  "workloads": [
+    {
+      "id": "private-ntsc",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.65,
+              0.64,
+              0.65,
+              0.67
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.63,
+              0.65,
+              0.64,
+              0.64
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "page-guard",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.64,
+              0.62,
+              0.67,
+              0.64
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "mapped",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.63,
+              0.6,
+              0.62,
+              0.63
+            ],
+            "endMemory": 12910592
+          }
+        ],
+        [
+          {
+            "name": "mapped",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.63,
+              0.59,
+              0.63,
+              0.64
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "page-guard",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.64,
+              0.63,
+              0.64,
+              0.67
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.64,
+              0.65,
+              0.65,
+              0.64
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "stock",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.65,
+              0.63,
+              0.67,
+              0.65
+            ],
+            "endMemory": 12910592
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.65125,
+          "p95": 0.67,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.6425,
+          "p95": 0.65,
+          "speedup": 1.0136186770428015,
+          "wins": 6,
+          "blocks": 8
+        },
+        "page-guard": {
+          "mean": 0.64375,
+          "p95": 0.67,
+          "speedup": 1.011650485436893,
+          "wins": 5,
+          "blocks": 8
+        },
+        "mapped": {
+          "mean": 0.62125,
+          "p95": 0.64,
+          "speedup": 1.0482897384305836,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "cpu-loop",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.43,
+              0.42,
+              0.43,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.41,
+              0.4,
+              0.42,
+              0.41
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page-guard",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.42,
+              0.41,
+              0.4,
+              0.41
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "mapped",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.41,
+              0.41,
+              0.41,
+              0.41
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "mapped",
+            "compile": 2,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.4,
+              0.4,
+              0.4,
+              0.4
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page-guard",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.42,
+              0.4,
+              0.42,
+              0.42
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.41,
+              0.4,
+              0.42,
+              0.41
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.43,
+              0.42,
+              0.42,
+              0.42
+            ],
+            "endMemory": 10878976
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.425,
+          "p95": 0.43,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.41,
+          "p95": 0.42,
+          "speedup": 1.0365853658536586,
+          "wins": 7,
+          "blocks": 8
+        },
+        "page-guard": {
+          "mean": 0.4125,
+          "p95": 0.42,
+          "speedup": 1.0303030303030303,
+          "wins": 6,
+          "blocks": 8
+        },
+        "mapped": {
+          "mean": 0.40499999999999997,
+          "p95": 0.41,
+          "speedup": 1.0493827160493827,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "bus-copy",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.46,
+              0.43,
+              0.46,
+              0.46
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.44,
+              0.44,
+              0.45,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page-guard",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.43,
+              0.42,
+              0.42,
+              0.42
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "mapped",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.42,
+              0.4,
+              0.42,
+              0.42
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "mapped",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.43,
+              0.41,
+              0.42,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page-guard",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.43,
+              0.43,
+              0.43,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.44,
+              0.44,
+              0.44,
+              0.44
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.45,
+              0.45,
+              0.43,
+              0.44
+            ],
+            "endMemory": 10878976
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.44750000000000006,
+          "p95": 0.46,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.44,
+          "p95": 0.45,
+          "speedup": 1.0170454545454546,
+          "wins": 5,
+          "blocks": 8
+        },
+        "page-guard": {
+          "mean": 0.4262500000000001,
+          "p95": 0.43,
+          "speedup": 1.0498533724340176,
+          "wins": 7,
+          "blocks": 8
+        },
+        "mapped": {
+          "mean": 0.41875,
+          "p95": 0.43,
+          "speedup": 1.0686567164179106,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "dma-stream",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.42,
+              0.41,
+              0.44,
+              0.42
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.41,
+              0.43,
+              0.43,
+              0.42
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page-guard",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.44,
+              0.44,
+              0.43,
+              0.44
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "mapped",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.43,
+              0.42,
+              0.43,
+              0.43
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "mapped",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.42,
+              0.43,
+              0.42,
+              0.42
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page-guard",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.43,
+              0.42,
+              0.43,
+              0.42
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.42,
+              0.44,
+              0.42,
+              0.43
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.44,
+              0.42,
+              0.43,
+              0.43
+            ],
+            "endMemory": 10878976
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.42625,
+          "p95": 0.44,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.425,
+          "p95": 0.44,
+          "speedup": 1.0029411764705882,
+          "wins": 4,
+          "blocks": 8
+        },
+        "page-guard": {
+          "mean": 0.43125,
+          "p95": 0.44,
+          "speedup": 0.9884057971014493,
+          "wins": 3,
+          "blocks": 8
+        },
+        "mapped": {
+          "mean": 0.425,
+          "p95": 0.43,
+          "speedup": 1.0029411764705882,
+          "wins": 4,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "lo-tiles-ntsc",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.47,
+              0.47,
+              0.48,
+              0.48
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.49,
+              0.47,
+              0.48,
+              0.47
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page-guard",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.48,
+              0.47,
+              0.47,
+              0.46
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "mapped",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.47,
+              0.47,
+              0.47,
+              0.48
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "mapped",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.46,
+              0.48,
+              0.48,
+              0.47
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page-guard",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.47,
+              0.47,
+              0.48,
+              0.46
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.47,
+              0.47,
+              0.46,
+              0.47
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.48,
+              0.47,
+              0.49,
+              0.46
+            ],
+            "endMemory": 10878976
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.475,
+          "p95": 0.49,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.4724999999999999,
+          "p95": 0.49,
+          "speedup": 1.0052910052910053,
+          "wins": 3,
+          "blocks": 8
+        },
+        "page-guard": {
+          "mean": 0.4699999999999999,
+          "p95": 0.48,
+          "speedup": 1.0106382978723405,
+          "wins": 4,
+          "blocks": 8
+        },
+        "mapped": {
+          "mean": 0.47250000000000003,
+          "p95": 0.48,
+          "speedup": 1.0052910052910051,
+          "wins": 3,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "hi-modes-pal",
+      "mapper": 2,
+      "pal": true,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.62,
+              0.63,
+              0.64,
+              0.63
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "combined",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.66,
+              0.64,
+              0.63,
+              0.66
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "page-guard",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.64,
+              0.64,
+              0.62,
+              0.63
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "mapped",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.62,
+              0.62,
+              0.64,
+              0.63
+            ],
+            "endMemory": 10944512
+          }
+        ],
+        [
+          {
+            "name": "mapped",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.63,
+              0.64,
+              0.62,
+              0.63
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "page-guard",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.63,
+              0.63,
+              0.65,
+              0.63
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.64,
+              0.63,
+              0.62,
+              0.65
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.64,
+              0.63,
+              0.63,
+              0.64
+            ],
+            "endMemory": 10944512
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.6325,
+          "p95": 0.64,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.6412500000000001,
+          "p95": 0.66,
+          "speedup": 0.9863547758284598,
+          "wins": 2,
+          "blocks": 8
+        },
+        "page-guard": {
+          "mean": 0.6337499999999999,
+          "p95": 0.65,
+          "speedup": 0.9980276134122288,
+          "wins": 3,
+          "blocks": 8
+        },
+        "mapped": {
+          "mean": 0.6287499999999999,
+          "p95": 0.64,
+          "speedup": 1.0059642147117296,
+          "wins": 4,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "raster-mix",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.98,
+              0.97,
+              0.98,
+              1
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page-guard",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              1,
+              0.97,
+              0.97,
+              0.98
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "mapped",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.97,
+              0.97,
+              0.98,
+              0.98
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "mapped",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.99,
+              1,
+              0.97,
+              0.98
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page-guard",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.97,
+              0.98,
+              0.97,
+              0.97
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.98,
+              0.97,
+              0.98,
+              0.97
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.98,
+              1,
+              1,
+              1
+            ],
+            "endMemory": 10878976
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.98875,
+          "p95": 1,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.9874999999999999,
+          "p95": 1,
+          "speedup": 1.0012658227848101,
+          "wins": 3,
+          "blocks": 8
+        },
+        "page-guard": {
+          "mean": 0.9762499999999998,
+          "p95": 1,
+          "speedup": 1.0128040973111399,
+          "wins": 6,
+          "blocks": 8
+        },
+        "mapped": {
+          "mean": 0.98,
+          "p95": 1,
+          "speedup": 1.0089285714285714,
+          "wins": 4,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "brr",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.54,
+              0.55,
+              0.55,
+              0.55
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.54,
+              0.53,
+              0.56,
+              0.54
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page-guard",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.54,
+              0.53,
+              0.53,
+              0.53
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "mapped",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.5,
+              0.52,
+              0.5,
+              0.53
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "mapped",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.51,
+              0.51,
+              0.53,
+              0.5
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "page-guard",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.55,
+              0.55,
+              0.54,
+              0.55
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.52,
+              0.55,
+              0.53,
+              0.53
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.56,
+              0.54,
+              0.55,
+              0.55
+            ],
+            "endMemory": 10878976
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.5487500000000001,
+          "p95": 0.56,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.5375000000000001,
+          "p95": 0.56,
+          "speedup": 1.0209302325581395,
+          "wins": 5,
+          "blocks": 8
+        },
+        "page-guard": {
+          "mean": 0.5399999999999999,
+          "p95": 0.55,
+          "speedup": 1.016203703703704,
+          "wins": 5,
+          "blocks": 8
+        },
+        "mapped": {
+          "mean": 0.5125,
+          "p95": 0.53,
+          "speedup": 1.0707317073170735,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    }
+  ],
+  "weighted": {
+    "stock": {
+      "mean": 0.5743749999999996,
+      "p95": 1,
+      "speedup": 1,
+      "wins": 0,
+      "blocks": 64
+    },
+    "combined": {
+      "mean": 0.5695312499999999,
+      "p95": 1,
+      "speedup": 1.0085048010973932,
+      "wins": 35,
+      "blocks": 64
+    },
+    "page-guard": {
+      "mean": 0.5667187499999997,
+      "p95": 0.97,
+      "speedup": 1.0135097877033359,
+      "wins": 39,
+      "blocks": 64
+    },
+    "mapped": {
+      "mean": 0.55796875,
+      "p95": 0.98,
+      "speedup": 1.0294035284234102,
+      "wins": 47,
+      "blocks": 64
+    }
+  },
+  "equalTitle": {
+    "stock": 0.574375,
+    "combined": 0.56953125,
+    "page-guard": 0.5667187499999999,
+    "mapped": 0.5579687499999999
+  }
+}

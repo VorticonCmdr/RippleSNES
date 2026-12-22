@@ -13,6 +13,10 @@ recordings of NTSC Lemmings. See the [G18 benchmark and profile](docs/overall-g1
 for the three-browser comparison, workload limits and hot functions.
 The [interactive charts](docs/overall-g18.html) open offline.
 
+The [CPU read profile](docs/read-profile.md) separates clock work,
+access timing, DMA checks and data loads. Its [workload explorer](docs/read-profile.html)
+compares the G18 control and isolated experiments across desktop browsers.
+
 The [G12 comparison](docs/overall-results.md) measured 5.52× on the
 same recordings, or 5.36× with rewind. The [G12 profile](docs/profile-results.md)
 measures where execution time goes and tests clock, memory, rewind
