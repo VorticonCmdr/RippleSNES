@@ -1,0 +1,79 @@
+# RippleSNES work plan
+
+RippleSNES takes its name from ripples on a lake. LakeSnes supplies the
+65C816 interpreter, SPC700, DSP, PPU, DMA and cartridge logic. One browser
+module runs every supported cartridge. A ROM is local input, never a build
+dependency. The compiler experiment that motivated this project remains
+separate. No address lists, per-title patches, ROM checksums for admission,
+translated game code or assets belong in the core.
+
+## Starting evidence and goals
+
+In the precursor experiment on Apple M1 Max, Chrome 159 measured the following
+uncapped emulation times in ms/frame. These are historical measurements from
+two experiments on one title. They guide the order of work and say little
+about compatibility, mobile performance or other rendering modes.
+
+| Replay | Original interpreter | Mode 1 path | Mode 1 + events | AOT + both |
+| --- | ---: | ---: | ---: | ---: |
+| Level 1 | 5.035 | 2.638 | 2.099 | 2.018 |
+| Two players | 4.755 | 2.645 | 2.147 | 2.113 |
+| Boot and title | 4.568 | 3.836 | 3.389 | 3.222 |
+
+With both changes the interpreter was 102,774 bytes. The translated player
+was 4,619,180 bytes and delivered 4.49% more throughput across four replays.
+The old corpus exercised mostly Mode 1 and no active HDMA. G1 must address
+that bias. A 3–4× speedup over the original on that gameplay workload is
+a research target. Normal playback stays at regional speed. Spend headroom
+on slower devices, input latency, audio stability and accuracy.
+
+## Milestones
+
+Each row is a separately testable change. Keep a reproducible reference
+build throughout. Promote a change to the default only after measuring it
+and documenting its compatibility envelope.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| G0 · Standalone player | Vendor the pinned MIT core. Build a single import-free Wasm interpreter. Load local raw and copier-header SFC/SMC files, detect region and mapping, drive video and stereo sound, support two controllers, pause, reset, change and fullscreen. Port Mode 1 and event timing behind independent build flags. | Clean build without any cartridge or previous repository. Exercise LoROM, HiROM, ExHiROM, PAL, NTSC, rejection and hot switching. Show actual browser play, audio and input. |
+| G1 · Correctness and profiling | Create a redistributable synthetic/homebrew test set and optional private replay manifest. Add a native reference, deterministic input recording, state comparison, automatically minimized failure traces and a browser benchmark. | Cover mapper and region combinations, CPU widths, WAI, active DMA/HDMA, graphics modes, IRQ/NMI, sound and SRAM. Publish coverage gaps and per-engine baseline profiles before further optimizations. |
+| G2 · LLVM and callbacks | Compare O3, size builds, full/ThinLTO, direct CPU and SPC callbacks, data layout and optional wasm-opt. Keep callback test builds. Evaluate PGO on separate training and holdout sets. | Report per-change startup, bytes, indirect calls and frame time with matching traces. |
+| G3 · Bus and DMA | Generate a page map at cartridge load. Accelerate ordinary ROM, WRAM, mirrors and SRAM. Test the no-pending-DMA path, active-channel masks and event-bounded transfers. | Compare every mapping boundary, open bus, FastROM changes, MMIO side effects, address wrapping, HDMA and cycle order with the reference. |
+| G4 · Frame output | Write RGBA once. Try a compact low-resolution buffer with nearest-neighbor scaling. Retain all pixels for hires, interlace, overscan and mixed frames. | Compare normalized frames including borders and resolution transitions. Measure bytes moved and actual canvas cost. |
+| G5 · Tiles and composition | Cache decoded 2/4/8-bit tiles, transparent rows and flips. Invalidate on every relevant VRAM update. Try brightness tables, window spans, subscreen elimination and sprite lists. | Randomize writes between scanlines and compare pixels, priority and sprite overflow flags. Report cache hit rates and memory. |
+| G6 · Remaining PPU modes | Extend the guarded scanline renderer to Mode 0, modes 2–4, hires 5/6 and affine Mode 7 in separate steps. Include mosaic, large tiles and unusual Mode 1 combinations. | Match the stock path per line, including raster changes. Fall back immediately for unsupported combinations. |
+| G7 · SIMD | Benchmark automatic vectorization and explicit Wasm SIMD for decode, masks, blending, conversion and sound. | Compare scalar and SIMD builds on desktop and mobile. Keep scalar fallback and exact integer rounding. |
+| G8 · Time and audio | Schedule SPC timer edges and DSP work. Evaluate WAI advancement, rational clock accumulation, BRR, interpolation, echo and mixing. | Check wake-up order, port reads, timer clears, audio sample sequences and long-run drift. Record any intentional timing correction separately. |
+| G9 · Interpreter | Benchmark M/X/E variants, opcode dispatch options, predecoded instructions and block interpretation. | Exercise RAM code, self-modification, mode changes, interrupts and bank wraps. Include compilation cost and memory. |
+| G10 · Browser scheduling | Move emulation into a worker, test OffscreenCanvas, a shared audio ring where available, adaptive buffering and later input sampling. | Measure input-to-display latency, frame drops, worklet underruns and background/resume behavior. Retain a path without shared memory. |
+| G11 · Player features | Add battery persistence and export first, versioned states, deterministic replay, rewind, frame advance, run-ahead, slow motion and turbo. | Round-trip states and saves across reloads. Preserve real hardware state through skipped presentation. Isolate speculative audio, input and saves. |
+| G12 · Compatibility | Investigate known core differences, CPU emulation mode, raster effects, DSP timing, DMA, controllers and PAL. Review the dinkc64 fork for ExLoROM and CX4. Evaluate DSP cartridges, Super FX, SA-1 and other chips individually. | Each fix has a minimal reproducer and independent evidence. Each newly supported mapper, device or chip gets explicit detection and tests. |
+
+## Measurement policy
+
+- Keep the vendor snapshot untouched. Apply integration patches in temporary
+  directories and test the baseline, each flag individually and combinations.
+  Record tool versions, flags, CPU, browser, module hash and raw timings.
+- Use generated inputs or user-provided local files. Keep private ROMs, saves
+  and derived screenshots outside Git and the served directory. Never fetch
+  a cartridge on page load. Identify replays by a local digest when needed.
+- Start comparisons at reset with identical pad masks. Compare WRAM, video,
+  PCM and sample counts outside timed intervals. On divergence compare CPU,
+  bus, PPU, APU, interrupts and DMA at finer boundaries. Reference agreement
+  tests regression. Hardware test ROMs or independent traces establish accuracy.
+- Warm each variant for 600 frames, rotate execution order over matching
+  100-frame intervals and repeat unprofiled runs. Publish per-workload means,
+  p95, paired wins, throughput ratios and both per-title and frame-weighted
+  summaries. Profile separately. Report cold start, raw/Brotli bytes, peak
+  memory, browser presentation cost, dropped frames and audio underruns.
+- Test Chromium, Firefox, WebKit and representative phones/tablets as
+  available. Publish missing coverage. Keep changes optional when gains are
+  noisy, regressions unexplained or correctness evidence incomplete.
+
+## Research backlog
+
+Only revisit whole-scanline caches, GPU composition, component threads,
+general polling-loop detection or dynamic Wasm compilation when profiles
+justify their synchronization and invalidation costs. Optional frontend
+work includes remapping, local libraries, shaders, recordings, debugging
+and netplay. None of these requires per-cartridge code generation.

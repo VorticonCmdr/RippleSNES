@@ -1,0 +1,13 @@
+/build/
+/.tools/
+/node_modules/
+/roms/
+*.smc
+*.sfc
+*.fig
+*.zip
+*.7z
+*.srm
+*.lss
+__pycache__/
+.DS_Store
