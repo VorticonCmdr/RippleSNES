@@ -2,14 +2,18 @@
 import assert from 'node:assert/strict'
 import { launch } from '../lab/engine.js'
 import { serve } from '../lab/serve.js'
-import { cartridge, frames, recording, route, site } from './flight-input.js'
+import { recording } from './flight-input.js'
+
+const doom = process.argv.includes('--doom')
+const { cartridge, frames, route, site = 'build/site' } = doom
+  ? await import('./doom-input.js') : await import('./flight-input.js')
 
 const rom = cartridge(process.argv[2])
 const movie = Buffer.from(recording(rom, route()))
 const { server, url } = await serve(site)
 try {
   for (const engine of (process.env.RIPPLE_ENGINES || 'chrome').split(',')) {
-    const browser = await launch(engine, 'build/g31')
+    const browser = await launch(engine, doom ? 'build/g33' : 'build/g31')
     try {
       const page = await browser.newPage()
       const errors = []
@@ -19,6 +23,7 @@ try {
       await page.waitForSelector('#choose:enabled')
       await page.setInputFiles('#rom', file('local.sfc', rom))
       await page.waitForSelector('#pause:enabled')
+      if (doom) assert.equal(await page.textContent('#region'), 'Super FX · GSU-2 · NTSC')
       if (await page.isVisible('#resume')) await page.click('#resume')
       await page.click('#tools')
       await page.waitForSelector('#playback[open]')
@@ -38,7 +43,7 @@ try {
       })
       assert.equal(+state.frame, frames)
       assert.equal(state.thread, 'worker')
-      assert.ok(state.colors > 32, 'expected a rendered flight scene')
+      assert.ok(state.colors > 32, 'expected a rendered game scene')
       assert.deepEqual(errors, [])
       console.log(engine, browser.version(), state.thread, state.frame, 'frames,', state.colors, 'colors')
     } finally {

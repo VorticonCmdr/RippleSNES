@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
 import { launch } from '../lab/engine.js'
 import { serve } from '../lab/serve.js'
-import { concurrent } from './gsu-compat-rom.js'
+import { concurrent, variant } from './gsu-compat-rom.js'
 import { site } from './gsu-session.js'
 
 const { server, url } = await serve(site)
-async function exercise(browser, pal) {
+async function exercise(browser, pal, model = 0) {
+  const name = model ? 'GSU-' + model : 'MARIO'
+  const cartridge = (region) => model
+    ? variant(concurrent(region, model === 1 ? 10 : 11), { ram: 6 })
+    : concurrent(region)
   const page = await browser.newPage()
   const errors = []
   page.on('pageerror', (err) => errors.push(err.message))
@@ -23,7 +27,7 @@ async function exercise(browser, pal) {
     await chooser.setFiles({
       name: scalar ? 'renamed.smc' : 'board.sfc', buffer: bytes, mimeType: 'application/octet-stream',
     })
-    await page.waitForSelector('#region:text("Super FX · MARIO · ' + (region ? 'PAL' : 'NTSC') + '")')
+    await page.waitForSelector('#region:text("Super FX · ' + name + ' · ' + (region ? 'PAL' : 'NTSC') + '")')
     await page.waitForSelector('#pause:enabled')
     if (await page.isVisible('#resume')) await click('resume')
     await until(8)
@@ -38,7 +42,7 @@ async function exercise(browser, pal) {
     await page.addInitScript(() => {
       if (location.search === '?schedule=main') WebAssembly.validate = () => false
     })
-    const rom = concurrent(pal)
+    const rom = cartridge(pal)
     await load(pal, rom, pal)
     await click('ahead')
     await click('returnGame')
@@ -56,7 +60,7 @@ async function exercise(browser, pal) {
     await click('saveState')
     await message('Saved frame 1')
     // The other region has the same header layout and filename.
-    await load(pal, concurrent(!pal), !pal)
+    await load(pal, cartridge(!pal), !pal)
     await click('loadState')
     await message('No saved state')
     await load(!pal, Buffer.concat([Buffer.alloc(512), rom]), pal)
@@ -78,7 +82,7 @@ async function exercise(browser, pal) {
       }, pressed ? 0 : 255)
     }
     assert.deepEqual(errors, [])
-    console.log(browser.version(), pal ? 'PAL scalar → SIMD' : 'NTSC SIMD → scalar',
+    console.log(browser.version(), name, pal ? 'PAL scalar → SIMD' : 'NTSC SIMD → scalar',
       'PASS rollback, rewind, IndexedDB, region isolation and both B-button edges')
   } catch (error) {
     console.error(await page.locator('#screen').evaluate((e) => ({ ...e.dataset })), errors)
@@ -94,6 +98,10 @@ try {
     try {
       await exercise(browser, false)
       await exercise(browser, true)
+      if (process.argv.includes('--variants')) {
+        await exercise(browser, false, 1)
+        await exercise(browser, true, 2)
+      }
     } finally {
       await browser.close()
     }

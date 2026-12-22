@@ -23,3 +23,12 @@ export function concurrent(pal = false, exponent = 10) {
   rom.set([0, 0x90], 0x7ffc)
   return rom
 }
+
+// Add an extended expansion header to a generated program.
+export function variant(rom, { ram, battery = false, special = false }) {
+  rom[0x7fbd] = ram
+  rom[0x7fd6] = battery ? 0x15 : 0x14
+  rom[0x7fd8] = special ? 0x10 : 0
+  rom[0x7fda] = 0x33
+  return rom
+}

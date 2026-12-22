@@ -24,14 +24,15 @@ export function session(file, rom, root = site, mapper = 5) {
   return { c, t, load, video, save, restore }
 }
 
-// Inspect the version 4 save, without adding instrumentation to the Wasm.
+// Inspect the version 4/5/6 save, without adding instrumentation to the Wasm.
 // The device is last in the LakeSnes section, before player extensions.
 export function device({ bytes }) {
   const b = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length)
   assert.equal(b[12], 5)
-  assert.equal(b.readUInt32LE(25), 4)
+  const version = b.readUInt32LE(25)
+  assert.ok(version >= 4 && version <= 6)
   const end = b.readUInt32LE(8)
-  const pixels = end - 36, timing = pixels - 45, registers = timing - 568
+  const pixels = end - (version >= 5 ? 40 : 36), timing = pixels - 45, registers = timing - 568
   return {
     active: !!(b.readUInt16LE(registers + 32) & 0x20),
     cpu: !!b.readBigUInt64LE(timing),

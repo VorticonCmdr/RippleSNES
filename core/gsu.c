@@ -1,4 +1,4 @@
-// Original MARIO board, shared by the board and interpreter builds.
+// Super FX cartridge wiring. See docs/g27.md and docs/g33.md.
 #include "gsu.h"
 #include <stddef.h>
 
@@ -34,6 +34,9 @@ bool gsu_write(Cart *c, uint32_t address, uint8_t value) {
 static void reset(Cart *c) {
     Gsu *g = c->deviceState;
     *g = (Gsu){0};
+#ifdef GSU_VARIANTS
+    g->model = c->device->model;
+#endif
 #ifdef GSU_CPU
     g->pipeline = 1; // NOP before the first opcode fetch
 #endif
@@ -79,7 +82,7 @@ static uint8_t read_port(Cart *c, Gsu *g, uint16_t a) {
         }
         case 0x3034: return g->pbr;
         case 0x3036: return g->rombr;
-        case 0x303b: return 1; // MARIO
+        case 0x303b: return gsu_v4(g) ? 4 : 1;
         case 0x303c: return g->rambr;
         case 0x303e: return g->cbr;
         case 0x303f: return g->cbr >> 8;
@@ -116,7 +119,10 @@ static void write_port(Cart *c, Gsu *g, uint16_t a, uint8_t v) {
         case 0x3030:
 #ifdef GSU_TIMING
             // MARIO retains the cache base across a software stop.
-            if (!(v & GSU_GO)) g->valid = 0;
+            if (!(v & GSU_GO)) {
+                if (gsu_v4(g)) g->cbr = 0;
+                g->valid = 0;
+            }
 #else
             if ((g->sfr & GSU_GO) && !(v & GSU_GO)) {
                 g->cbr = 0;
@@ -142,13 +148,31 @@ static void write_port(Cart *c, Gsu *g, uint16_t a, uint8_t v) {
     }
 }
 
-// CPU decoding follows the 1C0N/1C0N5S boards. No $6000 window or
-// $40-$5f linear ROM alias on this side of the original chip.
+// Normalize the CPU and DMA views to a physical RAM offset. The small
+// mirror always selects the first 8 KiB, independent of RAMBR.
+static int ram_offset(const Gsu *g, uint8_t bank, uint16_t a) {
+    if (!gsu_v4(g)) return bank >= 0x60 ? (int)a : -1;
+    if (bank < 0x40 && a >= 0x6000 && a < 0x8000) return a - 0x6000;
+    if (bank == 0x70 || bank == 0x71) return ((bank & 1) << 16) | a;
+    return -1;
+}
+
+static uint8_t cpu_bank(const Gsu *g, uint8_t bank, uint16_t a) {
+#ifdef GSU_VARIANTS
+    // The upper CPU banks on 1CB have no second ROM or RAM fitted.
+    if (g->model == 2 && (bank >= 0xc0 || a >= 0x8000)) return bank;
+#else
+    (void)g;
+    (void)a;
+#endif
+    return bank & 0x7f;
+}
 static uint8_t cpu_read_board(Cart *c, uint8_t bank, uint16_t a) {
     Gsu *g = c->deviceState;
-    bank &= 0x7f;
+    bank = cpu_bank(g, bank, a);
     if (bank < 0x40 && a >= 0x3000 && a <= 0x32ff) return read_port(c, g, a);
-    if (bank < 0x20 && a >= 0x8000) {
+    bool linear = gsu_v4(g) && bank >= 0x40 && bank < 0x60;
+    if (linear || (bank < (gsu_v4(g) ? 0x40 : 0x20) && a >= 0x8000)) {
         if (owns(g, GSU_RON)) {
             // With ROM granted, the CPU sees repeating interrupt vectors
             // pointing into the first page of the WRAM mirror.
@@ -160,16 +184,17 @@ static uint8_t cpu_read_board(Cart *c, uint8_t bank, uint16_t a) {
                 default: return 0;
             }
         }
-        unsigned offset = bank * 0x8000 + (a & 0x7fff);
+        unsigned offset = linear ? ((bank & 31) << 16) | a : bank * 0x8000 + (a & 0x7fff);
         return c->rom[offset & (c->romSize - 1)];
     }
-    if (bank >= 0x60 && !owns(g, GSU_RAN)) return c->ram[a & (c->ramSize - 1)];
+    int ram = ram_offset(g, bank, a);
+    if (ram >= 0 && !owns(g, GSU_RAN)) return c->ram[ram & (c->ramSize - 1)];
     return c->snes->openBus;
 }
 
 static void cpu_write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
     Gsu *g = c->deviceState;
-    bank &= 0x7f;
+    bank = cpu_bank(g, bank, a);
     if (bank < 0x40 && a >= 0x3000 && a <= 0x32ff) {
 #ifdef GSU_TIMING
         bool running = g->sfr & GSU_GO;
@@ -184,7 +209,8 @@ static void cpu_write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
             cart_schedule(c, UINT64_MAX);
 #endif
     }
-    if (bank >= 0x60 && !owns(g, GSU_RAN)) c->ram[a & (c->ramSize - 1)] = v;
+    int ram = ram_offset(g, bank, a);
+    if (ram >= 0 && !owns(g, GSU_RAN)) c->ram[ram & (c->ramSize - 1)] = v;
 }
 
 static void state(Cart *c, StateHandler *sh) {
@@ -219,10 +245,40 @@ const CartDevice *gsu_board(const uint8_t *h, unsigned offset, unsigned length) 
         .reset = reset, .sync = gsu_sync, .read = cpu_read_board,
         .write = cpu_write_board, .state = state,
     };
-    if (offset != 0x7fc0 || h[0x15] != 0x20 || h[0x16] != 0x13 || h[0x18]) return NULL;
-    if (h[0x17] != 9 && h[0x17] != 10) return NULL;
-    if (length != (1024u << h[0x17])) return NULL;
+    if (offset != 0x7fc0 || h[0x15] != 0x20) return NULL;
+    if (h[0x17] < 9 || h[0x17] > 11 || length != (1024u << h[0x17])) return NULL;
     unsigned check = h[0x1c] | (h[0x1d] << 8);
     unsigned sum = h[0x1e] | (h[0x1f] << 8);
-    return check + sum == 0xffff ? &mario : NULL;
+    if (check + sum != 0xffff) return NULL;
+    if (h[0x16] == 0x13) return h[0x17] <= 10 && !h[0x18] ? &mario : NULL;
+#ifdef GSU_VARIANTS
+    // Require an extended header before consulting $7FBD. The 1CA and
+    // 1CB layouts have distinct CPU mirrors even with identical RAM sizes.
+    if (h[0x1a] != 0x33) return NULL;
+    unsigned exponent = h[-3];
+    // Distinct snapshot IDs also guard the two 64 KiB battery layouts.
+#define BOARD(chip, kib, saved) { .mapper = 5, .model = chip, .version = 4 + chip, \
+    .bytes = sizeof(Gsu), .ramBytes = (kib) * 1024, .battery = saved, \
+    .reset = reset, .sync = gsu_sync, .read = cpu_read_board, \
+    .write = cpu_write_board, .state = state }
+    static const CartDevice ca32 = BOARD(1, 32, false), ca64 = BOARD(1, 64, false);
+    static const CartDevice cb64 = BOARD(2, 64, false), cb128 = BOARD(2, 128, false);
+    static const CartDevice ca6b = BOARD(1, 64, true), cb5b = BOARD(2, 32, true);
+    static const CartDevice cb7b64 = BOARD(2, 64, true), cb7b128 = BOARD(2, 128, true);
+#undef BOARD
+    if (h[0x16] == 0x14 && !h[0x18]) {
+        if (exponent == 5) return &ca32;
+        // $14/$06 can describe either PCB. Infer 1CB for 2 MiB payloads.
+        if (exponent == 6) return length == 0x200000 ? &cb64 : &ca64;
+        if (exponent == 7) return &cb128;
+    }
+    if (h[0x16] == 0x15) {
+        if (!h[0x18] && exponent == 5) return &cb5b;
+        if (!h[0x18] && exponent == 6) return &ca6b;
+        // 1CB7B uses $10 in the ordinary RAM byte, not a size exponent.
+        if (h[0x18] == 0x10 && exponent == 6) return &cb7b64;
+        if (h[0x18] == 0x10 && exponent == 7) return &cb7b128;
+    }
+#endif
+    return NULL;
 }

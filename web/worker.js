@@ -251,6 +251,7 @@ async function command(data) {
         pal: !!core.is_pal(),
         batterySize: core.battery_size?.(),
         board: core.cartridge_board?.(),
+        model: core.cartridge_model?.(),
       }
     }
     case 'tool':

@@ -23,7 +23,7 @@ export function buildAdapter() {
 export async function independent(rom, pads, ripple, images) {
   const reference = timeline()
   const match = compare(images, reference)
-  const child = spawn(adapter, [], {
+  const child = spawn(adapter, [String(rom.length)], {
     stdio: ['pipe', 'ignore', 'inherit', 'pipe'],
     env: { ...process.env, DYLD_LIBRARY_PATH: lib, LD_LIBRARY_PATH: lib },
   })

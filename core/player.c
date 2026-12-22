@@ -14,6 +14,11 @@ static Snes *console;
 #ifdef G12_COMPAT
 static uint32_t board;
 uint32_t cartridge_board(void) { return board; }
+#ifdef GSU_VARIANTS
+unsigned cartridge_model(void) {
+    return console && console->cart->device ? console->cart->device->model : 0;
+}
+#endif
 #endif
 static uint8_t input[0x800000 + 512];
 static uint32_t pixels[512 * 480];

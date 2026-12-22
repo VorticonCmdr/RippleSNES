@@ -1,11 +1,11 @@
-// Original MARIO pixel unit. The primary row collects PLOTs while the
+// Super FX pixel unit. The primary row collects PLOTs while the
 // secondary row drains over the cartridge RAM bus. See docs/g30.md.
 #include "gsu.h"
 #include <stddef.h>
 
 enum { IDLE, MERGE, WRITE, READ, READY };
 enum { OPAQUE = 1, DITHER = 2, FREEZE = 8, OBJECT = 16 };
-enum { PLANE_CLOCKS = 6 };
+static unsigned plane_clocks(const Gsu *g) { return gsu_v4(g) && g->clsr ? 5 : 6; }
 
 static GsuRow locate(const Gsu *g, uint8_t x, uint8_t y) {
     static const uint8_t depths[] = {2, 4, 4, 8};
@@ -20,7 +20,8 @@ static GsuRow locate(const Gsu *g, uint8_t x, uint8_t y) {
         tile = col * (16 + 4 * height) + row;
     }
     unsigned base = (unsigned)g->scbr * 1024 + tile * (8 * depth);
-    return (GsuRow){.address = base + 2 * (y & 7), .depth = depth};
+    unsigned mask = gsu_v4(g) ? 0x1ffff : 0xffff;
+    return (GsuRow){.address = (base + 2 * (y & 7)) & mask, .depth = depth};
 }
 
 bool gsu_pixel_busy(const Gsu *g) {
@@ -28,8 +29,13 @@ bool gsu_pixel_busy(const Gsu *g) {
 }
 
 void gsu_pixel_resume(Gsu *g, uint64_t now) {
-    if (gsu_pixel_busy(g) && !g->timing.pixelAt && (g->scmr & GSU_RAN))
-        g->timing.pixelAt = now + PLANE_CLOCKS;
+    if (!gsu_pixel_busy(g) || g->timing.pixelAt || !(g->scmr & GSU_RAN)) return;
+    unsigned clocks = plane_clocks(g);
+    // Version 4 full rows compete with external RAM code for four extra
+    // clocks per plane at half speed. Partial rows also require a read.
+    if (gsu_v4(g) && !g->clsr && g->timing.external && (g->pbr & 0x7e) == 0x70 &&
+        g->pixels.phase == WRITE && g->pixels.secondary.mask == 255) clocks = 4;
+    g->timing.pixelAt = now + clocks;
 }
 
 static void drain(Gsu *g) {
@@ -41,6 +47,7 @@ static void drain(Gsu *g) {
     // A cached instruction hands the row off on the next core tick.
     uint64_t start = g->timing.at;
     if (!g->timing.external && !p->flushing) start += g->clsr ? 1 : 2;
+    if (gsu_v4(g) && g->clsr && g->timing.external && !p->flushing) start++;
     gsu_pixel_resume(g, start);
 }
 
@@ -93,10 +100,11 @@ bool gsu_pixel(Gsu *g, bool read, uint16_t *value) {
     // MARIO polling loops show a fixed three plane passes for RPIX.
     // Charge the two flush passes only if we did not already run them.
     unsigned setup = g->clsr ? 1 : 2;
-    if (g->timing.external) setup += g->clsr ? 5 : 6;
-    if (!p->flushing) setup += 2 * row.depth * PLANE_CLOCKS;
+    // Version 4 at full speed overlaps the external prefetch with RPIX.
+    if (g->timing.external && !(gsu_v4(g) && g->clsr)) setup += g->clsr ? 5 : 6;
+    if (!p->flushing) setup += 2 * row.depth * plane_clocks(g);
     p->flushing = 0;
-    g->timing.pixelAt = g->timing.at + setup + PLANE_CLOCKS;
+    g->timing.pixelAt = g->timing.at + setup + plane_clocks(g);
     return false;
 }
 
@@ -125,16 +133,24 @@ void gsu_pixel_edge(Cart *c, Gsu *g, uint64_t now) {
     gsu_pixel_resume(g, now);
 }
 
-static void row_state(GsuRow *r, StateHandler *sh) {
-    sh_handleWords(sh, &r->address, NULL);
+static void row_state(GsuRow *r, StateHandler *sh, bool wide) {
+    if (wide) {
+        sh_handleInts(sh, &r->address, NULL);
+        r->address &= 0x1ffff;
+    } else {
+        // Keep the original MARIO snapshot byte-for-byte compatible.
+        uint16_t address = r->address;
+        sh_handleWords(sh, &address, NULL);
+        r->address = address;
+    }
     sh_handleBytes(sh, &r->depth, &r->mask, NULL);
     sh_handleByteArray(sh, r->planes, 8);
 }
 
 void gsu_pixel_state(Gsu *g, StateHandler *sh) {
     GsuPixels *p = &g->pixels;
-    row_state(&p->primary, sh);
-    row_state(&p->secondary, sh);
+    row_state(&p->primary, sh, gsu_v4(g));
+    row_state(&p->secondary, sh, gsu_v4(g));
     sh_handleBytes(sh, &p->phase, &p->plane, &p->result, &p->flushing, NULL);
     sh_handleLongLongs(sh, &g->timing.pixelAt, NULL);
     if (!sh->saving && (p->phase > READY || p->primary.depth > 8 ||

@@ -1,4 +1,4 @@
-// MARIO (version 1) timing model. All timestamps are SNES master clocks.
+// Super FX timing model. All timestamps are SNES master clocks.
 // See docs/g29.md for hardware comparisons and the remaining uncertainties.
 #include "gsu.h"
 #include <stddef.h>
@@ -41,7 +41,10 @@ static unsigned ram_address(const Gsu *g) {
 void gsu_rom_request(Cart *c) {
     Gsu *g = c->deviceState;
     g->sfr |= GSU_R;
-    g->timing.romAt = g->timing.at + 2 * bus(g) - !!g->clsr;
+    // A version 4 buffer request overlaps another tick in fast mode,
+    // two when executing from the external bus.
+    unsigned overlap = gsu_v4(g) ? 2 + g->timing.external : 1;
+    g->timing.romAt = g->timing.at + 2 * bus(g) - (g->clsr ? overlap : 0);
 }
 
 static void read_rom(Cart *c, Gsu *g) {
@@ -93,6 +96,7 @@ bool gsu_transfer(Cart *c, uint16_t address, bool store, bool byte, uint16_t *va
         // byte or four for a word. Shared code has only one per byte.
         unsigned overlap = shared ? t->writes : byte ? 3 : 4;
         unsigned delay = m * t->writes - k * overlap;
+        if (gsu_v4(g) && shared && g->clsr) delay = m * t->writes + byte;
         if (!delay) {
             g->ramaddr = address;
             return true;
@@ -104,6 +108,10 @@ bool gsu_transfer(Cart *c, uint16_t address, bool store, bool byte, uint16_t *va
         // operands both use cartridge RAM. Charge it before the low byte.
         unsigned latency = byte ? m + 2 : 2 * m + (2 - k);
         if (shared) latency = byte ? (g->clsr ? 15 : 12) : 16;
+        if (gsu_v4(g)) {
+            latency = byte ? m + k : 2 * m;
+            if (shared && !g->clsr) latency += m;
+        }
         t->reads = byte ? 1 : 2;
         t->phase = READ_LOW;
         t->at += latency - (byte ? 0 : m);
@@ -138,7 +146,7 @@ static void fetch(Gsu *g, uint64_t now) {
 
     // On version 1 an unaligned entry bypasses an invalid line until
     // execution reaches a 16-byte boundary. Do not fetch backwards.
-    t->phase = offset < 512 && !(offset & 15) ? FILL : DIRECT;
+    t->phase = offset < 512 && (gsu_v4(g) || !(offset & 15)) ? FILL : DIRECT;
     uint64_t start = !t->external && now < t->busFree ? t->busFree : now;
     t->at = start + bus(g);
 }
@@ -158,10 +166,18 @@ static void issue(Cart *c, Gsu *g, uint64_t now) {
         // MARIO's MS bit does not shorten the measured multiplier loops.
         unsigned extra = op == 0x9f ? (t->external ? 8 : 7) * tick(g)
                                     : t->external ? bus(g) : tick(g);
-        t->phase = RETIRE;
-        t->at = now + extra;
-        if (t->external) t->busFree = t->at + bus(g);
-        return;
+        if (gsu_v4(g)) {
+            bool fast = g->cfgr & 0x20;
+            if (op == 0x9f)
+                extra = (fast ? 3 : 7) * tick(g) + (t->external && !g->clsr ? tick(g) : 0);
+            else extra = fast ? 0 : t->external && !g->clsr ? bus(g) : tick(g);
+        }
+        if (extra) {
+            t->phase = RETIRE;
+            t->at = now + extra;
+            if (t->external) t->busFree = t->at + bus(g);
+            return;
+        }
     }
     t->at = now; // issue time for buffered requests in the decoder
     if (!gsu_step(c)) return;
@@ -210,6 +226,13 @@ static void advance(Cart *c, Gsu *g, uint64_t now) {
         value = g->cache[offset];
         t->external = 0;
     } else {
+        // Version 4 fills the containing line even for a branch into
+        // its middle. Keep the requested byte separate from the fill cursor.
+        unsigned requested = offset;
+        if (t->phase == FILL) {
+            pc &= 0xfff0;
+            offset &= ~15u;
+        }
         unsigned a = ((unsigned)g->pbr << 16) | (uint16_t)(pc + t->fill);
         if (!gsu_read(c, a, &value)) {
             t->phase = FETCH;
@@ -223,12 +246,12 @@ static void advance(Cart *c, Gsu *g, uint64_t now) {
             }
             t->fill = 0;
             g->valid |= UINT32_C(1) << (offset >> 4);
-            value = g->cache[offset];
+            value = g->cache[requested];
             t->external = 0;
         } else {
             // An overlapping external opcode transfer samples a pending
             // ROM result on a whole bus slot, even in one-clock mode.
-            if (t->romAt > now && t->romAt - now < bus(g)) t->romAt = now + bus(g);
+            if (!gsu_v4(g) && t->romAt > now && t->romAt - now < bus(g)) t->romAt = now + bus(g);
             t->external = 1;
             t->busFree = now + bus(g);
         }

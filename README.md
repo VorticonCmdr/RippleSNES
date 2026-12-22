@@ -70,7 +70,10 @@ Super FX, that draws the game's polygons. That gave me a new test for
 rewind. Could I save while the chip was halfway through writing pixels,
 load the save in the other Wasm build and get the same flight back?
 [The G32 tests](docs/g32.md) did that on the first flight over Corneria.
-Support is experimental and limited to the original MARIO board.
+The next cartridge I tried was *Doom*. Its later Super FX chip has a
+different memory map and a faster multiplier. With [G33](docs/g33.md),
+I could walk into the first room, turn and fire. Super FX support is
+still experimental.
 
 ## Build and play
 
@@ -81,7 +84,7 @@ The [toolchain guide](docs/README.md#build-and-play) also covers separate
 
 ```sh
 export WASI_SDK_PATH=/absolute/path/to/wasi-sdk
-npm run g32:build
+npm run g33:build
 npm run start:isolated
 ```
 

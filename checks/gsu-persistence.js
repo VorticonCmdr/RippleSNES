@@ -112,7 +112,7 @@ for (const pal of [false, true]) {
   })
 }
 
-test('only original MARIO layouts are admitted as mapper five', () => {
+test('reject malformed MARIO and ambiguous or incomplete expansion headers', () => {
   for (const file of files) {
     const a = session(file, instructionProgram())
     a.t.run(0, 0)

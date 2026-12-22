@@ -4,6 +4,7 @@
 // Included by the patched cart.h. Descriptors are immutable. Each Cart
 // owns one zero-initialized block of private state and its own shared RAM.
 typedef struct {
+    uint8_t model;              // board family variant, zero for the original
     uint8_t mapper;             // reserve 1..4 for existing boards
     uint32_t version;           // device state format
     unsigned bytes, ramBytes;

@@ -34,8 +34,9 @@ PLOT and RPIX. Both Wasm builds agree across 600 Star Fox frames.
 [G31](g31.md) repeats a 6,400-frame Star Fox flight and compares it
 with Snes9x. [G32](g32.md) verifies persistence across builds and enables
 the original MARIO board in the local player. The launch timing difference
-remains open. GitHub Pages stays on G25 pending publication. G33 covers
-later Super FX boards.
+remains open. [G33](g33.md) adds later Super FX boards and verifies
+the opening of Doom USA revision 0. GitHub Pages stays on G25 pending
+publication. G34 will measure Super FX performance on desktop and mobile.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -173,7 +174,7 @@ pass. Generated programs exercise the hardware before private game tests.
 | [G30 · Pixel operations](g30.md) | Implement PLOT, RPIX, color modes, screen layout, pixel buffering and flushes. | Compare memory bytes and displayed test patterns after DMA to VRAM. Exercise partial tiles and read-after-write behavior. |
 | [G31 · System integration](g31.md) | Run a local Star Fox cartridge through boot, menus and gameplay. | Record the tested revision, repeat a flight with deterministic inputs and compare video, audio and timing checkpoints against an independent emulator. |
 | [G32 · Persistence and compatibility](g32.md) | Validate region timing, input, sound, save states, rewind, prediction and cartridge changes. | Restore in-flight work across scalar and SIMD builds. Publish only verified board support and document remaining limits. |
-| G33 · Super FX variants | Add later board layouts and Super FX 2 timing, RAM and clock options. | Test each variant independently and report per-revision results for additional locally supplied games. |
+| [G33 · Super FX variants](g33.md) | Add later board layouts and Super FX 2 timing, RAM and clock options. | Test each variant independently and report per-revision results for additional locally supplied games. |
 | G34 · Profiling and optimization | Profile the new interpreter on desktop and mobile, then optimize measured bottlenecks. | Repeat correctness and ordinary-cartridge benchmarks. Report frame time, presentation, audio, download size and remaining device coverage. |
 
 Use [the original cartridge layout](https://snescentral.com/pcbboards.php?chip=SHVC-1C0N5S-01),

@@ -38,7 +38,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           interpreter=None, costs=None, tools=False, compat=False, shortcuts=False, bulk=False,
           blank=False, sprite_groups=False, palette=False, reuse_priorities=False, mapped_reads=False,
           pointing=False, mouse=False, devices=False, test_device=False, gsu=False, gsu_cpu=False,
-          gsu_timing=False, gsu_pixels=False, region_guard=False, line_probe=None, symbols=None,
+          gsu_timing=False, gsu_pixels=False, variants=False, region_guard=False, line_probe=None, symbols=None,
           trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
@@ -86,6 +86,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         patches.append('forced-blank')
     if palette:
         patches.append('g17-palette')
+    if variants and not (gsu_pixels and region_guard):
+        raise ValueError('GSU variants require pixel operations and region checks')
     if gsu_pixels and not gsu_timing:
         raise ValueError('GSU pixels require timed execution')
     if gsu_timing and not gsu_cpu:
@@ -168,6 +170,9 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.extend(['-DGSU_CPU', ROOT / 'core/gsu_cpu.c'])
         if gsu_timing:
             sources.extend(['-DGSU_TIMING', ROOT / 'core/gsu_timing.c'])
+        if variants:
+            sources.append('-DGSU_VARIANTS')
+            exports += ('cartridge_model',)
         if gsu_pixels:
             sources.extend(['-DGSU_PIXELS', ROOT / 'core/gsu_pixels.c'])
         if test_device:
@@ -232,7 +237,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   pointing=version >= 20, mouse=version >= 22, variant='direct',
                   devices=version >= 26, test_device=test_device, gsu=version >= 27,
                   gsu_cpu=version >= 28, gsu_timing=version >= 29, gsu_pixels=version >= 30,
-                  region_guard=version >= 32,
+                  region_guard=version >= 32, variants=version >= 33,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -251,6 +256,8 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
         attributes = 'data-simd data-gsu-cpu' if version >= 28 else 'data-simd'
         if version >= 32:
             attributes += ' data-mario'
+        if version >= 33:
+            attributes += ' data-gsu-variants'
         index.write_text(index.read_text().replace('<html ', f'<html {attributes} ', 1))
     if profile and version == 12:
         # Keep all experimental players separate from the G12 control.
@@ -335,6 +342,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g33', action='store_true', help='build the player with later Super FX boards')
     parser.add_argument('--g32', action='store_true', help='build the public player with original Super FX support')
     parser.add_argument('--g32-pair', action='store_true', help='compare G25 and G32 on ordinary cartridges')
     parser.add_argument('--g31', action='store_true', help='build the isolated MARIO integration player')
@@ -382,7 +390,7 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32) if getattr(args, f'g{n}')]
+    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32) if getattr(args, f'g{n}_pair')]
     selections = len(stages + players + pairs) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:

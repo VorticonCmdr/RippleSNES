@@ -1,5 +1,5 @@
 // Private test frontend. Link only with the independent Snes9x checkout.
-// stdin: a 1 MiB image followed by one little-endian pad mask per frame.
+// stdin: a 1 or 2 MiB image followed by one little-endian pad mask per frame.
 // fd 3: sample count, cropped RGB565 picture and interleaved stereo PCM.
 #include <libretro.h>
 #include <stdio.h>
@@ -35,9 +35,12 @@ static bool environment(unsigned cmd, void *data) {
 }
 
 static void video(const void *src, unsigned w, unsigned h, size_t pitch) {
-    require(src && w == 256 && h == 224 && pitch >= 512, "unexpected picture format");
-    for (unsigned y = 0; y < h; ++y)
-        memcpy(screen[y], (const uint8_t *)src + y * pitch, 512);
+    require(src && (w == 256 || w == 512) && h == 224 && pitch >= 2 * w,
+            "unexpected picture format");
+    for (unsigned y = 0; y < h; ++y) {
+        const uint16_t *row = (const uint16_t *)((const uint8_t *)src + y * pitch);
+        for (unsigned x = 0; x < 256; ++x) screen[y][x] = row[x * (w / 256)];
+    }
     ++pictures;
 }
 
@@ -57,10 +60,12 @@ static int16_t input(unsigned port, unsigned device, unsigned index, unsigned id
     return !port && device == RETRO_DEVICE_JOYPAD && !index && id < 12 && (pad & (1u << id));
 }
 
-int main(void) {
-    static uint8_t rom[1 << 20];
+int main(int argc, char **argv) {
+    static uint8_t rom[2 << 20];
+    size_t size = argc == 2 ? strtoul(argv[1], NULL, 10) : 1 << 20;
+    require(size == (1 << 20) || size == sizeof rom, "ROM size");
     FILE *out = fdopen(3, "wb");
-    require(out && fread(rom, 1, sizeof rom, stdin) == sizeof rom, "ROM input");
+    require(out && fread(rom, 1, size, stdin) == size, "ROM input");
     retro_set_environment(environment);
     retro_set_video_refresh(video);
     retro_set_audio_sample(sample);
@@ -68,7 +73,7 @@ int main(void) {
     retro_set_input_poll(poll);
     retro_set_input_state(input);
     retro_init();
-    const struct retro_game_info game = { "local.sfc", rom, sizeof rom, NULL };
+    const struct retro_game_info game = { "local.sfc", rom, size, NULL };
     require(retro_load_game(&game), "load");
     retro_set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
     struct retro_system_av_info info;

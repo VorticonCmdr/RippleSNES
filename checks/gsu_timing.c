@@ -24,11 +24,11 @@ bool observe(Cart *c) {
 
 static Snes *board(const char *path) {
     unsigned length = 0x80000;
-    uint8_t *rom = calloc(1, 0x100200);
+    uint8_t *rom = calloc(1, 0x200200);
     if (path) {
         FILE *f = fopen(path, "rb");
         assert(f);
-        length = fread(rom, 1, 0x100200, f);
+        length = fread(rom, 1, 0x200200, f);
         assert(fgetc(f) == EOF && !ferror(f));
         fclose(f);
     } else {
@@ -333,7 +333,7 @@ static void speed(Snes *s, bool pixels) {
     for (unsigned i = 0; i < 30; i++) snes_runFrame(s);
     unsigned buttons[] = {8, 128, 1, 2, 4, 2, 1, 6, 4};
     for (unsigned k = 0; k < sizeof buttons / sizeof buttons[0]; k++) {
-        if (!pixels && (k == 1 || k == 8)) continue;
+        if (!pixels && (k == 1 || (k == 8 && !gsu_v4(s->cart->deviceState)))) continue;
         s->input1->currentState = buttons[k];
         for (unsigned i = 0; i < 4; i++) snes_runFrame(s);
         s->input1->currentState = 0;
@@ -355,6 +355,10 @@ int main(int argc, char **argv) {
     if (argc == 3) speed(s, !strcmp(argv[2], "pixels"));
     else if (argc == 2) probe(s);
     else {
+#ifdef GSU_VARIANTS
+        extern void variant_tests(void);
+        variant_tests();
+#endif
         clocks(s);
         arbitration(s);
         buffers(s);

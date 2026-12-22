@@ -1,0 +1,199 @@
+{
+  "modules": {
+    "simd": "953c39e8664cdff9e1ea6bf54e8db70c2c4f0d0d7fd6cfceb9c887752d7d5eb2",
+    "scalar": "175df82cec52a107026724eb2cb4cb38b83a52cdb87fc79ddb9412479ccf6fb5"
+  },
+  "ripple": {
+    "frames": 1500,
+    "starts": [
+      6,
+      259,
+      567,
+      783
+    ],
+    "firstSound": 263,
+    "pairs": 1198003
+  },
+  "response": 968,
+  "changes": 432,
+  "pending": 952,
+  "revision": "e466fef5b122825090097eb78370638d554fd492",
+  "snes9x": {
+    "frames": 1500,
+    "starts": [
+      6,
+      259,
+      568,
+      781
+    ],
+    "firstSound": 263,
+    "pairs": 799607
+  },
+  "checkpoints": [
+    {
+      "scene": "intro",
+      "frame": 100,
+      "same": 4952,
+      "best": 4952,
+      "offset": 0,
+      "rippleDb": [
+        null,
+        null
+      ],
+      "referenceDb": [
+        null,
+        null
+      ]
+    },
+    {
+      "scene": "publisher",
+      "frame": 350,
+      "same": 2863,
+      "best": 2863,
+      "offset": 0,
+      "rippleDb": [
+        -28,
+        -31.4
+      ],
+      "referenceDb": [
+        -27.9,
+        -31.5
+      ]
+    },
+    {
+      "scene": "title",
+      "frame": 600,
+      "same": 28724,
+      "best": 28724,
+      "offset": 0,
+      "rippleDb": [
+        -14.5,
+        -13.4
+      ],
+      "referenceDb": [
+        -14.6,
+        -13.5
+      ]
+    },
+    {
+      "scene": "level",
+      "frame": 850,
+      "same": 0,
+      "best": 0,
+      "offset": 0,
+      "rippleDb": [
+        -24.6,
+        -26.8
+      ],
+      "referenceDb": [
+        -24.7,
+        -26.9
+      ]
+    },
+    {
+      "scene": "spawn",
+      "frame": 940,
+      "same": 40,
+      "best": 0,
+      "offset": -9,
+      "rippleDb": [
+        -23.8,
+        -22.3
+      ],
+      "referenceDb": [
+        -23.6,
+        -22.5
+      ]
+    },
+    {
+      "scene": "forward",
+      "frame": 1050,
+      "same": 19667,
+      "best": 15307,
+      "offset": -1,
+      "rippleDb": [
+        -22.5,
+        -20.7
+      ],
+      "referenceDb": [
+        -22.2,
+        -20.8
+      ]
+    },
+    {
+      "scene": "turn",
+      "frame": 1140,
+      "same": 12975,
+      "best": 11486,
+      "offset": 5,
+      "rippleDb": [
+        -23.7,
+        -26
+      ],
+      "referenceDb": [
+        -23.7,
+        -26
+      ]
+    },
+    {
+      "scene": "fire",
+      "frame": 1220,
+      "same": 12742,
+      "best": 12742,
+      "offset": 0,
+      "rippleDb": [
+        -16.7,
+        -16.5
+      ],
+      "referenceDb": [
+        -17.1,
+        -16.9
+      ]
+    },
+    {
+      "scene": "move",
+      "frame": 1380,
+      "same": 25609,
+      "best": 22150,
+      "offset": -1,
+      "rippleDb": [
+        -24.7,
+        -19.5
+      ],
+      "referenceDb": [
+        -24.9,
+        -19.7
+      ]
+    },
+    {
+      "scene": "pause",
+      "frame": 1430,
+      "same": 15676,
+      "best": 15676,
+      "offset": 0,
+      "rippleDb": [
+        -32.5,
+        -26.1
+      ],
+      "referenceDb": [
+        -33.9,
+        -27.4
+      ]
+    },
+    {
+      "scene": "resume",
+      "frame": 1500,
+      "same": 16861,
+      "best": 16861,
+      "offset": 0,
+      "rippleDb": [
+        -23.7,
+        -21.1
+      ],
+      "referenceDb": [
+        -22.6,
+        -20.8
+      ]
+    }
+  ]
+}

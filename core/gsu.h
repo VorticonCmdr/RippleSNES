@@ -3,7 +3,7 @@
 
 #include "snes.h"
 
-// Original MARIO board. The CPU and the GSU have different address maps.
+// Super FX boards. The CPU and the GSU have different address maps.
 enum {
     GSU_GO = 0x20, GSU_R = 0x40, GSU_IRQ = 0x8000, // SFR
     GSU_RAN = 0x08, GSU_RON = 0x10,                // SCMR
@@ -12,7 +12,7 @@ enum {
 #ifdef GSU_PIXELS
 // One eight-pixel span of an SNES tile, stored directly in planar form.
 typedef struct {
-    uint16_t address;
+    uint32_t address;
     uint8_t depth, mask, planes[8];
 } GsuRow;
 
@@ -42,6 +42,10 @@ void gsu_timing_state(Cart *c, StateHandler *sh);
 #endif
 
 typedef struct {
+#ifdef GSU_VARIANTS
+    // Immutable wiring derived at reset. Never restore it from state bytes.
+    uint8_t model; // 0 = MARIO, 1 = GSU-1, 2 = GSU-2
+#endif
     uint16_t r[16], sfr, cbr;
     uint8_t pbr, rombr, rambr, bramr, cfgr, scbr, clsr, scmr;
     uint8_t romData;
@@ -58,6 +62,15 @@ typedef struct {
     GsuPixels pixels;
 #endif
 } Gsu;
+
+static inline bool gsu_v4(const Gsu *g) {
+#ifdef GSU_VARIANTS
+    return g->model != 0;
+#else
+    (void)g;
+    return false;
+#endif
+}
 
 #ifdef GSU_CPU
 // False leaves the current instruction pending.

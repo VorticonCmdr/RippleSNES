@@ -332,7 +332,12 @@ async function prepare() {
     if (core.save_state) enableTools()
     screen.dataset.module = loadedModule
   }
-  if (document.documentElement.hasAttribute('data-mario')) {
+  if (document.documentElement.hasAttribute('data-gsu-variants')) {
+    $('expansions').innerHTML =
+      'Super FX support is experimental. Tests cover the first Star Fox USA 1.2 flight and the ' +
+      'opening of Doom USA 1.0. Other expansion chips are unsupported. ' +
+      '<a href="ares.license.txt">ares license</a>.'
+  } else if (document.documentElement.hasAttribute('data-mario')) {
     $('expansions').innerHTML =
       'Original Super FX (MARIO) support is experimental. Star Fox USA 1.2 was tested through the first flight. ' +
       'Later Super FX boards and other expansion chips are unsupported. ' +
@@ -641,13 +646,14 @@ async function load(file, record = recordingMode, recordPorts) {
     if (prefs && recordPorts !== undefined) prefs.ports = recordPorts
     const profiles = canPoint && !record ? profileStore(id.key, $('pointing')?.textContent) : null
     const match = profiles?.profile ?? null
-    let mapper, pal, batterySize, board
+    let mapper, pal, batterySize, board, model
     if (worker) {
       const info = await worker.call(
         'load',
         { bytes, record, profile: match, ports: prefs?.ports },
         record ? [] : [bytes.buffer],
       )
+      model = info.model
       board = info.board
       mapper = info.mapper
       pal = info.pal
@@ -655,12 +661,15 @@ async function load(file, record = recordingMode, recordPorts) {
     } else {
       new Uint8Array(core.memory.buffer, core.rom_buffer(), bytes.length).set(bytes)
       mapper = core.load_rom(bytes.length)
+      model = core.cartridge_model?.()
       board = core.cartridge_board?.()
       pal = !!core.is_pal()
       batterySize = core.battery_size?.()
     }
     if (!mapper) {
       const chip = boardName(board)
+      if (chip === 'Super FX' && document.documentElement.hasAttribute('data-gsu-variants'))
+        throw Error('Unsupported Super FX layout. Check the ROM size and expansion RAM header.')
       if (chip === 'Super FX' && document.documentElement.hasAttribute('data-mario'))
         throw Error('Unsupported or invalid Super FX cartridge. Only original MARIO boards with 512 KiB or 1 MiB ROM are supported.')
       if (chip)
@@ -698,7 +707,7 @@ async function load(file, record = recordingMode, recordPorts) {
     loaded = true
     $('session').textContent = file.name
     const superFX = document.documentElement.hasAttribute('data-mario')
-      ? 'Super FX · MARIO'
+      ? 'Super FX · ' + (model ? 'GSU-' + model : 'MARIO')
       : document.documentElement.hasAttribute('data-gsu-cpu')
         ? 'Super FX · experimental'
         : 'Super FX · board only'
