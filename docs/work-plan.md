@@ -20,9 +20,10 @@ translated game code or assets belong in the core.
 [G18 scanline setup and priority reuse](g18-results.md),
 [G19 mapped CPU reads](g19-results.md),
 [G20 direct mouse pointing](g20.md),
-[G21 touch pointing and mouse buttons](g21.md) and
-[G22 native SNES mouse support](g22.md) are complete.
-The [input roadmap](#player-input-roadmap) continues with profile development tools in G23.
+[G21 touch pointing and mouse buttons](g21.md),
+[G22 native SNES mouse support](g22.md) and
+[G23 cursor discovery](g23.md) are complete.
+The [input roadmap](#player-input-roadmap) continues with catalog expansion in G24.
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -136,7 +137,7 @@ without simulating a sequence of direction presses.
 | G20 · Direct pointing | Add a generic engine, versioned JSON schema and catalog. Start with Lemmings USA 1.1 single player. Offer opt-in mouse movement and primary click. | Match the earlier single-frame cursor and click tests. Check bounds, wrong revisions, menus, multiplayer, playback, save states and both player schedules. Keep disabled execution free of per-instruction checks. |
 | [G21 · Touch and controls](g21.md) | Add tap, drag to aim, cancellation and configurable mouse buttons. | Verify phone and tablet layouts, fullscreen, multitouch and coexistence with the virtual pad. |
 | [G22 · Native SNES mouse](g22.md) | Offer the hardware peripheral independently on either port. | Test serial reports, buttons, sensitivity, motion accumulation, manual and automatic reads, saves and replay with generated programs and available compatible cartridges. |
-| G23 · Profile development | Use disposable state forks, controlled pad input, WRAM comparisons and cursor tracking to suggest coordinates and export candidate profiles. | Recover known coordinates without hints, reject ambiguous results and leave live play untouched. Require verification before publication. |
+| [G23 · Profile development](g23.md) | Use disposable state forks, controlled pad input, WRAM comparisons and cursor tracking to suggest coordinates and export candidate profiles. | Recover known coordinates without hints, reject ambiguous results and leave live play untouched. Require verification before publication. |
 | G24 · Catalog expansion | Verify further games, regional releases and revisions. Share definitions only after testing each exact digest. | Record per-revision evidence for movement, clicks, bounds, transitions and unsupported modes. |
 | G25 · Community profiles | Add local import, export, validation and contribution guidance. | Reject invalid or executable profiles, resolve conflicts explicitly and allow removal. Test round trips without distributing cartridges or saves. |
 

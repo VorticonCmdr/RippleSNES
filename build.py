@@ -1,6 +1,7 @@
 """Build the standalone static site from sources. No ROM or package manager required."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -217,7 +218,29 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
             build(site / name, simd=simd, trials=name.split('-'), **config)
 
 
+def verified_catalog(root):
+    # Evidence is tied to the exact reviewed record, including guards and
+    # mappings. Neither the review index nor the reports ship to the browser.
+    catalog = json.loads((root / 'profiles/catalog.json').read_text())
+    reports = json.loads((root / 'profiles/verified.json').read_text())
+    if (set(catalog) != {'version', 'profiles'} or catalog['version'] != 1
+            or not isinstance(catalog['profiles'], list)):
+        raise ValueError('Expected a version 1 pointing catalog')
+    seen = set()
+    for profile in catalog['profiles']:
+        digest = profile.get('sha256')
+        if not digest or digest in seen:
+            raise ValueError('Missing or duplicate pointing profile digest')
+        seen.add(digest)
+        record = json.dumps(profile, sort_keys=True, separators=(',', ':'), allow_nan=False)
+        key = hashlib.sha256(record.encode()).hexdigest()
+        if key not in reports or not (root / reports[key]).is_file():
+            raise ValueError(f'No verification report for profile {key}. See docs/g23.md')
+    return catalog
+
+
 def worker_site(site, version, *, profile=False, line_probe=None, scalar_trial=None):
+    catalog = verified_catalog(ROOT) if version >= 20 else None
     simd_site(site, 'full', bus.FAST, 'batch', version=version, profile=profile,
               line_probe=line_probe, scalar_trial=scalar_trial)
     index = site / 'index.html'
@@ -226,7 +249,6 @@ def worker_site(site, version, *, profile=False, line_probe=None, scalar_trial=N
         html = html.replace('<html ', '<html data-gestures ', 1)
     if version >= 20:
         # Keep the flat site self-contained. No per-ROM network requests.
-        catalog = json.loads((ROOT / 'profiles/catalog.json').read_text())
         data = json.dumps(catalog, separators=(',', ':'), allow_nan=False).replace('<', r'\u003c')
         html = html.replace('</head>', f'<script id="pointing" type="application/json">{data}</script>\n  </head>')
     index.write_text(html)

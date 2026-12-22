@@ -28,6 +28,14 @@ See the [G21 controls](docs/g21.md), [G20 profile guide](docs/g20.md) and
 [profile catalog](profiles/catalog.json). The plain build below still
 produces the original reference player.
 
+## Finding cursor coordinates
+
+[G23](docs/g23.md) uses a local pad recording and a ROM to find likely
+cursor fields in disposable Wasm instances. Run `npm run g23:build` and
+`npm run g23:discover -- --help` to get started. The tool exports an
+unverified JSON draft. New or changed catalog entries require a review
+report before the player build will include them.
+
 ## Overall performance
 
 [G19 mapped reads](docs/g19-results.md) improved throughput over G18
