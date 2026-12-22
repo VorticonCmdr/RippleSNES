@@ -56,7 +56,10 @@ battery saves, rewind, prediction and restoration during active DSP
 work. [G42](g42.md) maps fixed DSP-1 ROM pages for CPU reads and DMA.
 It compares both races on three desktop engines and an Android WebView
 emulator, with G34 and G25 controls for other cartridges.
-GitHub Pages remains on G25.
+[G43](g43.md) starts the [SA-1 roadmap](#sa-1-roadmap) with an isolated
+host memory probe. Kirby Super Star releases the second CPU on frame
+one. Two initial ROM mappings differ from Snes9x. The player remains
+on G42 and GitHub Pages remains on G25.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -209,7 +212,7 @@ hardware speed and distinguish console refresh from a game's 3D frame rate.
 
 ## DSP-1 roadmap
 
-The next target is the cartridge math processor used by Super Mario Kart.
+This phase covers the cartridge math processor used by Super Mario Kart.
 It is separate from the console audio DSP. Start with a command-level
 implementation in C and use the same interpreter and player for every
 title. Implement the observable register protocol, integer arithmetic,
@@ -245,10 +248,42 @@ from hardware evidence, especially when measuring ready times. The
 [G34 measurements](g34.md) are the baseline for Super FX compatibility
 and performance. Publishing remains a separate decision.
 
-After DSP-1, prioritize SA-1, CX4 and S-DD1, followed by the
-[remaining expansion families](g12.md#expansion-board-decisions). Give
-each its own detection, firmware policy where applicable, timing tests and
-compatibility report. Revisit dynamic compilation only if profiles justify it.
+## SA-1 roadmap
+
+The next target is the SA-1, a second 65C816-family processor with
+shared memory and its own peripherals. Use the existing cartridge
+interface and reuse LakeSnes instruction semantics where they fit.
+Keep CPU registers, bus accesses, clocks, interrupts and wait states
+separate. No external firmware is planned. The
+[SA-1 overview](https://wiki.superfamicom.org/sa-1),
+[register tables](https://patrickjohnston.org/ASM/ROM%20data/snestek.htm)
+and [hardware observations](https://sneslab.net/wiki/SA-1_Hardware_Behavior)
+are starting points. Record conflicts and test them independently.
+
+Use generated programs throughout. The supplied Kirby Super Star USA
+cartridge is the first local integration case. Its identity belongs in
+the test harness only. Keep the player on G42 until G51. Use the same
+scalar and SIMD configurations as G42 for isolated development builds,
+with G42 controls. Keep the vendor snapshot unchanged.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| [G43 · Board and host memory map](g43.md) | Recognize conventional SA-1 boards in a separate probe. Implement the SNES-side ROM banks, I-RAM, BW-RAM, protection, control and vector latches. Observe the first reset release without executing the second CPU. | Check header rejection, both regions, mirrors, remapping, host DMA, reset, battery, state interchange and swaps. Identify the first local handoff. Confirm G42 still rejects SA-1. |
+| G44 · SA-1 CPU and private bus | Instantiate a second CPU with SA-1-specific callbacks, reset vector and memory view. Cover native and emulation modes, internal RAM aliases, bitmap access and private register ownership. | Run small instruction programs from ROM and RAM. Compare register and access traces, width changes, stack wrap, decimal mode, WAI, STP and reset. Verify CPU isolation. |
+| G45 · Clocks and shared buses | Advance the second CPU on the master clock. Resolve conflicts on ROM, I-RAM and BW-RAM including host DMA and refresh. Preserve ordering within instructions. | Compare single-step and batched event traces, both access orders, FastROM, waits, contention and partial saves. Check long runs for drift in both regions. |
+| G46 · Interrupts, messages and timers | Connect both directions of control, IRQ and NMI, interrupt vectors, wait and wake, counters, compare modes and latches. | Test simultaneous sources, masking, acknowledgement, retriggering, vector selection, wrap and races with reset. Keep host IRQ sources independent. |
+| G47 · Arithmetic and bitstream unit | Add multiply, divide, cumulative sums, overflow and variable-length ROM reads with their completion timing. | Check signed limits, zero divisors, 40-bit wrap, premature reads, bit lengths, automatic advancement, bank crossings and mid-operation saves against independent vectors. |
+| G48 · SA-1 DMA | Implement normal transfers among allowed devices, address/count rules, trigger writes, CPU stalls and completion interrupts. | Verify byte order, lengths, mirrors, invalid combinations, protection, collisions with host DMA and interruption or restoration during a transfer. |
+| G49 · Character conversion | Implement both conversion paths, planar tile formatting, buffering and SNES DMA handshakes. | Compare generated 2-, 4- and 8-bit patterns to independent expected tiles. Check row strides, alternating buffers, cancellation and IRQ order. |
+| G50 · System integration | Replay a local route through Kirby Super Star startup, menus and active gameplay. Investigate the earliest difference at the bus or instruction level. | Compare progress, responsiveness, video, PCM, CPU handoffs and timing against a pinned reference. Label any unverified timing and additional cartridge coverage. |
+| G51 · Persistence and compatibility | Verify state versions for both processors, rewind, prediction, battery storage, replacement and diagnostics. Enable only verified boards in the local player. | Cross builds and regions, reject malformed or incompatible saves, restore in-flight transfers and pending interrupts, retest other families and browser storage. Record supported layouts and remaining gaps. |
+| G52 · Profiling and optimization | Measure active gameplay, CPU scheduling, shared memory and conversion costs on desktop and mobile. Optimize only measured bottlenecks. | Repeat correctness, presentation and audio checks. Report size, memory, frame times and changes from G42 for ordinary, DSP-1 and Super FX games. Retain the G25 ordinary baseline. |
+
+An emulator comparison establishes regression evidence. Use hardware
+measurements to resolve timing and protection questions. Publication
+remains a separate decision. Follow SA-1 with CX4 and S-DD1, then the
+[remaining expansion families](g12.md#expansion-board-decisions).
+Revisit dynamic compilation only if profiles justify it.
 
 ## Measurement policy
 

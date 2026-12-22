@@ -1,0 +1,114 @@
+// G43 host-side probe. Sources and provisional behavior in docs/g43.md.
+#include "sa1.h"
+#include <stddef.h>
+
+static void reset(Cart *c) {
+    *(Sa1 *)c->deviceState = (Sa1){ .banks = {0, 1, 2, 3}, .bwpa = 15, .ccnt = 0x20 };
+}
+
+static void sync_board(Cart *c, uint64_t now) {
+    // The second CPU has no execution clock yet.
+    (void)c;
+    (void)now;
+}
+
+static void state(Cart *c, StateHandler *sh) {
+    Sa1 *d = c->deviceState;
+    sh_handleByteArray(sh, d->iram, sizeof d->iram);
+    sh_handleByteArray(sh, d->banks, sizeof d->banks);
+    sh_handleBytes(sh, &d->bmaps, &d->sbwe, &d->bwpa, &d->siwp, NULL);
+    sh_handleByteArray(sh, d->vectors, sizeof d->vectors);
+    sh_handleBytes(sh, &d->sie, &d->ccnt, NULL);
+    sh_handleWords(sh, &d->entry, NULL);
+    sh_handleBools(sh, &d->released, NULL);
+}
+
+// Each 1 MiB slot always selects its C0-FF bank group. Bit 7 also
+// redirects the corresponding 32 half-banks in 00-3F or 80-BF.
+static unsigned rom_offset(const Sa1 *d, uint8_t bank, uint16_t a) {
+    if (bank >= 0xc0)
+        return ((d->banks[(bank >> 4) & 3] & 7u) << 20) | ((bank & 15u) << 16) | a;
+    unsigned slot = (bank >> 6 & 2) | (bank >> 5 & 1);
+    unsigned page = d->banks[slot] & 0x80 ? d->banks[slot] & 7 : slot;
+    return (page << 20) | ((bank & 31u) << 15) | (a & 0x7fff);
+}
+
+static bool system_bank(uint8_t bank) {
+    return !(bank & 0x40);
+}
+
+static bool bw_address(Cart *c, uint8_t bank, uint16_t a, unsigned *index) {
+    const Sa1 *d = c->deviceState;
+    if (bank >= 0x40 && bank <= 0x4f)
+        *index = ((bank & 15u) << 16) | a;
+    else if (system_bank(bank) && a >= 0x6000 && a < 0x8000)
+        *index = ((d->bmaps & 31u) << 13) | (a & 0x1fff);
+    else
+        return false;
+    *index &= c->ramSize - 1;
+    return true;
+}
+
+static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
+    const Sa1 *d = c->deviceState;
+    if (bank >= 0xc0 || (system_bank(bank) && a >= 0x8000))
+        return c->rom[rom_offset(d, bank, a) & (c->romSize - 1)];
+    if (system_bank(bank)) {
+        if (a == 0x2300) return 0; // No outgoing flags or messages yet.
+        if (a >= 0x3000 && a < 0x3800) return d->iram[a & 0x7ff];
+    }
+    unsigned i;
+    if (bw_address(c, bank, a, &i)) return c->ram[i];
+    return c->snes->openBus;
+}
+
+static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
+    Sa1 *d = c->deviceState;
+    unsigned i;
+    if (bw_address(c, bank, a, &i)) {
+        // Apply the provisional protection boundary after physical mirroring.
+        if ((d->sbwe & 0x80) || i >= (256u << (d->bwpa & 15))) c->ram[i] = v;
+        return;
+    }
+    if (!system_bank(bank)) return;
+    if (a >= 0x3000 && a < 0x3800) {
+        if (d->siwp & (1u << ((a - 0x3000) >> 8))) d->iram[a & 0x7ff] = v;
+    } else if (a >= 0x2203 && a <= 0x2208) {
+        d->vectors[a - 0x2203] = v;
+    } else if (a >= 0x2220 && a <= 0x2223) {
+        d->banks[a - 0x2220] = v & 0x87;
+    } else switch (a) {
+        case 0x2200:
+            // Capture the first falling reset edge. Never manufacture a
+            // response to let the host escape a polling loop.
+            if (!d->released && (d->ccnt & 0x20) && !(v & 0x20)) {
+                d->entry = d->vectors[0] | (d->vectors[1] << 8);
+                d->released = true;
+            }
+            d->ccnt = v;
+            break;
+        case 0x2201: d->sie = v & 0xa0; break;
+        case 0x2224: d->bmaps = v & 31; break;
+        case 0x2226: d->sbwe = v & 0x80; break;
+        case 0x2228: d->bwpa = v & 15; break;
+        case 0x2229: d->siwp = v; break;
+    }
+}
+
+const CartDevice *sa1_board(const uint8_t *h, unsigned offset, unsigned length) {
+    if (offset != 0x7fc0 || h[0x15] != 0x23 || (h[0x16] != 0x34 && h[0x16] != 0x35))
+        return NULL;
+    if (h[0x17] < 10 || h[0x17] > 12 || length != (1024u << h[0x17])) return NULL;
+    if (h[0x18] < 3 || h[0x18] > 8 || h[0x3d] < 0x80) return NULL;
+    if ((h[0x1c] ^ h[0x1e]) != 0xff || (h[0x1d] ^ h[0x1f]) != 0xff) return NULL;
+#define BOARD(n, backed) { .mapper = 7, .model = 1, .version = 1, .bytes = sizeof(Sa1), \
+    .ramBytes = 1024u << (n), .battery = backed, .reset = reset, .sync = sync_board, \
+    .read = read_board, .write = write_board, .state = state }
+#define PAIR(n) { BOARD(n, false), BOARD(n, true) }
+    static const CartDevice boards[][2] = {
+        PAIR(3), PAIR(4), PAIR(5), PAIR(6), PAIR(7), PAIR(8)
+    };
+#undef PAIR
+#undef BOARD
+    return &boards[h[0x18] - 3][h[0x16] & 1];
+}

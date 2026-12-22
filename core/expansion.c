@@ -1,5 +1,8 @@
 #include <stddef.h>
 #include "snes.h"
+#ifdef SA1_BOARD
+#include "sa1.h"
+#endif
 #ifdef DSP1_BOARD
 #include "dsp1.h"
 #endif
@@ -10,6 +13,10 @@
 // Only a winning expansion header reaches this registry. Keep unsupported
 // boards rejected until a device has its own admission checks and tests.
 const CartDevice *cart_device(const uint8_t *header, unsigned offset, unsigned length) {
+#ifdef SA1_BOARD
+    if (header[0x16] == 0x34 || header[0x16] == 0x35)
+        return sa1_board(header, offset, length);
+#endif
 #ifdef DSP1_BOARD
     if (header[0x16] == 3 || header[0x16] == 5)
         return dsp1_board(header, offset, length);
