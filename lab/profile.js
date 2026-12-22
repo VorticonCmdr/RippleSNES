@@ -1,4 +1,4 @@
-// Chrome samples the warmed G12 player. Keep full stacks and all inputs local.
+// Chrome samples the warmed player. Keep full stacks and all inputs local.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { cpus } from 'node:os'
 import { parseArgs } from 'node:util'
@@ -8,6 +8,7 @@ import { playback } from '../web/playback.js'
 
 const { values } = parseArgs({
   options: {
+    render: { type: 'string' },
     cases: { type: 'string' },
     manifest: { type: 'string' },
     scalar: { type: 'boolean' },
@@ -16,12 +17,15 @@ const { values } = parseArgs({
     blocks: { type: 'string', default: '4' },
   },
 })
-const root = 'build/profile'
+const { render } = values
+if (render && (!['release', 'split'].includes(render) || values.scalar || values.core))
+  throw Error('--render takes release or split and uses G15 SIMD with rewind')
+const root = render ? 'build/render/' + render : 'build/profile'
 const label =
   (values.blocks === 'all' ? 'full-' : 'mixed-') +
   (values.scalar ? 'scalar' : 'simd') +
   (values.core ? '-core' : '-rewind')
-const suffix = values.scalar ? '' : '-simd'
+const suffix = values.scalar || render ? '' : '-simd'
 const bytes = (name) => readFileSync(root + '/' + name + suffix + '.wasm')
 const player = bytes('player')
 const named = bytes('named')
@@ -29,11 +33,13 @@ if (
   !named.subarray(0, player.length).equals(player) ||
   !WebAssembly.Module.customSections(new WebAssembly.Module(named), 'name').length
 )
-  throw Error('Rebuild G12 profiles to get symbols matching the release')
+  throw Error('Rebuild profiles to get matching symbols')
 const inputs = select(
   values.manifest,
   values.cases,
-  ['cpu-loop', 'bus-copy', 'dma-stream', 'lo-tiles-ntsc', 'hi-modes-pal', 'raster-mix', 'brr'],
+  render
+    ? ['lo-tiles-ntsc', 'hi-modes-pal', 'layer-mix', 'raster-mix']
+    : ['cpu-loop', 'bus-copy', 'dma-stream', 'lo-tiles-ntsc', 'hi-modes-pal', 'raster-mix', 'brr'],
   { g9: true },
 )
 if (new Set(inputs.map((w) => w.id)).size !== inputs.length) throw Error('Use distinct workloads')
@@ -114,6 +120,7 @@ mkdirSync(root + '/' + label, { recursive: true })
 const browser = await launch('chrome', root)
 const report = {
   label,
+  render,
   chrome: browser.version(),
   cpu: cpus()[0].model,
   release: sha(player),

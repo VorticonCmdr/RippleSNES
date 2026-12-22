@@ -1,0 +1,994 @@
+{
+  "engine": "webkit",
+  "version": "27.2",
+  "cpu": "Apple M1 Max",
+  "warmup": 600,
+  "span": 100,
+  "repeats": 2,
+  "modules": {
+    "stock": {
+      "bytes": 139086,
+      "brotli": 35492,
+      "sha256": "ea33fb41c76a0cb3589f021868efe4819dad83bdd3614b5e9f77062846b20abe"
+    },
+    "split": {
+      "bytes": 141134,
+      "brotli": 35774,
+      "sha256": "f8b4f50bf93e17e30284af2e3ebe9754633131ddd2eb3aa8a8a99d1ca82dc945"
+    },
+    "sprites": {
+      "bytes": 139172,
+      "brotli": 35455,
+      "sha256": "60d1492f3327e15f400e5ca7e1a9b14863202695c83b1f6d1c870d9e0291cb31"
+    },
+    "palette": {
+      "bytes": 139215,
+      "brotli": 35415,
+      "sha256": "0ea95ddc5bb6a058500575e8a74f787fb9e2d0b7add0cdd2564cb100b5303eaf"
+    },
+    "setup": {
+      "bytes": 139125,
+      "brotli": 35401,
+      "sha256": "1619cb1c3b3573f6009424297aad299cc2e1606eedc71ba7c49b7fb37bf89fd6"
+    },
+    "combined": {
+      "bytes": 139340,
+      "brotli": 35445,
+      "sha256": "444e1a76333fa891f0fee2f5797aab2c9895aa148a8e638df6b93ff9a0c71fe3"
+    }
+  },
+  "baseline": "G15 SIMD with rewind",
+  "finalStateCompared": true,
+  "playback": "2c2a3db39561efdfd107d9c4def53f750d53a0f80aec8c3fd6095ad8d1f4018e",
+  "checks": "WRAM, normalized RGBA, stereo sample count and PCM every 100 frames including warmup",
+  "workloads": [
+    {
+      "id": "lo-tiles-ntsc",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.51,
+              0.52,
+              0.52,
+              0.53
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.52,
+              0.51,
+              0.52,
+              0.52
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "sprites",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.48,
+              0.48,
+              0.49,
+              0.48
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "palette",
+            "compile": 0,
+            "instantiate": 2,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.52,
+              0.51,
+              0.51,
+              0.51
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "setup",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.53,
+              0.53,
+              0.51,
+              0.51
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.48,
+              0.48,
+              0.49,
+              0.48
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.48,
+              0.49,
+              0.48,
+              0.47
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "setup",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.51,
+              0.51,
+              0.53,
+              0.53
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "palette",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.51,
+              0.52,
+              0.51,
+              0.52
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "sprites",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.49,
+              0.48,
+              0.49,
+              0.48
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.51,
+              0.51,
+              0.51,
+              0.51
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.52,
+              0.52,
+              0.52,
+              0.52
+            ],
+            "endMemory": 10878976
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.52,
+          "p95": 0.53,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "split": {
+          "mean": 0.5137499999999999,
+          "p95": 0.52,
+          "speedup": 1.0121654501216546,
+          "wins": 6,
+          "blocks": 8
+        },
+        "sprites": {
+          "mean": 0.48374999999999996,
+          "p95": 0.49,
+          "speedup": 1.074935400516796,
+          "wins": 8,
+          "blocks": 8
+        },
+        "palette": {
+          "mean": 0.5137499999999999,
+          "p95": 0.52,
+          "speedup": 1.0121654501216546,
+          "wins": 5,
+          "blocks": 8
+        },
+        "setup": {
+          "mean": 0.52,
+          "p95": 0.53,
+          "speedup": 1,
+          "wins": 4,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.48125000000000007,
+          "p95": 0.49,
+          "speedup": 1.0805194805194804,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "hi-modes-pal",
+      "mapper": 2,
+      "pal": true,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.72,
+              0.69,
+              0.69,
+              0.7
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "split",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.7,
+              0.7,
+              0.7,
+              0.71
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "sprites",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.66,
+              0.65,
+              0.67,
+              0.65
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "palette",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.69,
+              0.7,
+              0.67,
+              0.68
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "setup",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.68,
+              0.68,
+              0.69,
+              0.69
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "combined",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.63,
+              0.64,
+              0.63,
+              0.65
+            ],
+            "endMemory": 10944512
+          }
+        ],
+        [
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.63,
+              0.65,
+              0.65,
+              0.64
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "setup",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.69,
+              0.7,
+              0.69,
+              0.69
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "palette",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.67,
+              0.7,
+              0.68,
+              0.68
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "sprites",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.67,
+              0.66,
+              0.64,
+              0.67
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "split",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.7,
+              0.71,
+              0.7,
+              0.71
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "stock",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 2,
+            "memory": 10944512,
+            "times": [
+              0.69,
+              0.68,
+              0.7,
+              0.71
+            ],
+            "endMemory": 10944512
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.6975,
+          "p95": 0.72,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "split": {
+          "mean": 0.70375,
+          "p95": 0.71,
+          "speedup": 0.9911190053285969,
+          "wins": 1,
+          "blocks": 8
+        },
+        "sprites": {
+          "mean": 0.65875,
+          "p95": 0.67,
+          "speedup": 1.0588235294117647,
+          "wins": 8,
+          "blocks": 8
+        },
+        "palette": {
+          "mean": 0.68375,
+          "p95": 0.7,
+          "speedup": 1.020109689213894,
+          "wins": 6,
+          "blocks": 8
+        },
+        "setup": {
+          "mean": 0.68875,
+          "p95": 0.7,
+          "speedup": 1.012704174228675,
+          "wins": 5,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.6399999999999999,
+          "p95": 0.65,
+          "speedup": 1.0898437500000002,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "layer-mix",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.72,
+              0.68,
+              0.69,
+              0.71
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.67,
+              0.68,
+              0.71,
+              0.68
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "sprites",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.67,
+              0.68,
+              0.7,
+              0.67
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "palette",
+            "compile": 0,
+            "instantiate": 2,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.69,
+              0.7,
+              0.69,
+              0.68
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "setup",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.7,
+              0.69,
+              0.69,
+              0.69
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.66,
+              0.67,
+              0.67,
+              0.67
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.66,
+              0.67,
+              0.67,
+              0.65
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "setup",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.67,
+              0.69,
+              0.68,
+              0.68
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "palette",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.69,
+              0.7,
+              0.68,
+              0.69
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "sprites",
+            "compile": 0,
+            "instantiate": 3,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.69,
+              0.68,
+              0.68,
+              0.7
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.68,
+              0.68,
+              0.68,
+              0.7
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.69,
+              0.7,
+              0.71,
+              0.7
+            ],
+            "endMemory": 10878976
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.7,
+          "p95": 0.72,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "split": {
+          "mean": 0.685,
+          "p95": 0.71,
+          "speedup": 1.021897810218978,
+          "wins": 5,
+          "blocks": 8
+        },
+        "sprites": {
+          "mean": 0.68375,
+          "p95": 0.7,
+          "speedup": 1.023765996343693,
+          "wins": 4,
+          "blocks": 8
+        },
+        "palette": {
+          "mean": 0.69,
+          "p95": 0.7,
+          "speedup": 1.0144927536231885,
+          "wins": 4,
+          "blocks": 8
+        },
+        "setup": {
+          "mean": 0.6862499999999999,
+          "p95": 0.7,
+          "speedup": 1.0200364298724955,
+          "wins": 6,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.665,
+          "p95": 0.67,
+          "speedup": 1.0526315789473684,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "raster-mix",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              1.02,
+              1.04,
+              1.02,
+              1.03
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              1.06,
+              1.08,
+              1.07,
+              1.08
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "sprites",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              1.02,
+              1.02,
+              1.02,
+              1.01
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "palette",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              1,
+              1.02,
+              1.01,
+              1.01
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "setup",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              1,
+              1.01,
+              1.03,
+              1.02
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "combined",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              1,
+              0.98,
+              0.99,
+              1
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "combined",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              1,
+              1.01,
+              0.99,
+              1.01
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "setup",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.99,
+              1.01,
+              1.04,
+              1.02
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "palette",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              1.01,
+              1.01,
+              1.01,
+              1.02
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "sprites",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              1.03,
+              1.03,
+              1.01,
+              1.02
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "split",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              1.05,
+              1.06,
+              1.09,
+              1.06
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              1.03,
+              1.01,
+              1.02,
+              1.03
+            ],
+            "endMemory": 10878976
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 1.025,
+          "p95": 1.04,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "split": {
+          "mean": 1.06875,
+          "p95": 1.09,
+          "speedup": 0.95906432748538,
+          "wins": 0,
+          "blocks": 8
+        },
+        "sprites": {
+          "mean": 1.02,
+          "p95": 1.03,
+          "speedup": 1.0049019607843137,
+          "wins": 4,
+          "blocks": 8
+        },
+        "palette": {
+          "mean": 1.01125,
+          "p95": 1.02,
+          "speedup": 1.0135970333745363,
+          "wins": 7,
+          "blocks": 8
+        },
+        "setup": {
+          "mean": 1.0150000000000001,
+          "p95": 1.04,
+          "speedup": 1.0098522167487682,
+          "wins": 5,
+          "blocks": 8
+        },
+        "combined": {
+          "mean": 0.9974999999999999,
+          "p95": 1.01,
+          "speedup": 1.0275689223057645,
+          "wins": 7,
+          "blocks": 8
+        }
+      }
+    }
+  ],
+  "weighted": {
+    "stock": {
+      "mean": 0.735625,
+      "p95": 1.03,
+      "speedup": 1,
+      "wins": 0,
+      "blocks": 32
+    },
+    "split": {
+      "mean": 0.7428124999999997,
+      "p95": 1.08,
+      "speedup": 0.9903239377366433,
+      "wins": 12,
+      "blocks": 32
+    },
+    "sprites": {
+      "mean": 0.7115625000000001,
+      "p95": 1.03,
+      "speedup": 1.0338164251207729,
+      "wins": 24,
+      "blocks": 32
+    },
+    "palette": {
+      "mean": 0.7246875,
+      "p95": 1.02,
+      "speedup": 1.015092712376024,
+      "wins": 22,
+      "blocks": 32
+    },
+    "setup": {
+      "mean": 0.7274999999999998,
+      "p95": 1.03,
+      "speedup": 1.0111683848797253,
+      "wins": 20,
+      "blocks": 32
+    },
+    "combined": {
+      "mean": 0.6959375,
+      "p95": 1.01,
+      "speedup": 1.0570273911091155,
+      "wins": 31,
+      "blocks": 32
+    }
+  },
+  "equalTitle": {
+    "stock": 0.735625,
+    "split": 0.7428125,
+    "sprites": 0.7115625,
+    "palette": 0.7246874999999999,
+    "setup": 0.7275,
+    "combined": 0.6959375
+  }
+}

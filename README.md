@@ -18,7 +18,9 @@ memory changes and improves replay throughput by another 12.1% over
 G12 with history. [G14](docs/g14-results.md) adds bulk snapshot writes
 and gained 2.6% over G13 on those replays. [G15](docs/g15-results.md)
 gained 0.95% over G14. Its larger gains on blank screens have little
-bearing on scenes with active graphics.
+bearing on scenes with active graphics. The [active rendering profile](docs/render-results.md)
+breaks down G15 video costs and measures three experiments that together
+gained 4.2% on the recordings. The trials stay under `build/render`.
 
 ## Build and play
 

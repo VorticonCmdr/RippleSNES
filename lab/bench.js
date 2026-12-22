@@ -21,6 +21,7 @@ const { values } = parseArgs({
     g9: { type: 'boolean' },
     overall: { type: 'boolean' },
     trials: { type: 'boolean' },
+    render: { type: 'boolean' },
     g13: { type: 'boolean' },
     g14: { type: 'boolean' },
     g15: { type: 'boolean' },
@@ -35,19 +36,21 @@ const { values } = parseArgs({
     blocks: { type: 'string', default: '4' },
   },
 })
-const { original, trials, scalar } = values
+const { original, trials, render, scalar } = values
 const pairs = ['g13', 'g14', 'g15'].filter((key) => values[key])
 const [pair] = pairs
-const previous = pair ? 'g' + (Number(pair.slice(1)) - 1) : 'g12'
-const comparePlayback = trials || !!pair
+const previous = render ? 'g15' : pair ? 'g' + (Number(pair.slice(1)) - 1) : 'g12'
+const comparePlayback = trials || render || !!pair
 const overall = values.overall || comparePlayback
-if ([trials, ...pairs, values.overall].filter(Boolean).length > 1)
+if ([trials, render, ...pairs, values.overall].filter(Boolean).length > 1)
   throw Error('Choose one comparison')
 if (scalar && !pair) throw Error('--scalar requires --g13, --g14 or --g15')
 if (values.blank && !trials) throw Error('--blank requires --trials')
-const trialNames = values.blank
-  ? ['blank', 'clock-read-bulk', 'clock-read-bulk-blank']
-  : ['clock', 'read', 'clock-read', 'bulk', 'clock-read-bulk']
+const trialNames = render
+  ? ['split', 'sprites', 'palette', 'setup', 'combined']
+  : values.blank
+    ? ['blank', 'clock-read-bulk', 'clock-read-bulk-blank']
+    : ['clock', 'read', 'clock-read', 'bulk', 'clock-read-bulk']
 if (values.original !== undefined && (!values.overall || !original))
   throw Error('--original needs --overall and a path to the original stock Wasm')
 if (overall && (values.variants || Object.keys(values).some((k) => /^g[2-9]$/.test(k))))
@@ -63,6 +66,7 @@ const warmup = 600,
 function comparison() {
   if (!overall) return matrix(values)
   if (pair) return { root: 'build/' + pair, variants: ['stock', pair], stage: 'overall' }
+  if (render) return { root: 'build/render', variants: ['stock', ...trialNames], stage: 'overall' }
   if (trials) return { root: 'build/profile', variants: ['stock', ...trialNames], stage: 'overall' }
   return {
     root: 'build/overall',
@@ -72,6 +76,7 @@ function comparison() {
 }
 const { root: out, variants, toolchain, stage } = comparison()
 const defaults = {
+  render: ['lo-tiles-ntsc', 'hi-modes-pal', 'layer-mix', 'raster-mix'],
   overall: [
     'cpu-loop',
     'bus-copy',
@@ -88,7 +93,7 @@ const defaults = {
   g5: ['lo-tiles-ntsc', 'layer-mix', 'video-switch'],
   g4: ['lo-tiles-ntsc', 'video-switch'],
   g3: ['bus-copy', 'dma-stream', 'hi-modes-pal'],
-}[stage] ?? ['lo-tiles-ntsc', 'hi-modes-pal', 'noise']
+}[render ? 'render' : stage] ?? ['lo-tiles-ntsc', 'hi-modes-pal', 'noise']
 const workloads = select(values.manifest, values.cases, defaults, overall ? { g9: true } : values)
 if (original && workloads.some((w) => w.pal || w.mapper !== 1 || w.rom.length !== 1048576))
   throw Error('The original stock ABI requires 1 MiB NTSC LoROM inputs')
@@ -104,7 +109,11 @@ const player = scalar ? '/player.wasm' : '/player-simd.wasm'
 const finalPaths = pair
   ? { stock: out + '/' + previous + player, [pair]: out + '/site' + player }
   : {
-      stock: trials ? out + '/player-simd.wasm' : original || out + '/stock/player.wasm',
+      stock: render
+        ? out + '/release/player.wasm'
+        : trials
+          ? out + '/player-simd.wasm'
+          : original || out + '/stock/player.wasm',
       ...Object.fromEntries(trialNames.map((name) => [name, out + '/' + name + '/player.wasm'])),
       scalar: out + '/g12/player.wasm',
       simd: out + '/g12/player-simd.wasm',
@@ -128,6 +137,8 @@ const modules = Object.fromEntries(
     }),
 )
 if (values.overall) modules.rewind = modules.simd
+if (render && new Set(variants.map((k) => modules[k].sha256)).size !== variants.length)
+  throw Error('Expected distinct rendering modules')
 if (pair && modules.stock.sha256 === modules[pair].sha256)
   throw Error('Identical control and candidate binaries')
 const meta = Object.fromEntries(Object.entries(modules).map(([k, { data, ...rest }]) => [k, rest]))

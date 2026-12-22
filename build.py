@@ -33,7 +33,7 @@ def wasi_tools():
 def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix=False, options=(),
           video='stock', ppu=(), scanlines=None, simd=None, timing=(),
           interpreter=None, costs=None, tools=False, compat=False, shortcuts=False, bulk=False,
-          blank=False, line_probe=None, symbols=None, trials=()):
+          blank=False, line_probe=None, symbols=None, trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
     config = experiments.MATRIX[variant]
@@ -76,6 +76,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         for name in patches:
             subprocess.run(['patch', '-s', '-p1', '-i', ROOT / f'patches/{name}.patch'],
                            cwd=tmp, check=True)
+        if prepare_sources:
+            prepare_sources(core)
         if interpreter:
             started = perf_counter()
             dispatch.apply(core, interpreter)

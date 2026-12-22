@@ -50,8 +50,11 @@ both in the optimized pair after CPU bus and clock trace comparisons.
 [G14](g14-results.md) writes snapshots directly into the player buffer
 and preserves version 3 states. [G15](g15-results.md) fills forced-blank
 scanlines directly while keeping field, sprite and Mode 7 state. The
-default reference build stays unchanged. Profile active rendering
-separately before choosing further graphics changes.
+default reference build stays unchanged. The [G15 rendering profile](render-results.md)
+found that backgrounds and final color output account for most video
+time. Skipping transparent sprite groups gave the largest measured gain
+among three isolated experiments. Test dense sprites first, then evaluate
+decoded palettes and priority reuse separately before adoption.
 
 ## Starting evidence and goals
 
