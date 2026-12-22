@@ -33,6 +33,9 @@ static inline void mode1_paint(Ppu *ppu, Mode1Row *row, int layer, int x, uint32
     if (l->mainScreenEnabled && pixel > row->main[x] &&
         (!l->mainScreenWindowed || !ppu_getWindowState(ppu, layer, x)))
         row->main[x] = pixel;
+#ifdef ACTIVE_LAYERS
+    if (!ppu->cache.needSub) return;
+#endif
     if (l->subScreenEnabled && pixel > row->sub[x] &&
         (!l->subScreenWindowed || !ppu_getWindowState(ppu, layer, x)))
         row->sub[x] = pixel;
@@ -54,13 +57,19 @@ static void mode1_background(Ppu *ppu, Mode1Row *row, int layer, int line,
         unsigned tile = ppu->vram[map & 0x7fff];
         int ty = (y & 7) ^ ((tile & 0x8000) ? 7 : 0);
         int addr = bg->tileAdr + (tile & 0x3ff) * 4 * depth + ty;
+#ifdef TILE_ROWS
+        const TileRow *pixels = tile_row(ppu, addr, depth);
+        bool empty = pixels->empty;
+#else
         unsigned lo = ppu->vram[addr & 0x7fff];
         unsigned hi = depth == 2 ? 0 : ppu->vram[(addr + 8) & 0x7fff];
 
+        bool empty = !(lo | hi);
+#endif
         // Scroll can split a tile at either side of the visible line.
         int end = x + 8 - (sx & 7);
         if (end > 256) end = 256;
-        if (!(lo | hi)) {
+        if (empty) {
             x = end;
             continue;
         }
@@ -70,9 +79,13 @@ static void mode1_background(Ppu *ppu, Mode1Row *row, int layer, int line,
         for (int col = sx & 7; x < end; x++, col++) {
             // Each VRAM word packs two planes, one in each byte.
             int shift = col ^ flip;
+#ifdef TILE_ROWS
+            unsigned index = pixels->pixel[shift];
+#else
             unsigned a = lo >> shift, b = hi >> shift;
             unsigned index = (a & 1) | (((a >> 8) & 1) << 1) |
                              ((b & 1) << 2) | (((b >> 8) & 1) << 3);
+#endif
             if (index) mode1_paint(ppu, row, layer, x, code | index);
         }
     }
@@ -87,7 +100,12 @@ static void mode1_render(Ppu *ppu, int line, Mode1Row *row) {
         rank[layersPerMode[mode][i]][prioritysPerMode[mode][i]] =
             (uint32_t)(layerCountPerMode[mode] - i) << 16;
     }
+#ifdef ACTIVE_LAYERS
+    memset(row->main, 0, sizeof row->main);
+    if (ppu->cache.needSub) memset(row->sub, 0, sizeof row->sub);
+#else
     memset(row, 0, sizeof *row);
+#endif
     for (int l = 0; l < 3; l++) {
         if (ppu->layer[l].mainScreenEnabled || ppu->layer[l].subScreenEnabled)
             mode1_background(ppu, row, l, line, rank[l]);

@@ -1,0 +1,121 @@
+Optional tile rows, window spans, active layer passes and sprite lists.
+
+--- a/snes/ppu.h
++++ b/snes/ppu.h
+@@ -38,2 +38,3 @@
+ 
++#include "ppu_cache.h"
+ struct Ppu {
+@@ -130,2 +131,3 @@
+   uint8_t pixelOutputFormat;
++  PpuCache cache;
+ };
+--- a/snes/ppu.c
++++ b/snes/ppu.c
+@@ -74,2 +74,4 @@
+ 
++#include "composition.h"
++
+ Ppu* ppu_init(Snes* snes) {
+@@ -86,2 +88,3 @@
+ void ppu_reset(Ppu* ppu) {
++  composition_reset(ppu);
+   memset(ppu->vram, 0, sizeof(ppu->vram));
+@@ -184,2 +187,3 @@
+ void ppu_handleState(Ppu* ppu, StateHandler* sh) {
++  if(!sh->saving) composition_reset(ppu);
+   sh_handleBools(sh,
+@@ -266,2 +270,8 @@
+   // evaluate sprites
++#ifdef WINDOW_SPANS
++  if(!ppu->forcedBlank && ppu->cache.windowDirty) window_spans(ppu);
++#endif
++#ifdef ACTIVE_LAYERS
++  if(!ppu->forcedBlank) active_layers(ppu);
++#endif
+   memset(ppu->objPixelBuffer, 0, sizeof(ppu->objPixelBuffer));
+@@ -348,2 +358,9 @@
+   int pixel = 0;
++#ifdef ACTIVE_LAYERS
++  const ScreenPasses *list = &ppu->cache.screen[sub];
++  for(unsigned i = 0; i < list->count; i++) {
++    int curLayer = list->pass[i].layer;
++    int curPriority = list->pass[i].priority;
++    bool layerActive = !list->pass[i].windowed || !ppu_getWindowState(ppu, curLayer, x);
++#else
+   for(int i = 0; i < layerCountPerMode[actMode]; i++) {
+@@ -361,2 +378,3 @@
+     }
++#endif
+     if(layerActive) {
+@@ -489,2 +507,7 @@
+   if(ppu->mode == 0) paletteNum += 8 * layer;
++#ifdef TILE_ROWS
++  unsigned address = ppu->bgLayer[layer].tileAdr + (tileNum & 0x3ff) * 4 * bitDepth + row;
++  int pixel = tile_row(ppu, address, bitDepth)->pixel[col];
++  int paletteSize = 1 << bitDepth;
++#else
+   // plane 1 (always)
+@@ -511,2 +534,3 @@
+   }
++#endif
+   // return cgram index, or 0 if transparent, palette number in bits 10-8 for 8-color layers
+@@ -561,3 +585,7 @@
+ 
++#ifdef WINDOW_SPANS
++static bool window_test(Ppu* ppu, int layer, int x) {
++#else
+ static bool ppu_getWindowState(Ppu* ppu, int layer, int x) {
++#endif
+   if(!ppu->windowLayer[layer].window1enabled && !ppu->windowLayer[layer].window2enabled) {
+@@ -592,2 +620,5 @@
+   uint8_t foundSprites[32] = {};
++#ifdef SPRITE_LISTS
++  spritesFound = visible_sprites(ppu, line, index >> 1, foundSprites);
++#else
+   // iterate over oam to find sprites in range
+@@ -618,2 +649,3 @@
+   }
++#endif
+   // iterate over found sprites backwards to fetch max 34 tile slivers
+@@ -648,4 +680,9 @@
+           uint16_t objAdr = (ppu->oam[index + 1] & 0x100) ? ppu->objTileAdr2 : ppu->objTileAdr1;
++#ifdef TILE_ROWS
++          const TileRow *pixels = tile_row(ppu, objAdr + usedTile * 16 + (row & 7), 4);
++          if(pixels->empty) continue; // already counted against the sliver limit
++#else
+           uint16_t plane1 = ppu->vram[(objAdr + usedTile * 16 + (row & 0x7)) & 0x7fff];
+           uint16_t plane2 = ppu->vram[(objAdr + usedTile * 16 + 8 + (row & 0x7)) & 0x7fff];
++#endif
+           // go over each pixel
+@@ -653,2 +690,5 @@
+             int shift = hFlipped ? px : 7 - px;
++#ifdef TILE_ROWS
++            int pixel = pixels->pixel[shift];
++#else
+             int pixel = (plane1 >> shift) & 1;
+@@ -657,2 +697,3 @@
+             pixel |= ((plane2 >> (8 + shift)) & 1) << 3;
++#endif
+             // draw it in the buffer if there is a pixel here
+@@ -804,2 +845,8 @@
+ void ppu_write(Ppu* ppu, uint8_t adr, uint8_t val) {
++#ifdef WINDOW_SPANS
++  if(adr >= 0x23 && adr <= 0x2b) ppu->cache.windowDirty = true;
++#endif
++#ifdef SPRITE_LISTS
++  if(adr == 1 || adr == 4 || adr == 0x33) ppu->cache.spriteDirty = true;
++#endif
+   switch(adr) {
+@@ -938,2 +985,5 @@
+       uint16_t vramAdr = ppu_getVramRemap(ppu);
++#ifdef TILE_ROWS
++      tile_written(ppu, vramAdr);
++#endif
+       ppu->vram[vramAdr & 0x7fff] = (ppu->vram[vramAdr & 0x7fff] & 0xff00) | val;
+@@ -944,2 +994,5 @@
+       uint16_t vramAdr = ppu_getVramRemap(ppu);
++#ifdef TILE_ROWS
++      tile_written(ppu, vramAdr);
++#endif
+       ppu->vram[vramAdr & 0x7fff] = (ppu->vram[vramAdr & 0x7fff] & 0x00ff) | (val << 8);

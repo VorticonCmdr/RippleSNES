@@ -9,6 +9,21 @@
 static uint32_t header[16];
 static StateHandler *state;
 
+#ifdef TILE_STATS
+unsigned tile_stats(unsigned group, unsigned kind) {
+    PpuCache *cache = &console->ppu->cache;
+    if (kind >= 3) return 0;
+    switch (group) {
+        case 0: return cache->hits[kind];
+        case 1: return cache->misses[kind];
+        case 2: return cache->transparent[kind];
+        case 3: return cache->invalidated[kind];
+        case 4: return sizeof cache->rows;
+        default: return 0;
+    }
+}
+#endif
+
 uint8_t *snapshot_data(void) { return state->data; }
 uint32_t *snapshot(void) {
     if (!state) state = sh_init(true, NULL, 0);

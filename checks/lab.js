@@ -62,3 +62,13 @@ test('G3 adds distinct bus workloads without changing the G1 and G2 suites', () 
   assert.equal(stream.frames.length, 1000)
   assert.throws(() => matrix({ g2: true, g3: true }), /one matrix/)
 })
+
+test('G5 adds a separate composition program and preserves all G4 inputs', () => {
+  const cases = suite(null, { g5: true })
+  const mix = cases.find(({ id }) => id === 'layer-mix')
+  const inputs = (items) => items.map(({ id, rom }) => [id, sha(rom)])
+  assert.deepEqual(inputs(cases.filter((item) => item !== mix)), inputs(suite(null, { g4: true })))
+  assert.equal(mix.frames.length, 1000)
+  assert.notEqual(sha(mix.rom), sha(cases[0].rom))
+  assert.throws(() => matrix({ g4: true, g5: true }), /one matrix/)
+})

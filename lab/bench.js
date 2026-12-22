@@ -87,6 +87,7 @@ const { values } = parseArgs({
     g2: { type: 'boolean' },
     g3: { type: 'boolean' },
     g4: { type: 'boolean' },
+    g5: { type: 'boolean' },
     variants: { type: 'string' },
     engines: { type: 'string', default: 'chrome' },
     cases: { type: 'string' },
@@ -102,11 +103,13 @@ if (![repeats, blocks].every((n) => Number.isSafeInteger(n) && n >= 1))
 const warmup = 600,
   span = 100,
   end = warmup + span * blocks
-const defaults = values.g4
-  ? ['lo-tiles-ntsc', 'video-switch']
-  : values.g3
-    ? ['bus-copy', 'dma-stream', 'hi-modes-pal']
-    : ['lo-tiles-ntsc', 'hi-modes-pal', 'noise']
+const defaults = values.g5
+  ? ['lo-tiles-ntsc', 'layer-mix', 'video-switch']
+  : values.g4
+    ? ['lo-tiles-ntsc', 'video-switch']
+    : values.g3
+      ? ['bus-copy', 'dma-stream', 'hi-modes-pal']
+      : ['lo-tiles-ntsc', 'hi-modes-pal', 'noise']
 const workloads = select(values.manifest, values.cases, defaults, values)
 const { root: out, variants, toolchain } = matrix(values)
 if (toolchain)

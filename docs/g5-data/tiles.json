@@ -1,0 +1,186 @@
+{
+  "warmup": 600,
+  "frames": 400,
+  "rows": [
+    {
+      "id": "lo-tiles-ntsc",
+      "bpp": 2,
+      "hits": 1620703,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "lo-tiles-ntsc",
+      "bpp": 4,
+      "hits": 28057600,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "lo-tiles-ntsc",
+      "bpp": 8,
+      "hits": 0,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": null,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "layer-mix",
+      "bpp": 2,
+      "hits": 7467600,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "layer-mix",
+      "bpp": 4,
+      "hits": 29844135,
+      "misses": 0,
+      "transparent": 405200,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "layer-mix",
+      "bpp": 8,
+      "hits": 0,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": null,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "video-switch",
+      "bpp": 2,
+      "hits": 1886500,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "video-switch",
+      "bpp": 4,
+      "hits": 26797600,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "video-switch",
+      "bpp": 8,
+      "hits": 0,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": null,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "private-ntsc",
+      "bpp": 2,
+      "hits": 14702625,
+      "misses": 2305775,
+      "transparent": 3175108,
+      "invalidated": 1024,
+      "hitRate": 0.8644331624373839,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "private-ntsc",
+      "bpp": 4,
+      "hits": 20732051,
+      "misses": 465005,
+      "transparent": 15632960,
+      "invalidated": 0,
+      "hitRate": 0.9780627555071799,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "private-ntsc",
+      "bpp": 8,
+      "hits": 0,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": null,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "hi-modes-pal",
+      "bpp": 2,
+      "hits": 6037172,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "hi-modes-pal",
+      "bpp": 4,
+      "hits": 13451663,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "hi-modes-pal",
+      "bpp": 8,
+      "hits": 5734400,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": 1,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "dma-stream",
+      "bpp": 2,
+      "hits": 0,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": null,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "dma-stream",
+      "bpp": 4,
+      "hits": 0,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": null,
+      "cacheBytes": 36864
+    },
+    {
+      "id": "dma-stream",
+      "bpp": 8,
+      "hits": 0,
+      "misses": 0,
+      "transparent": 0,
+      "invalidated": 0,
+      "hitRate": null,
+      "cacheBytes": 36864
+    }
+  ]
+}

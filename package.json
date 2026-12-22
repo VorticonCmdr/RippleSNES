@@ -21,7 +21,12 @@
     "g4:check": "node lab/check.js --g4",
     "g4:bench": "node lab/bench.js --g4",
     "g4:bytes": "node lab/bytes.js",
-    "g4:canvas": "node lab/canvas.js"
+    "g4:canvas": "node lab/canvas.js",
+    "g5:build": "python3 build.py --g5",
+    "g5:check": "node lab/check.js --g5",
+    "g5:trace": "python3 checks/ppu.py",
+    "g5:bench": "node lab/bench.js --g5",
+    "g5:stats": "node lab/tiles.js"
   },
   "devDependencies": {
     "playwright": "1.66.0"

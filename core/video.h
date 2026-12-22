@@ -29,7 +29,22 @@ static inline void video_reset(VideoField *field) {
 // Same five-bit expansion and integer brightness rounding as LakeSnes.
 // Wasm is little endian, so the byte order in memory is RGBA.
 static inline unsigned video_channel(unsigned value, unsigned brightness) {
+#ifdef BRIGHTNESS_TABLE
+#define CHANNEL(v, b) ((((v) << 3) | ((v) >> 2)) * (b) / 15)
+#define FOUR(v, b) CHANNEL(v,b), CHANNEL(v+1,b), CHANNEL(v+2,b), CHANNEL(v+3,b)
+#define ROW(b) { FOUR(0,b), FOUR(4,b), FOUR(8,b), FOUR(12,b), \
+                 FOUR(16,b), FOUR(20,b), FOUR(24,b), FOUR(28,b) }
+    static const uint8_t levels[16][32] = {
+        ROW(0), ROW(1), ROW(2), ROW(3), ROW(4), ROW(5), ROW(6), ROW(7),
+        ROW(8), ROW(9), ROW(10), ROW(11), ROW(12), ROW(13), ROW(14), ROW(15)
+    };
+#undef ROW
+#undef FOUR
+#undef CHANNEL
+    return levels[brightness][value];
+#else
     return ((value << 3) | (value >> 2)) * brightness / 15;
+#endif
 }
 
 static inline uint32_t video_rgba(unsigned r, unsigned g, unsigned b, unsigned brightness) {

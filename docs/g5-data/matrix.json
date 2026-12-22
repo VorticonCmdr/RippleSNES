@@ -1,0 +1,165 @@
+{
+  "clang": "clang version 21.1.8",
+  "variants": {
+    "stock": {
+      "sha256": "a2b849afb5c540f23d0feebc7ab0e448af3b00cda17cf1e89b13aad1be74b66f",
+      "bytes": 98351,
+      "probeSha256": "5b6ecb0ba41a82159a5a1f73dba66cfc00180b8f8476edd7f5531b4083cf789c",
+      "indirect": 695,
+      "variant": "stock",
+      "options": [],
+      "video": "stock",
+      "ppu": [],
+      "brotli": 22631
+    },
+    "burst-compact": {
+      "sha256": "39b3a40027f2ca8071c8057bab67f27b59abff0488f4ae7edc89b5add7e70cfc",
+      "bytes": 88893,
+      "probeSha256": "53182f8533876a7cac7c169449c4fed417040907851a75177011584609db567a",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [],
+      "brotli": 23489
+    },
+    "tiles": {
+      "sha256": "141ae6ccc021b8ecac8ccc465219b7b30683376ac3c3e25cd86337c6fdb7e595",
+      "bytes": 89259,
+      "probeSha256": "1793395a87a592adf017f0dd23fb7de0efd7137665d92f307dd40bd599f6db32",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "tiles"
+      ],
+      "brotli": 23649
+    },
+    "brightness": {
+      "sha256": "081bb9d6d84eadef77677ff3c74b1be2eed6ea097bb75258037962b4e945c456",
+      "bytes": 89349,
+      "probeSha256": "77ec0ce265d6fa650e882fd7853efe099564fc1ba61de8e4bd698b54c13244ca",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness"
+      ],
+      "brotli": 23869
+    },
+    "windows": {
+      "sha256": "6ff6859c4b736d7c40fcc85a851bcee1a2637712af621dd20864f9e114e5585f",
+      "bytes": 89513,
+      "probeSha256": "28c7b9265634c502940c7ba284bd51f114bce202068ca57aa8f7a633ec6de358",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "windows"
+      ],
+      "brotli": 23852
+    },
+    "layers": {
+      "sha256": "64a56dba03ddf1ab794bcc04c400890dcc0338e8af5751f8a936ea079317fb62",
+      "bytes": 89070,
+      "probeSha256": "64a49d479a6889899f3d4be31f32f1c7f94c1d1fdc3fa7e8bf8a113e38b2da72",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "layers"
+      ],
+      "brotli": 23621
+    },
+    "sprites": {
+      "sha256": "73b3ebdd0bc5160f4cc6648aa4222246b5bc8a64d4e0ef5f3dc9c672b7a20a0e",
+      "bytes": 89525,
+      "probeSha256": "37d5759ab219d96ef836ad5c0541c5ba762d6ec2677b25ba0fb6dd0d6ef35860",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "sprites"
+      ],
+      "brotli": 23716
+    },
+    "compose": {
+      "sha256": "6b36fad83a3bbad4cf035aace2f2fb7f19228ef816fd012268c8cad26b439b3c",
+      "bytes": 90983,
+      "probeSha256": "b0ed6d33ca1ea8f8074a7f54bf7f2e328a15c5ac03fa569b1b2703c47ab22f6c",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "brotli": 24560
+    },
+    "cached": {
+      "sha256": "626f0e1c476d86460cc4c230226852910674aeb2a4459002d62a970498ed9d17",
+      "bytes": 91403,
+      "probeSha256": "a7bd509d0248489c7982dc564fdab54d88b6e6c993d777c54f2ee256de77bc40",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "tiles",
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "brotli": 24781
+    }
+  }
+}

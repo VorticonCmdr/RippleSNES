@@ -16,7 +16,7 @@ EXPORTS = ('rom_buffer', 'rom_capacity', 'load_rom', 'is_pal', 'reset',
 
 
 def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix=False, options=(),
-          video='stock'):
+          video='stock', ppu=()):
     sdk = Path(os.environ.get('WASI_SDK_PATH', ROOT / '.tools'))
     compiler = os.environ.get('WASI_CC') or (
         shutil.which('clang-21', path=str(sdk / 'bin')) or sdk / 'bin/clang'
@@ -38,6 +38,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         patches.append('bus-dma')
     if video != 'stock':
         patches.append('rgba')
+    if any(key != 'brightness' for key in ppu):
+        patches.append('composition')
     with TemporaryDirectory() as tmp:
         core = Path(tmp) / 'snes'
         shutil.copytree(VENDOR / 'snes', core)
@@ -46,6 +48,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
                            cwd=tmp, check=True)
         site.mkdir(parents=True, exist_ok=True)
         defines = ['-D' + bus.FLAGS[k] for k in options]
+        defines.extend('-D' + bus.PPU_FLAGS[k] for k in ppu)
         exports = EXPORTS
         if video != 'stock':
             defines.append('-DVIDEO_RGBA')
@@ -64,12 +67,13 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             experiments.postprocess(wasm)
         if lab:
             probe = ROOT / 'lab/probe.c'
-            subprocess.run([*target, '-Wl,--export=snapshot,--export=snapshot_data',
+            counters = ['-DTILE_STATS', '-Wl,--export=tile_stats'] if 'tiles' in ppu else []
+            subprocess.run([*target, *counters, '-Wl,--export=snapshot,--export=snapshot_data',
                             '-Wl,--export=trace_data,--export=trace_frame', probe, *sources,
                             '-lc', '-o', site / 'probe.wasm'], check=True)
             if config.optimize:
                 experiments.postprocess(site / 'probe.wasm')
-            if not (mode1 or events or options) and variant == video == 'stock':
+            if not (mode1 or events or options or ppu) and variant == video == 'stock':
                 subprocess.run([os.environ.get('CC', 'cc'), '-O2', probe, *sources,
                                 '-o', site / 'reference'], check=True)
             if not (mode1 or events or matrix):
@@ -103,17 +107,23 @@ if __name__ == '__main__':
     parser.add_argument('--span', action='store_true', help='group quiet PPU transfers (requires --bus)')
     parser.add_argument('--g4', action='store_true', help='build the frame output matrix')
     parser.add_argument('--video', choices=('stock', 'rgba', 'compact'), help='frame output path')
+    parser.add_argument('--g5', action='store_true', help='build the tile and composition matrix')
+    for key in bus.PPU_FLAGS:
+        parser.add_argument('--' + key, action='store_true', help='enable ' + bus.PPU_FLAGS[key])
     args = parser.parse_args()
+    ppu = tuple(key for key in bus.PPU_FLAGS if getattr(args, key))
+    if args.brightness and args.video not in ('compact', 'rgba'):
+        parser.error('--brightness needs --video compact or --video rgba')
     options = tuple(key for key in bus.FLAGS if getattr(args, key))
     if args.span and not args.bus:
         parser.error('--span requires --bus')
-    if sum((args.lab, args.g2, args.g3, args.g4)) > 1:
+    if sum((args.lab, args.g2, args.g3, args.g4, args.g5)) > 1:
         parser.error('choose one matrix')
-    if args.lab or args.g2 or args.g3 or args.g4:
-        if options or args.variant or args.video or args.mode1 or args.events:
+    if args.lab or args.g2 or args.g3 or args.g4 or args.g5:
+        if options or ppu or args.variant or args.video or args.mode1 or args.events:
             parser.error('matrix builds select their own options')
-    if args.g3 or args.g4:
-        bus.matrix(build, video=args.g4)
+    if args.g3 or args.g4 or args.g5:
+        bus.matrix(build, 'g5' if args.g5 else 'g4' if args.g4 else 'g3')
     elif args.g2:
         experiments.matrix(build)
     elif args.lab:
@@ -122,4 +132,4 @@ if __name__ == '__main__':
                   name in ('events', 'both'), lab=True)
     else:
         build(ROOT / 'build/site', args.mode1, args.events, variant=args.variant or 'stock',
-              options=options, video=args.video or 'stock')
+              options=options, video=args.video or 'stock', ppu=ppu)

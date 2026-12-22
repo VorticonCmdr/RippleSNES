@@ -12,6 +12,7 @@ const { values } = parseArgs({
     g2: { type: 'boolean' },
     g3: { type: 'boolean' },
     g4: { type: 'boolean' },
+    g5: { type: 'boolean' },
     variants: { type: 'string' },
     manifest: { type: 'string' },
     cases: { type: 'string' },
@@ -26,7 +27,7 @@ const modules = Object.fromEntries(
   variants.map((v) => [v, new WebAssembly.Module(readFileSync(root + '/' + v + '/probe.wasm'))]),
 )
 const releases =
-  values.g2 || values.g3 || values.g4
+  values.g2 || values.g3 || values.g4 || values.g5
     ? Object.fromEntries(
         variants.map((v) => [
           v,
@@ -224,6 +225,14 @@ function evidence(item, ref, modes, i) {
   }
   if (item.kind === 'dma-stream' && i === 0) assert.ok(ram[0] > 0, 'completed a VRAM transfer')
   if (item.kind === 'video') videoEvidence(ref.rgba, i % 16)
+  if (item.kind === 'mix' && i >= 2) {
+    assert.equal(h.mode, 1)
+    assert.equal(h.hdma, 0x9306)
+    const colors = new Set()
+    for (let y = 16; y < 464; y += 16)
+      for (let x = 0; x < 512; x += 2) colors.add(ref.rgba.readUInt32LE((y * 512 + x) * 4))
+    assert.ok(colors.size > 32, 'layered tile and sprite colors')
+  }
   modes.add(h.mode)
   if (item.kind !== 'raster' || i < 2) return
   assert.equal(ram.subarray(16, 24).toString('hex'), '34127856cdabef5a', 'M/X and SRAM readback')

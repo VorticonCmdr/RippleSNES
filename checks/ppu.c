@@ -1,0 +1,164 @@
+// Exercise actual register writes between scanlines. Include the temporary
+// core so the trace can also report the winning layer before color math.
+#include <assert.h>
+#include <ppu.c>
+
+static uint32_t seed = 0x85e7214b;
+
+static uint32_t next(void) {
+    seed ^= seed << 13;
+    seed ^= seed >> 17;
+    seed ^= seed << 5;
+    return seed;
+}
+
+static void vram(Ppu *p, unsigned address, unsigned control, unsigned port) {
+    ppu_write(p, 0x15, control);
+    ppu_write(p, 0x16, address);
+    ppu_write(p, 0x17, address >> 8);
+    ppu_write(p, port, next());
+}
+
+static void report(Ppu *p, int line) {
+    ppu_runLine(p, line);
+    uint32_t out[512];
+#ifdef VIDEO_RGBA
+    video_expand(&p->fields[!p->evenFrame], line - 1, out);
+#else
+    const uint8_t *src = p->pixelBuffer + (line - 1 + (p->evenFrame ? 0 : 239)) * 2048;
+    for (int i = 0; i < 512; i++, src += 4)
+        out[i] = 0xff000000u | src[3] | (src[2] << 8) | (src[1] << 16);
+#endif
+    fwrite(out, sizeof out, 1, stdout);
+    fwrite(p->objPixelBuffer, 1, 256, stdout);
+    fwrite(p->objPriorityBuffer, 1, 256, stdout);
+    putchar(p->rangeOver);
+    putchar(p->timeOver);
+    for (int x = 0; x < 256; x++) {
+        int r, g, b;
+        putchar(p->forcedBlank ? 255 : ppu_getPixel(p, x, line, false, &r, &g, &b));
+    }
+}
+
+// Reuse the same row at all depths and change one plane byte at a time.
+// Mutate tile zero after saving, prime the cache, then restore and re-read.
+static void hot(Ppu *p) {
+    ppu_reset(p);
+    ppu_handleFrameStart(p);
+    ppu_write(p, 0, 15);
+    ppu_write(p, 1, 3 << 5);
+    ppu_write(p, 0x2c, 1);
+    ppu_write(p, 7, 0x20);
+    report(p, 1);
+    assert(p->rangeOver && p->timeOver); // all 128 sprites transparent
+    for (int i = 0; i < 256; i++) p->cgram[i] = next() & 0x7fff;
+    for (int i = 0; i < 96; i++) {
+        // Line 8 looks up row 0. Exercise the high VRAM mirror too.
+        vram(p, ((i & 3) << 3) | ((i & 8) << 12), 0x80, 0x18 + ((i >> 2) & 1));
+        for (int j = 0; j < 3; j++) {
+            ppu_write(p, 5, (int[]){0, 1, 3}[j]);
+            report(p, 8);
+        }
+    }
+    StateHandler *save = sh_init(true, NULL, 0);
+    ppu_handleState(p, save);
+    vram(p, 0, 0, 0x18);
+    report(p, 8);
+    StateHandler *load = sh_init(false, save->data, save->offset);
+    ppu_handleState(p, load);
+    report(p, 8);
+    sh_free(load);
+    sh_free(save);
+}
+
+#ifdef TILE_ROWS
+// Prime all three interpretations of each physical word and check the
+// decoded indices independently after a single low or high port write.
+static void all_writes(Ppu *p) {
+    ppu_reset(p);
+    for (unsigned remap = 0; remap < 4; remap++) {
+        for (unsigned ptr = 0; ptr < 65536; ptr++) {
+            for (unsigned high = 0; high < 2; high++) {
+                ppu_write(p, 0x15, (remap << 2) | (high << 7));
+                ppu_write(p, 0x16, ptr);
+                ppu_write(p, 0x17, ptr >> 8);
+                unsigned adr = ppu_getVramRemap(p) & 0x7fff;
+                unsigned rows[3];
+                for (int k = 0; k < 3; k++) {
+                    unsigned size = 8u << k;
+                    rows[k] = (adr / size) * size + (adr % 8);
+                    tile_row(p, rows[k], 2 << k);
+                }
+                unsigned old = p->vram[adr] >> (8 * high);
+                ppu_write(p, 0x18 + high, old ^ 0xa5);
+                for (int k = 0; k < 3; k++) {
+                    int depth = 2 << k;
+                    const TileRow *row = tile_row(p, rows[k], depth);
+                    unsigned any = 0;
+                    for (int bit = 0; bit < 8; bit++) {
+                        unsigned expected = 0;
+                        for (int plane = 0; plane < depth; plane++) {
+                            unsigned word = p->vram[rows[k] + 8 * (plane / 2)];
+                            unsigned shift = bit + 8 * (plane % 2);
+                            expected |= ((word >> shift) & 1) << plane;
+                        }
+                        assert(row->pixel[bit] == expected);
+                        any |= expected;
+                    }
+                    assert(row->empty == !any);
+                }
+            }
+        }
+    }
+}
+#endif
+
+int main(void) {
+    Snes *s = snes_init();
+    snes_reset(s, true);
+    Ppu *p = s->ppu;
+    ppu_setPixelOutputFormat(p, ppu_pixelOutputFormatBGRX);
+#ifdef TILE_ROWS
+    all_writes(p);
+#endif
+    hot(p);
+    for (int frame = 0; frame < 32; frame++) {
+        if (frame % 8 == 0) {
+            ppu_reset(p);
+            // Seed only cold memory directly. All subsequent changes go
+            // through the real ports, including remapping and wrapping.
+            for (int i = 0; i < 32768; i++) p->vram[i] = next();
+            for (int i = 0; i < 544; i++) ppu_write(p, 4, next());
+            for (int i = 0; i < 512; i++) ppu_write(p, 0x22, next());
+        }
+        ppu_handleFrameStart(p);
+        for (int line = 1; line <= 239; line++) {
+            bool simple = frame % 8 == 1;
+            ppu_write(p, 0, (line % 53 ? 0 : 128) | (next() & 15));
+            ppu_write(p, 5, simple ? 1 | (next() & 8) : next());
+            if (line % 7 == 1) {
+                ppu_write(p, 1, next());
+                ppu_write(p, 6, simple ? 0 : next());
+                ppu_write(p, 0x33, simple ? 0 : next());
+                for (int a = 7; a <= 0x14; a++) ppu_write(p, a, next());
+                for (int a = 0x1a; a <= 0x20; a++) ppu_write(p, a, next());
+            }
+            if (line % 3 == 1) {
+                for (int a = 0x23; a <= 0x32; a++) ppu_write(p, a, next());
+                if (simple) ppu_write(p, 0x30, next() & 0xfe);
+            }
+            if (line % 4 == 2) {
+                ppu_write(p, 2, next());
+                ppu_write(p, 3, 0x80 | (next() & 1));
+                for (int i = 0; i < 4; i++) ppu_write(p, 4, next());
+            }
+            unsigned address = line % 23 ? next() : 0xffff;
+            unsigned control = next();
+            vram(p, address, control, 0x18);
+            ppu_write(p, 0x19, next());
+            report(p, line);
+        }
+    }
+    snes_free(s);
+    return ferror(stdout);
+}

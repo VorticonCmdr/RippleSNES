@@ -134,6 +134,24 @@ For the compact player with G3 optimizations, use
 `python3 build.py --variant direct --bus --guard --masks --span --video compact`.
 The supplied browser player handles resolution switches automatically.
 
+## G5 tiles and composition
+
+The [G5 guide](docs/g5.md) covers tile caching, brightness, windows,
+layer priority and sprite lists. The [G5 results](docs/g5-results.md)
+compare the nine builds and report cache hits by bit depth.
+
+```sh
+npm run g5:build
+npm run g5:trace
+npm run g5:check -- --self-test
+npm run g5:stats
+npm run g5:bench
+```
+
+To build the compose player, run
+`python3 build.py --variant direct --bus --guard --masks --span --video compact --brightness --windows --layers --sprites`.
+Add `--tiles` to experiment with row caching.
+
 ## Sources and licenses
 
 - [LakeSnes](https://github.com/angelo-wf/LakeSnes/tree/9db90b86e46a377609305e298dd92d71cd1d4c8a)
