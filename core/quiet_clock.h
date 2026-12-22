@@ -52,7 +52,12 @@ static inline void clock_span(Snes *snes, unsigned cycles) {
     // observe the GSU. Retire its events in order before returning.
     if (snes->cartEvent <= snes->cycles) {
         snes->cartEvent = UINT64_MAX;
+#ifdef DSP1_BOARD
+        // Mixed-device builds must dispatch through the installed board.
+        cart_sync(snes->cart);
+#else
         gsu_sync(snes->cart, snes->cycles);
+#endif
     }
 #endif
     // The timer is observed on register reads and only starts on a tick

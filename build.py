@@ -38,7 +38,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           interpreter=None, costs=None, tools=False, compat=False, shortcuts=False, bulk=False,
           blank=False, sprite_groups=False, palette=False, reuse_priorities=False, mapped_reads=False,
           pointing=False, mouse=False, devices=False, test_device=False, gsu=False, gsu_cpu=False,
-          gsu_timing=False, gsu_pixels=False, variants=False, gsu_batch=False, region_guard=False, line_probe=None, symbols=None,
+          gsu_timing=False, gsu_pixels=False, variants=False, gsu_batch=False, region_guard=False,
+          dsp1=False, line_probe=None, symbols=None,
           trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
@@ -179,6 +180,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             exports += ('cartridge_model',)
         if gsu_pixels:
             sources.extend(['-DGSU_PIXELS', ROOT / 'core/gsu_pixels.c'])
+        if dsp1:
+            sources.extend(['-DDSP1_BOARD', ROOT / 'core/dsp1.c'])
         if test_device:
             sources.extend(['-DTEST_DEVICE', ROOT / 'checks/device.c'])
         flags, training = experiments.flags(config, Path(tmp), compiler, sources)
@@ -242,6 +245,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   devices=version >= 26, test_device=test_device, gsu=version >= 27,
                   gsu_cpu=version >= 28, gsu_timing=version >= 29, gsu_pixels=version >= 30,
                   region_guard=version >= 32, variants=version >= 33, gsu_batch=version >= 34,
+                  dsp1=version >= 35,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -346,6 +350,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g35', action='store_true', help='build isolated DSP-1 probes and G34 controls')
     parser.add_argument('--g34', action='store_true', help='build the player with batched Super FX execution')
     parser.add_argument('--g34-pair', action='store_true', help='compare G33 and G34 with matching profiler symbols')
     parser.add_argument('--g33', action='store_true', help='build the player with later Super FX boards')
@@ -398,7 +403,7 @@ if __name__ == '__main__':
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
     players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34) if getattr(args, f'g{n}_pair')]
-    selections = len(stages + players + pairs) + args.lab + args.overall + args.overall_g18 + args.profile
+    selections = len(stages + players + pairs) + args.g35 + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')
     if selections:
@@ -406,7 +411,16 @@ if __name__ == '__main__':
                 or args.events or args.simd or args.timing or args.interpreter):
             parser.error('matrix builds select their own options')
     timing = bus.TIMING[args.timing][1] if args.timing else ()
-    if players:
+    if args.g35:
+        # No playable site or browser save storage for an incomplete DSP.
+        for version, name in [(34, 'g34'), (35, 'probe')]:
+            out = ROOT / 'build/g35' / name
+            out.mkdir(parents=True, exist_ok=True)
+            with TemporaryDirectory() as tmp:
+                simd_site(Path(tmp), 'full', bus.FAST, 'batch', version=version)
+                for file in ('player.wasm', 'player-simd.wasm'):
+                    shutil.copyfile(Path(tmp) / file, out / file)
+    elif players:
         site = ROOT / (f'build/g{players[0]}/site' if 27 <= players[0] <= 31 else 'build/site')
         worker_site(site, players[0])
     elif pairs:

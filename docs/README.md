@@ -16,6 +16,11 @@ cover Star Fox USA 1.2 through the first flight and Doom USA revision 0
 through the opening of the first level. GSU-1 has generated program
 coverage. Timing differences and full-game compatibility remain open.
 
+The [DSP-1 roadmap](work-plan.md#dsp-1-roadmap) starts with
+[G35 board and port tests](g35.md). The separate probe captures
+Super Mario Kart’s first projection request. DSP-1 games remain
+unsupported in the player.
+
 ## Touch and mouse pointing
 
 Build the current player with `npm run g34:build` and start it with

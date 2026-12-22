@@ -39,6 +39,9 @@ the opening of Doom USA revision 0. GitHub Pages stays on G25 pending
 publication. [G34](g34.md) batches Super FX events between host accesses
 and measures desktop browsers and an Android WebView emulator. Physical
 phone performance and the ordinary-cartridge overhead remain open.
+[G35](g35.md) starts the [DSP-1 roadmap](#dsp-1-roadmap) with an
+isolated board probe. Super Mario Kart reached its first projection
+request on frame 87. G36 will implement the command protocol and timing.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -189,7 +192,45 @@ under 100 KiB of added raw Wasm per module and under 5 ms on desktop or
 These are targets. Report noise and individual regressions. Keep stock
 hardware speed and distinguish console refresh from a game's 3D frame rate.
 
-After Super FX, prioritize DSP-1, SA-1, CX4 and S-DD1, followed by the
+## DSP-1 roadmap
+
+The next target is the cartridge math processor used by Super Mario Kart.
+It is separate from the console audio DSP. Start with a command-level
+implementation in C and use the same interpreter and player for every
+title. Implement the observable register protocol, integer arithmetic,
+state and latency. This approach requires no firmware file. Derive
+constants from documented math or independently verified results and
+record their provenance. Do not copy firmware, game data or code from
+incompatibly licensed emulators. If a command requires an internal ROM
+dump or instruction-level emulation, document that gap and decide on a
+local firmware path and permissions before implementing it.
+
+The [header and register reference](https://patrickjohnston.org/ASM/ROM%20data/snestek.htm)
+and [physical cartridge inventory](https://snescentral.com/article.php?id=0166)
+show why selecting a map and selecting a chip revision are separate
+decisions. Use a documented DSP-1B arithmetic target first. Verify known
+DSP-1/1A differences independently before claiming either revision.
+Keep DSP-2, DSP-3 and DSP-4 separate. A title, digest or successful boot
+must never decide the hardware model.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| [G35 · Boards and ports](g35.md) | Select conventional HiROM and both LoROM layouts in an isolated probe. Map ROM, SRAM, status and data. Capture the first command and stop there. | Exercise both regions, CPU and DMA mirrors, reset, invalid headers, battery RAM, state interchange and device replacement. Check which port the supplied cartridge reaches. Keep the player on G34. |
+| G36 · Command protocol and timing | Implement byte and word transfer phases, ready and busy transitions, command lengths, result draining, aliases, aborts and repeated requests. Begin with signed multiply. | Compare timed bus traces against an independent reference. Cover low and high bytes, premature accesses, partial saves, invalid commands and DMA. Prove Super FX timing still works. |
+| G37 · Fixed-point arithmetic | Implement division by reciprocal, trigonometry, vector lengths, ranges and rotations. Specify signed shifts, intermediate widths, normalization, clipping and rounding. | Check boundary and randomized vectors, including zero, signed extrema, angle wrap, command aliases and known revision differences. Record error counts against independent results. |
+| G38 · Coordinate transforms | Add the three attitude matrices, objective and subjective transforms, scalar products and rotations in 3D. | Verify interleaved matrix updates, identity transforms, orientation, overflow, reset and restoration mid-command. |
+| G39 · Projection and raster output | Implement camera parameters, object projection, target coordinates and repeating raster coefficients. | Compare full scanline streams, horizon limits, stop and restart behavior, HDMA and mid-stream restoration. Account for remaining memory and diagnostic commands explicitly. |
+| G40 · System integration | Run a repeatable local Super Mario Kart route from reset through menus, race start and steering. | Compare command traffic, progress, controls, video, audio and timing with an independent emulator. Exercise two-player input. Keep all private inputs and derived assets local. |
+| G41 · Persistence and compatibility | Verify battery round trips, state versioning, rewind, prediction and hot swaps. Add player labels and diagnostics for verified layouts. | Check scalar and SIMD, both regions, browser storage, malformed states and other families. Require independent command and status evidence on each enabled map. Document untested titles, revisions and layouts before release. |
+| G42 · Profiling and optimization | Measure active races and DSP-1 work on desktop and mobile. Optimize only measured bottlenecks. | Repeat correctness, presentation and audio checks. Compare ordinary cartridges and Super FX with G34, include the G25 baseline, and report size, memory, frame times and regressions. |
+
+Use generated cartridges for every stage. Keep unsupported layouts out of
+the normal build. Distinguish agreement with another command emulator
+from hardware evidence, especially when measuring ready times. The
+[G34 measurements](g34.md) are the baseline for Super FX compatibility
+and performance. Publishing remains a separate decision.
+
+After DSP-1, prioritize SA-1, CX4 and S-DD1, followed by the
 [remaining expansion families](g12.md#expansion-board-decisions). Give
 each its own detection, firmware policy where applicable, timing tests and
 compatibility report. Revisit dynamic compilation only if profiles justify it.

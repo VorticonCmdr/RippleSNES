@@ -1,0 +1,109 @@
+// Development-only DSP-1 cartridge decoder. See docs/g35.md for map sources.
+#include "dsp1.h"
+#include <stddef.h>
+
+enum Window { OPEN, ROM, SRAM, DATA, STATUS };
+
+static enum Window window(const Cart *c, uint8_t bank, uint16_t a) {
+    if (bank == 0x7e || bank == 0x7f) return OPEN; // owned by console WRAM
+    unsigned b = bank & 0x7f;
+    switch (c->device->model) {
+        case DSP1_HI:
+            if (b >= 0x40 || a >= 0x8000) return ROM;
+            if (a < 0x6000) return OPEN;
+            if (b < 0x20) return a < 0x7000 ? DATA : STATUS;
+            return c->ramSize ? SRAM : OPEN;
+        case DSP1_LO_SMALL:
+            if (a < 0x8000) return OPEN;
+            if (b < 0x20) return ROM;
+            if (b >= 0x30 && b < 0x40) return a < 0xc000 ? DATA : STATUS;
+            return OPEN;
+        case DSP1_LO_LARGE:
+            if (a >= 0x8000) return ROM;
+            if (b >= 0x70) return SRAM;
+            if (b >= 0x60) return a < 0x4000 ? DATA : STATUS;
+            return OPEN;
+    }
+    return OPEN;
+}
+
+static void reset(Cart *c) {
+    *(Dsp1 *)c->deviceState = (Dsp1){0};
+}
+
+static void sync_board(Cart *c, uint64_t now) {
+    // G35 stops on the first command. No completion or IRQ is scheduled.
+    (void)c;
+    (void)now;
+}
+
+static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
+    const Dsp1 *d = c->deviceState;
+    switch (window(c, bank, a)) {
+        case ROM: {
+            unsigned index = c->device->model == DSP1_HI
+                ? ((unsigned)bank << 16) | a
+                : ((unsigned)bank << 15) | (a & 0x7fff);
+            return c->rom[index & (c->romSize - 1)];
+        }
+        case SRAM:
+            // Supported SRAM chips fit in one window and repeat in each bank.
+            return c->ram[a & (c->ramSize - 1)];
+        case STATUS:
+            // Eight-bit command phase (DRC). RQM drops on the first write.
+            return d->pending ? 0x04 : 0x84;
+        case DATA:
+            return d->pending ? d->command : 0x80;
+        default:
+            return c->snes->openBus;
+    }
+}
+
+static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t value) {
+    Dsp1 *d = c->deviceState;
+    switch (window(c, bank, a)) {
+        case SRAM:
+            c->ram[a & (c->ramSize - 1)] = value;
+            break;
+        case DATA:
+            // The idle value is harmless when echoed back in command mode.
+            if (!d->pending && value != 0x80) {
+                d->command = value;
+                d->pending = true;
+            }
+            break;
+        default:
+            break;
+    }
+}
+
+static void state(Cart *c, StateHandler *sh) {
+    Dsp1 *d = c->deviceState;
+    sh_handleBytes(sh, &d->command, NULL);
+    sh_handleBools(sh, &d->pending, NULL);
+}
+
+const CartDevice *dsp1_board(const uint8_t *h, unsigned offset, unsigned length) {
+#define BOARD(layout, kib) { .mapper = 6, .model = layout, .version = 1, \
+    .bytes = sizeof(Dsp1), .ramBytes = (kib) * 1024, .battery = (kib) != 0, \
+    .reset = reset, .sync = sync_board, .read = read_board, \
+    .write = write_board, .state = state }
+    static const CartDevice small = BOARD(DSP1_LO_SMALL, 0), large = BOARD(DSP1_LO_LARGE, 8);
+    static const CartDevice hi = BOARD(DSP1_HI, 0), hi2 = BOARD(DSP1_HI, 2);
+#undef BOARD
+    unsigned mode = h[0x15], type = h[0x16], size = h[0x17], ram = h[0x18];
+    if (size < 9 || size > 12 || length != (1024u << size)) return NULL;
+    if ((h[0x1c] ^ h[0x1e]) != 0xff || (h[0x1d] ^ h[0x1f]) != 0xff) return NULL;
+    if (offset == 0xffc0 && (mode == 0x21 || mode == 0x31)) {
+        if (type == 3 && !ram) return &hi;
+        if (type == 5 && ram == 1) return &hi2;
+    }
+    if (offset == 0x7fc0) {
+        // Exclude the common DSP-2 ($20/$05), DSP-3 ($30/$05 maker
+        // $b2) and DSP-4 ($30/$03) signatures. No title-based overrides.
+        if (mode == 0x20 && type == 3 && size <= 10 && !ram) return &small;
+        if (mode == 0x30 && type == 5 && size == 11 && ram == 3 && h[0x1a] != 0xb2)
+            return &large;
+    }
+    return NULL;
+}
