@@ -1,4 +1,4 @@
-"""G3 through G7 compare bus, output and composition costs with the original clock."""
+"""G3 through G8 hardware experiment configurations."""
 import json
 import subprocess
 from .compiler import inspect, ROOT
@@ -59,14 +59,37 @@ SIMD = {
 }
 
 
+# G8 repeats the G7 renderer with and without explicit vector FIR.
+INTRINSICS = {**SIMD, 'graphics': tuple(k for k in SIMD['full'] if k != 'ECHO')}
+SOUND = ('spc-edges', 'gauss', 'mix')
+FAST = ('events', 'wai', *SOUND)
+TIMING = {
+    'stock': (None, ()),
+    'hybrid': (None, ()),
+    'full': ('full', ()),
+    'graphics': ('graphics', ()),
+    'events': ('full', ('events',)),
+    'wai': ('full', ('events', 'wai')),
+    'edges': ('full', ('spc-edges',)),
+    'brr': ('full', ('brr',)),
+    'gauss': ('full', ('gauss',)),
+    'mix': ('full', ('mix',)),
+    'sound': ('full', SOUND),
+    'fast': ('full', FAST),
+    'scalar-fast': (None, FAST),
+}
+
+
 def matrix(build, stage):
     out = ROOT / 'build' / stage
     out.mkdir(parents=True, exist_ok=True)
     manifest = out / 'matrix.json'
     manifest.unlink(missing_ok=True)
     rows = {}
-    if stage in ('g5', 'g6', 'g7'):
-        names = {'g5': COMPOSITION, 'g6': RENDERERS, 'g7': ('stock', 'hybrid', *SIMD)}[stage]
+    if stage in ('g5', 'g6', 'g7', 'g8'):
+        names = {'g5': COMPOSITION, 'g6': RENDERERS,
+                 'g7': ('stock', 'hybrid', *SIMD),
+                 'g8': TIMING}[stage]
         configs = {k: VIDEO['stock' if k == 'stock' else 'burst-compact'] for k in names}
     elif stage == 'g4':
         configs = VIDEO
@@ -76,11 +99,11 @@ def matrix(build, stage):
         ppu = COMPOSITION[name] if stage == 'g5' else ()
         scanlines = None
         guarded = False
-        simd = None
-        if stage == 'g7' and name != 'stock':
+        simd, timing = TIMING[name] if stage == 'g8' else (None, ())
+        if stage in ('g7', 'g8') and name != 'stock':
             ppu = COMPOSITION['compose']
             scanlines = 'hybrid'
-            if name in SIMD:
+            if stage == 'g7' and name in SIMD:
                 simd = name
         if stage == 'g6' and name != 'stock':
             ppu = COMPOSITION['cached' if name == 'row-cache' else 'compose']
@@ -91,18 +114,20 @@ def matrix(build, stage):
                 scanlines = 'all'
         compiler, _ = build(out / name, lab=True, variant=variant, matrix=True,
                             options=options, video=output, ppu=ppu,
-                            mode1=guarded, scanlines=scanlines, simd=simd)
+                            mode1=guarded, scanlines=scanlines, simd=simd, timing=timing)
         rows[name] = dict(inspect(compiler, out / name / 'player.wasm'),
                           variant=variant, options=options)
         if stage != 'g3':
             rows[name]['video'] = output
-        if stage in ('g5', 'g6', 'g7'):
+        if stage in ('g5', 'g6', 'g7', 'g8'):
             rows[name]['ppu'] = ppu
-        if stage in ('g6', 'g7'):
+        if stage in ('g6', 'g7', 'g8'):
             rows[name].update(mode1=guarded, scanlines=scanlines)
-        if stage == 'g7':
+        if stage == 'g8':
+            rows[name]['timing'] = timing
+        if stage in ('g7', 'g8'):
             rows[name]['simd'] = simd
-            rows[name]['intrinsics'] = SIMD[simd] if simd else ()
+            rows[name]['intrinsics'] = INTRINSICS[simd] if simd else ()
             if bool(rows[name]['vectorOps']) != bool(simd):
                 raise RuntimeError(f'{name} produced unexpected SIMD instruction count')
     version = subprocess.check_output([compiler, '--version'], text=True).splitlines()[0]

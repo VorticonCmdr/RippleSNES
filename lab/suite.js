@@ -148,7 +148,6 @@ export function videoSwitch(mixed = false) {
 
 // Upload a tiny original SPC700 noise instrument through the IPL port handshake.
 export function sound(echo = false) {
-  const rom = cartridge()
   const spc = []
   for (const [reg, value] of [
     [0x6c, 0x3c],
@@ -179,6 +178,49 @@ export function sound(echo = false) {
     spc.push(0x8f, reg, 0xf2, 0x8f, value, 0xf3) // MOV dp,#imm
   }
   spc.push(0x2f, 0xfe) // BRA forever
+  return upload(spc)
+}
+
+// Three voices share a looping four-block sample. Vary pitch, signed
+// volume, filter and shift. Relay each read-to-clear timer over a port.
+function instrument() {
+  const spc = []
+  const write = (address, value) => spc.push(0x8f, value & 255, address)
+  const dsp = (address, value) => {
+    write(0xf2, address)
+    write(0xf3, value)
+  }
+  dsp(0x6c, 0x20)
+  dsp(0x0c, 116)
+  dsp(0x1c, 112)
+  dsp(0x5d, 2)
+  for (const voice of [0, 1, 2]) {
+    const base = voice << 4
+    dsp(base, 108 - 73 * voice)
+    dsp(base + 1, 87 * voice - 71)
+    dsp(base + 2, 0x73)
+    dsp(base + 3, 10 + 16 * voice)
+    dsp(base + 4, 0xd0 / 4)
+    dsp(base + 5, 0)
+    dsp(base + 7, 120)
+    write(0xfa + voice, 1 + 2 * voice)
+  }
+  dsp(0x4c, 7)
+  write(0xf1, 7)
+  for (const i of [0, 1, 2]) write(0xf4 + i, 0) // clear IPL replies
+  write(0xf7, 0x5a)
+  for (const i of [0, 1, 2]) spc.push(0xe4, 0xfd + i, 0xc4, 0xf4 + i)
+  spc.push(0x2f, 0xf2)
+  if (spc.length > 0xd0) throw Error('SPC code overlaps directory')
+  while (spc.length < 0xd0) spc.push(0)
+  spc.push(0xd4, 2, 0xd4, 2)
+  for (const header of [0xc0, 0x94, 0xa8, 0x8f])
+    spc.push(header, 0x78, 0x87, 0xa5, 0x4c, 0x39, 0x0f, 0xba, 0x61)
+  return upload(spc, true)
+}
+
+function upload(spc, timers = false) {
+  const rom = cartridge()
   const code = [0x78]
   const port = (index, v) => code.push(0xa9, v, 0x8d, 0x40 + index, 0x21)
   const wait = (value) => code.push(0xad, 0x40, 0x21, 0xc9, value, 0xd0, 0xf9)
@@ -197,7 +239,12 @@ export function sound(echo = false) {
   port(3, 2)
   port(1, 0)
   port(0, spc.length + 1)
-  code.push(0x80, 0xfe)
+  if (timers) {
+    code.push(0xad, 0x43, 0x21, 0xc9, 0x5a, 0xd0, 0xf9)
+    // OR each port into a separate WRAM byte to witness timer activity.
+    for (const i of [0, 1, 2]) code.push(0xad, 0x40 + i, 0x21, 0x05, i, 0x85, i)
+    code.push(0x80, 0xe9)
+  } else code.push(0x80, 0xfe)
   rom.set(code)
   return rom
 }
@@ -219,7 +266,7 @@ export function parsePads(text) {
     })
 }
 
-export function suite(manifest, { g3, g4, g5, g6, g7 } = {}) {
+export function suite(manifest, { g3, g4, g5, g6, g7, g8 } = {}) {
   const cases = []
   const frames = Array.from({ length: 1000 }, (_, i) => [(i * 23) & 4095, (i * 17 + 1) & 4095])
   for (const mapper of [1, 2, 3])
@@ -246,7 +293,7 @@ export function suite(manifest, { g3, g4, g5, g6, g7 } = {}) {
     kind: 'pads',
     check: 24,
   })
-  if (g4 || g5 || g6 || g7)
+  if (g4 || g5 || g6 || g7 || g8)
     cases.push({
       id: 'video-switch',
       mapper: 1,
@@ -256,7 +303,7 @@ export function suite(manifest, { g3, g4, g5, g6, g7 } = {}) {
       kind: 'video',
       check: 48,
     })
-  if (g5 || g6 || g7)
+  if (g5 || g6 || g7 || g8)
     cases.push({
       id: 'layer-mix',
       mapper: 1,
@@ -266,7 +313,7 @@ export function suite(manifest, { g3, g4, g5, g6, g7 } = {}) {
       kind: 'mix',
       check: 24,
     })
-  if (g6 || g7)
+  if (g6 || g7 || g8)
     cases.push({
       id: 'raster-mix',
       mapper: 1,
@@ -276,7 +323,17 @@ export function suite(manifest, { g3, g4, g5, g6, g7 } = {}) {
       kind: 'scan',
       check: 48,
     })
-  if (g7)
+  if (g8)
+    cases.push({
+      id: 'brr',
+      mapper: 1,
+      pal: false,
+      rom: instrument(),
+      frames,
+      kind: 'sound',
+      check: 48,
+    })
+  if (g7 || g8)
     cases.push({
       id: 'echo',
       mapper: 1,
@@ -286,7 +343,7 @@ export function suite(manifest, { g3, g4, g5, g6, g7 } = {}) {
       kind: 'sound',
       check: 48,
     })
-  if (g3 || g4 || g5 || g6 || g7) {
+  if (g3 || g4 || g5 || g6 || g7 || g8) {
     for (const [id, rom] of [
       ['bus-copy', copyLoop()],
       ['dma-stream', dmaStream()],

@@ -30,11 +30,12 @@ def wasi_tools():
 
 
 def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix=False, options=(),
-          video='stock', ppu=(), scanlines=None, simd=None):
+          video='stock', ppu=(), scanlines=None, simd=None, timing=()):
+    events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
     config = experiments.MATRIX[variant]
     patches = ['0001-loader']
-    if simd and 'ECHO' in bus.SIMD[simd]:
+    if simd and 'ECHO' in bus.INTRINSICS[simd]:
         patches.append('simd-echo')
     if mode1 or scanlines:
         patches.append('0008-mode1')
@@ -47,6 +48,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         patches.append('rgba')
     if any(key != 'brightness' for key in ppu):
         patches.append('composition')
+    patches.extend(k for k in timing if k != 'events')
     with TemporaryDirectory() as tmp:
         core = Path(tmp) / 'snes'
         shutil.copytree(VENDOR / 'snes', core)
@@ -62,7 +64,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             defines.append('-DSCAN_HYBRID')
         if simd:
             defines.append('-msimd128')
-            defines.extend('-DSIMD_' + feature for feature in bus.SIMD[simd])
+            defines.extend('-DSIMD_' + feature for feature in bus.INTRINSICS[simd])
         exports = EXPORTS
         if video != 'stock':
             defines.append('-DVIDEO_RGBA')
@@ -107,9 +109,9 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         print(f'{site}  {wasm.stat().st_size:,} bytes  {", ".join(patches + defines)}')
 
 
-def simd_site(site, simd):
+def simd_site(site, simd, timing=()):
     config = dict(variant='direct', options=bus.ALL, ppu=bus.COMPOSITION['compose'],
-                  video='compact', scanlines='hybrid')
+                  video='compact', scanlines='hybrid', timing=timing)
     with TemporaryDirectory() as tmp:
         build(Path(tmp), simd=simd, **config)
         build(site, **config)
@@ -138,7 +140,9 @@ if __name__ == '__main__':
     parser.add_argument('--g5', action='store_true', help='build the tile and composition matrix')
     parser.add_argument('--g6', action='store_true', help='build the scanline matrix')
     parser.add_argument('--g7', action='store_true', help='build the Wasm SIMD matrix')
-    parser.add_argument('--simd', choices=bus.SIMD, help='build a G6 hybrid site with SIMD and scalar fallback')
+    parser.add_argument('--simd', choices=bus.INTRINSICS, help='build a G6 hybrid site with SIMD and scalar fallback')
+    parser.add_argument('--g8', action='store_true', help='build the time and audio matrix')
+    parser.add_argument('--timing', choices=('sound', 'fast'), help='SPC/DSP only or include event clock and WAI')
     for key in bus.PPU_FLAGS:
         parser.add_argument('--' + key, action='store_true', help='enable ' + bus.PPU_FLAGS[key])
     args = parser.parse_args()
@@ -148,12 +152,14 @@ if __name__ == '__main__':
     options = tuple(key for key in bus.FLAGS if getattr(args, key))
     if args.span and not args.bus:
         parser.error('--span requires --bus')
-    stages = [f'g{n}' for n in range(2, 8) if getattr(args, f'g{n}')]
+    stages = [f'g{n}' for n in range(2, 9) if getattr(args, f'g{n}')]
     if len(stages) + args.lab > 1:
         parser.error('choose one matrix')
     if args.lab or stages:
-        if options or ppu or args.variant or args.video or args.mode1 or args.scanlines or args.events or args.simd:
+        if (options or ppu or args.variant or args.video or args.mode1 or args.scanlines
+                or args.events or args.simd or args.timing):
             parser.error('matrix builds select their own options')
+    timing = bus.TIMING[args.timing][1] if args.timing else ()
     if args.g2:
         experiments.matrix(build)
     elif stages:
@@ -161,11 +167,12 @@ if __name__ == '__main__':
     elif args.simd:
         if options or ppu or args.variant or args.video or args.mode1 or args.scanlines or args.events:
             parser.error('--simd selects its own G6 hybrid configuration')
-        simd_site(ROOT / 'build/site', args.simd)
+        simd_site(ROOT / 'build/site', args.simd, timing)
     elif args.lab:
         for name in ('stock', 'mode1', 'events', 'both'):
             build(ROOT / 'build/lab' / name, name in ('mode1', 'both'),
                   name in ('events', 'both'), lab=True)
     else:
         build(ROOT / 'build/site', args.mode1, args.events, variant=args.variant or 'stock',
-              options=options, video=args.video or 'stock', ppu=ppu, scanlines=args.scanlines)
+              options=options, video=args.video or 'stock', ppu=ppu, scanlines=args.scanlines,
+              timing=timing)

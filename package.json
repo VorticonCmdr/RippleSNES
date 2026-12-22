@@ -36,7 +36,11 @@
     "g7:check": "node lab/check.js --g7",
     "g7:trace": "python3 checks/ppu.py --g7",
     "g7:bench": "node lab/bench.js --g7",
-    "g7:mobile": "node lab/mobile.js"
+    "g7:mobile": "node lab/mobile.js",
+    "g8:build": "python3 build.py --g8",
+    "g8:check": "node lab/check.js --g8",
+    "g8:trace": "python3 checks/timing.py",
+    "g8:bench": "node lab/bench.js --g8"
   },
   "devDependencies": {
     "playwright": "1.66.0"

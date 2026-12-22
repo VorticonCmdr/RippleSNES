@@ -16,6 +16,7 @@ const { values } = parseArgs({
     g5: { type: 'boolean' },
     g6: { type: 'boolean' },
     g7: { type: 'boolean' },
+    g8: { type: 'boolean' },
     variants: { type: 'string' },
     engines: { type: 'string', default: 'chrome' },
     cases: { type: 'string' },
@@ -33,6 +34,7 @@ const warmup = 600,
   end = warmup + span * blocks
 const { root: out, variants, toolchain, stage } = matrix(values)
 const defaults = {
+  g8: ['lo-tiles-ntsc', 'bus-copy', 'echo', 'brr'],
   g7: ['layer-mix', 'raster-mix', 'video-switch', 'echo'],
   g6: ['hi-modes-pal', 'raster-mix', 'video-switch'],
   g5: ['lo-tiles-ntsc', 'layer-mix', 'video-switch'],

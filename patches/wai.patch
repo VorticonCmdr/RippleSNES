@@ -1,0 +1,38 @@
+--- a/snes/snes.c
++++ b/snes/snes.c
+@@ -113,14 +113,33 @@
+ }
+ 
++// Only batch inside runFrame. Debugger single steps remain one CPU call.
++static inline void snes_frameStep(Snes* snes) {
++  Cpu* cpu = snes->cpu;
++  Dma* dma = snes->dma;
++  if(cpu->waiting && !cpu->stopped && !cpu->resetWanted && !cpu->irqWanted && !cpu->nmiWanted &&
++      !dma->dmaState && !dma->hdmaInitRequested && !dma->hdmaRunRequested) {
++    // A stale/invalidated horizon is zero. Keep the refresh access and
++    // every event tick on the ordinary six-clock idle path.
++    int end = snes->clockEvent;
++    if(snes->hPos < 536 && end >= 536) end = 534;
++    int count = (end - snes->hPos) / 6;
++    if(count > 1) {
++      snes_runCycles(snes, count * 6);
++      return;
++    }
++  }
++  cpu_runOpcode(cpu);
++}
++
+ void snes_runFrame(Snes* snes) {
+   // TODO: improve handling of dma's that take up entire vblank / frame
+   // run until we are starting a new frame (leaving vblank)
+   while(snes->inVblank) {
+-    cpu_runOpcode(snes->cpu);
++    snes_frameStep(snes);
+   }
+   // then run until we are at vblank, or we end up at next frame (DMA caused vblank to be skipped)
+   uint32_t frame = snes->frames;
+   while(!snes->inVblank && frame == snes->frames) {
+-    cpu_runOpcode(snes->cpu);
++    snes_frameStep(snes);
+   }
+   snes_catchupApu(snes); // catch up the apu after running

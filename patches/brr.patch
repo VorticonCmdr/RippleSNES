@@ -1,0 +1,27 @@
+--- a/snes/dsp.c
++++ b/snes/dsp.c
+@@ -420,19 +420,10 @@
+   int old = dsp->channel[ch].decodeBuffer[bOff == 0 ? 11 : bOff - 1] >> 1;
+   int older = dsp->channel[ch].decodeBuffer[bOff == 0 ? 10 : bOff - 2] >> 1;
+-  uint8_t curByte = 0;
++  uint16_t adr = dsp->channel[ch].decodeOffset + dsp->channel[ch].blockOffset;
++  uint16_t packed = (dsp->apu->ram[adr] << 8) | dsp->apu->ram[(uint16_t)(adr + 1)];
+   for(int i = 0; i < 4; i++) {
+-    int s = 0;
+-    if(i & 1) {
+-      s = curByte & 0xf;
+-    } else {
+-      curByte = dsp->apu->ram[(dsp->channel[ch].decodeOffset + dsp->channel[ch].blockOffset + (i >> 1)) & 0xffff];
+-      s = curByte >> 4;
+-    }
+-    if(s > 7) s -= 16;
+-    if(shift <= 0xc) {
+-      s = (s << shift) >> 1;
+-    } else {
+-      s = (s >> 3) << 12;
+-    }
++    int nibble = (int16_t)packed >> 12;
++    packed <<= 4;
++    int s = shift <= 12 ? (nibble * (1 << shift)) >> 1 : (nibble < 0 ? -4096 : 0);
+     switch(filter) {
+       case 1: s += old + (-old >> 4); break;

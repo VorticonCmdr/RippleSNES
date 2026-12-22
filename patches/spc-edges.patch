@@ -1,0 +1,58 @@
+--- a/snes/apu.c
++++ b/snes/apu.c
+@@ -61,4 +61,10 @@
+   );
+   sh_handleInts(sh, &apu->cycles, NULL);
++  // These free-running prescalers start together at reset. F1 only
++  // resets the enabled divider and counter, never the prescaler.
++  if(sh->saving) {
++    apu->timer[0].cycles = apu->timer[1].cycles = -apu->cycles & 127;
++    apu->timer[2].cycles = -apu->cycles & 15;
++  }
+   for(int i = 0; i < 3; i++) {
+     sh_handleBools(sh, &apu->timer[i].enabled, NULL);
+@@ -82,26 +88,23 @@
+ }
+ 
++static inline void apu_edge(Timer* timer) {
++  // Eight-bit wrap makes target zero count 256 edges.
++  if(timer->enabled && ++timer->divider == timer->target) {
++    timer->divider = 0;
++    timer->counter = (timer->counter + 1) & 15;
++  }
++}
++
+ static void apu_cycle(Apu* apu) {
+-  if((apu->cycles & 0x1f) == 0) {
+-    // every 32 cycles
+-    dsp_cycle(apu->dsp);
+-  }
+-
+-  // handle timers
+-  for(int i = 0; i < 3; i++) {
+-    if(apu->timer[i].cycles == 0) {
+-      apu->timer[i].cycles = i == 2 ? 16 : 128;
+-      if(apu->timer[i].enabled) {
+-        apu->timer[i].divider++;
+-        if(apu->timer[i].divider == apu->timer[i].target) {
+-          apu->timer[i].divider = 0;
+-          apu->timer[i].counter++;
+-          apu->timer[i].counter &= 0xf;
+-        }
+-      }
+-    }
+-    apu->timer[i].cycles--;
+-  }
+-
++  uint32_t phase = apu->cycles;
++  if((phase & 15) == 0) {
++    // At coincident edges DSP sees RAM before this SPC bus access.
++    if((phase & 31) == 0) dsp_cycle(apu->dsp);
++    if((phase & 127) == 0) {
++      apu_edge(&apu->timer[0]);
++      apu_edge(&apu->timer[1]);
++    }
++    apu_edge(&apu->timer[2]);
++  }
+   apu->cycles++;
+ }

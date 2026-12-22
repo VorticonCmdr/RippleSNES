@@ -185,6 +185,21 @@ npm run g7:bench
 npm run g7:mobile
 ```
 
+## G8 Time and audio
+
+Build the optimized player and its scalar fallback with
+`python3 build.py --simd full --timing fast`. This adds the event clock,
+WAI batching, scheduled SPC timers and DSP changes to both modules.
+See the [G8 guide](docs/g8.md) for individual controls and the
+[measurements](docs/g8-results.md) for compatibility and timing results.
+
+```sh
+npm run g8:build
+npm run g8:trace
+npm run g8:check -- --self-test
+npm run g8:bench
+```
+
 ## Sources and licenses
 
 - [LakeSnes](https://github.com/angelo-wf/LakeSnes/tree/9db90b86e46a377609305e298dd92d71cd1d4c8a)

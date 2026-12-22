@@ -1,0 +1,24 @@
+--- a/snes/dsp.c
++++ b/snes/dsp.c
+@@ -297,5 +297,5 @@
+   if(dsp->channel[ch].useNoise) {
+     sample = clip16(dsp->noiseSample * 2);
+-  } else {
++  } else if(dsp->channel[ch].gain) {
+     sample = dsp_getSample(dsp, ch);
+   }
+@@ -403,8 +403,10 @@
+   int pos = (dsp->channel[ch].pitchCounter >> 12) + dsp->channel[ch].bufferOffset;
+   int offset = (dsp->channel[ch].pitchCounter >> 4) & 0xff;
+-  int16_t news = dsp->channel[ch].decodeBuffer[(pos + 3) % 12];
+-  int16_t olds = dsp->channel[ch].decodeBuffer[(pos + 2) % 12];
+-  int16_t olders = dsp->channel[ch].decodeBuffer[(pos + 1) % 12];
+-  int16_t oldests = dsp->channel[ch].decodeBuffer[pos % 12];
++  // The maximum start position is 8 + 7. Each tap wraps at most once.
++  const int16_t* buffer = dsp->channel[ch].decodeBuffer;
++  int news = buffer[pos + 3 >= 12 ? pos - 9 : pos + 3];
++  int olds = buffer[pos + 2 >= 12 ? pos - 10 : pos + 2];
++  int olders = buffer[pos + 1 >= 12 ? pos - 11 : pos + 1];
++  int oldests = buffer[pos >= 12 ? pos - 12 : pos];
+   int out = (gaussValues[0xff - offset] * oldests) >> 11;
+   out += (gaussValues[0x1ff - offset] * olders) >> 11;

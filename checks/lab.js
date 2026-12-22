@@ -91,6 +91,15 @@ test('G7 adds a distinct echo-only sound program and preserves all G6 inputs', (
   assert.throws(() => matrix({ g6: true, g7: true }), /one matrix/)
 })
 
+test('G8 adds a looping BRR instrument and preserves all G7 inputs', () => {
+  const cases = suite(null, { g8: true })
+  const inputs = (items) => items.map(({ id, rom }) => [id, sha(rom)])
+  const prior = suite(null, { g7: true })
+  assert.deepEqual(inputs(cases.filter(({ id }) => id !== 'brr')), inputs(prior))
+  assert.equal(new Set(cases.map(({ rom }) => sha(rom))).size, cases.length)
+  assert.throws(() => matrix({ g7: true, g8: true }), /one matrix/)
+})
+
 test('the SIMD loader requests only supported modules and recovers from missing or invalid builds', async (t) => {
   const { loadCore, supportsSimd } = await import('../web/loader.js')
   const empty = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0)

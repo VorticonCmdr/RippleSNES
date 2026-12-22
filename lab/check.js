@@ -15,6 +15,7 @@ const { values } = parseArgs({
     g5: { type: 'boolean' },
     g6: { type: 'boolean' },
     g7: { type: 'boolean' },
+    g8: { type: 'boolean' },
     variants: { type: 'string' },
     manifest: { type: 'string' },
     cases: { type: 'string' },
@@ -218,6 +219,8 @@ function evidence(item, ref, modes, i) {
       [...ram.subarray(0, 2)],
       item.frames[i].map((m) => m & 1),
     )
+  if (item.kind === 'sound' && item.id === 'brr' && i + 1 === item.check)
+    assert.deepEqual([...ram.subarray(0, 3)], [1, 1, 1], 'SPC timer port activity')
   if (item.kind === 'bus-copy' && i + 1 === item.check) {
     assert.equal(h.sram, 8192)
     assert.equal(ram[0], 17)

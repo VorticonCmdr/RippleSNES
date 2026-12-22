@@ -1,0 +1,20 @@
+--- a/snes/dsp.c
++++ b/snes/dsp.c
+@@ -344,9 +344,13 @@
+   dsp->ram[(ch << 4) | 9] = sample >> 8;
+   dsp->channel[ch].sampleOut = sample;
+-  dsp->sampleOutL = clamp16(dsp->sampleOutL + ((sample * dsp->channel[ch].volumeL) >> 7));
+-  dsp->sampleOutR = clamp16(dsp->sampleOutR + ((sample * dsp->channel[ch].volumeR) >> 7));
++  // State, pitch modulation and OUTX are observable even on silent voices.
++  if(!sample) return;
++  int left = (sample * dsp->channel[ch].volumeL) >> 7;
++  int right = (sample * dsp->channel[ch].volumeR) >> 7;
++  dsp->sampleOutL = clamp16(dsp->sampleOutL + left);
++  dsp->sampleOutR = clamp16(dsp->sampleOutR + right);
+   if(dsp->channel[ch].echoEnable) {
+-    dsp->echoOutL = clamp16(dsp->echoOutL + ((sample * dsp->channel[ch].volumeL) >> 7));
+-    dsp->echoOutR = clamp16(dsp->echoOutR + ((sample * dsp->channel[ch].volumeR) >> 7));
++    dsp->echoOutL = clamp16(dsp->echoOutL + left);
++    dsp->echoOutR = clamp16(dsp->echoOutR + right);
+   }
+ }
