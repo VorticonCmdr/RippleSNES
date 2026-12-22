@@ -64,9 +64,15 @@ static void write_byte(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
     Sa1 *d = c->deviceState;
     if (!(bank & 0x40)) {
         if (iram(a)) {
-            if (d->ciwp & (1u << ((a >> 8) & 7))) d->iram[a & 0x7ff] = v;
+            sa1_write_iram(d, a, v);
             return;
         }
+#ifdef SA1_DMA
+        if (a >= 0x2230 && a <= 0x2239) {
+            sa1_dma_write(c, a, v, false);
+            return;
+        }
+#endif
         // Only SA-1-owned controls are writable from this side.
 #ifdef SA1_MATH
         if ((a >= 0x2250 && a <= 0x2254) || (a >= 0x2258 && a <= 0x225b)) {
@@ -96,7 +102,7 @@ static void write_byte(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
     }
     BwField f;
     if (!bw_field(c, bank, a, &f)) return;
-    if (!(d->cbwe & 0x80) && f.index < (256u << (d->bwpa & 15))) return;
+    if (!sa1_bw_writable(d, f.index)) return;
     uint8_t *byte = c->ram + f.index;
     *byte = (*byte & ~(f.mask << f.shift)) | ((v & f.mask) << f.shift);
 }

@@ -4,6 +4,10 @@
 // Return the number of transfers completed. Never cross an event, refresh,
 // line end, source page or pending HDMA. All other cases take the byte path.
 unsigned snes_dmaSpan(Snes *s, DmaChannel *c, unsigned phase) {
+#ifdef SA1_DMA
+    // Even host transfers from WRAM reserve slots on the SA-1 board.
+    if (s->cart->type == 7) return 0;
+#endif
     if (c->fromB || c->mode > 1 || c->bAdr >= 0x3f ||
         s->dma->hdmaInitRequested || s->dma->hdmaRunRequested) return 0;
     // The IRQ comparator must already have the value for a quiet tick.

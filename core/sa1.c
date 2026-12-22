@@ -2,7 +2,9 @@
 #include "sa1.h"
 #include <stddef.h>
 
-#ifdef SA1_MATH
+#ifdef SA1_DMA
+#define SA1_VERSION 6
+#elif defined(SA1_MATH)
 #define SA1_VERSION 5
 #elif defined(SA1_IRQ)
 #define SA1_VERSION 4
@@ -35,15 +37,18 @@ static void state(Cart *c, StateHandler *sh) {
     Sa1 *d = c->deviceState;
 #ifdef SA1_CPU
     sa1_cpu_state(d, sh);
+#endif
 #ifdef SA1_TIMING
     sa1_timing_state(c, sh);
+#endif
 #ifdef SA1_IRQ
     sa1_irq_state(c, sh);
+#endif
 #ifdef SA1_MATH
     sa1_math_state(c, sh);
 #endif
-#endif
-#endif
+#ifdef SA1_DMA
+    sa1_dma_state(c, sh);
 #endif
     sh_handleByteArray(sh, d->iram, sizeof d->iram);
     sh_handleByteArray(sh, d->banks, sizeof d->banks);
@@ -67,6 +72,18 @@ static unsigned rom_offset(const Sa1 *d, uint8_t bank, uint16_t a) {
 #ifdef SA1_CPU
 uint8_t sa1_rom_read(const Cart *c, uint8_t bank, uint16_t a) {
     return c->rom[rom_offset(c->deviceState, bank, a) & (c->romSize - 1)];
+}
+#endif
+
+#ifdef SA1_MATH
+uint8_t sa1_rom_bus(const Cart *c, uint32_t address) {
+    // Decode each byte through the cartridge ROM map. Never recurse
+    // through the CPU bus for an address pointing at an I/O register.
+    uint8_t bank = address >> 16;
+    uint16_t a = address;
+    if (bank >= 0xc0 || (!(bank & 0x40) && a >= 0x8000))
+        return sa1_rom_read(c, bank, a);
+    return 0xff;
 }
 #endif
 
@@ -120,6 +137,12 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
         return;
     }
     if (!system_bank(bank)) return;
+#ifdef SA1_DMA
+    if (a >= 0x2232 && a <= 0x2237) {
+        sa1_dma_write(c, a, v, true);
+        return;
+    }
+#endif
     if (a >= 0x3000 && a < 0x3800) {
         if (d->siwp & (1u << ((a - 0x3000) >> 8))) d->iram[a & 0x7ff] = v;
     } else if (a >= 0x2203 && a <= 0x2208) {

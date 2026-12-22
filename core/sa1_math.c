@@ -40,16 +40,6 @@ static void advance(Sa1Math *m, uint64_t at) {
     m->ready = at + 4;
 }
 
-static uint8_t stream_byte(const Cart *c, uint32_t address) {
-    // Decode each byte through the cartridge ROM map. Never recurse
-    // through the CPU bus for a cursor pointing at an I/O register.
-    uint8_t bank = address >> 16;
-    uint16_t a = address;
-    if (bank >= 0xc0 || (!(bank & 0x40) && a >= 0x8000))
-        return sa1_rom_read(c, bank, a);
-    return 0xff;
-}
-
 void sa1_math_finish(Cart *c, uint64_t at) {
     Sa1 *d = c->deviceState;
     Sa1Math *m = &d->math;
@@ -61,8 +51,8 @@ void sa1_math_finish(Cart *c, uint64_t at) {
     if (m->ready == at) {
         m->ready = 0;
         unsigned a = m->cursor >> 3;
-        uint32_t data = stream_byte(c, a) | (stream_byte(c, a + 1) << 8);
-        if (m->cursor & 7) data |= stream_byte(c, a + 2) << 16;
+        uint32_t data = sa1_rom_bus(c, a) | (sa1_rom_bus(c, a + 1) << 8);
+        if (m->cursor & 7) data |= sa1_rom_bus(c, a + 2) << 16;
         m->window = data >> (m->cursor & 7);
     }
 }

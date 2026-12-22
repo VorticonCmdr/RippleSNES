@@ -17,13 +17,18 @@ static unsigned resource(uint32_t address, bool host) {
 
 // Called after any pending DMA, before the host advances its clock. A
 // FastROM read pauses the core. An eight-clock DMA byte is never FastROM.
-void sa1_host(Snes *s, uint32_t address, unsigned cycles, bool cpuRead) {
+void sa1_host(Snes *s, uint32_t address, unsigned cycles, unsigned kind) {
     Sa1 *d = s->cart->deviceState;
     Sa1Timing *t = &d->timing;
-    if (!t->next) return;
     unsigned bus = resource(address, true);
+#ifdef SA1_DMA
+    if (kind == SA1_HOST_DMA) bus |= 0x80;
+#else
+    if (!t->next) return;
+#endif
     if (!bus) return;
-    t->host = cpuRead && cycles == 6 && bus == SA1_ROM ? SA1_FAST : bus;
+    t->host = kind == SA1_HOST_READ && cycles == 6 && bus == SA1_ROM ? SA1_FAST : bus;
+    t->refresh = 0;
     t->hostEnd = s->cycles + cycles;
     if (s->hPos < 536 && s->hPos + cycles >= 536) {
         // LakeSnes adds 40 clocks on the tick reaching H=536. The host
@@ -33,29 +38,38 @@ void sa1_host(Snes *s, uint32_t address, unsigned cycles, bool cpuRead) {
     }
 }
 
-static bool conflict(const Sa1Timing *t, unsigned bus) {
-    uint64_t at = t->next;
+static bool conflict(const Sa1Timing *t, uint64_t at, unsigned bus, bool dma) {
     if (!t->host || at > t->hostEnd) return false;
     uint64_t remaining = t->hostEnd - at;
     if (t->refresh) {
         if (at < t->refresh) remaining -= 40;
         else if (at < t->refresh + 40) return false;
     }
-    if (t->host == SA1_FAST) return true;
-    return bus == t->host && remaining < (bus == SA1_IRAM ? 2 : 4);
+    if (t->host == SA1_FAST || (dma && (t->host & 0x80))) return true;
+    return bus != SA1_FREE && bus == (t->host & 0x7f) && remaining < (bus == SA1_IRAM ? 2 : 4);
 }
+
+#ifdef SA1_DMA
+bool sa1_dma_busy(const Sa1 *d, uint64_t at, unsigned bus) {
+    return d->dma.cpuBus == bus || conflict(&d->timing, at, bus, true);
+}
+#endif
 
 // Return the completion clock or zero if the caller's horizon intervened.
 // An aligned ROM pair costs two slots. An isolated odd fetch, a discarded
 // upper byte followed by another ROM word, and BW-RAM need a second slot.
-static uint64_t grant(Sa1Timing *t, unsigned kind, uint32_t address) {
+static uint64_t grant(Sa1 *d, unsigned kind, uint32_t address) {
+    Sa1Timing *t = &d->timing;
     unsigned bus = kind >= SA1_IDLE ? SA1_FREE : resource(address, false);
     bool paired = bus == SA1_ROM && kind == SA1_READ && t->high && t->high == address;
     while (t->next <= t->limit) {
-        bool busy = conflict(t, paired ? SA1_FREE : bus);
+        bool busy = conflict(t, t->next, paired ? SA1_FREE : bus, false);
         uint64_t at = t->next;
         t->next += 2;
         if (busy) continue;
+#ifdef SA1_DMA
+        if (d->dma.next == at) d->dma.cpuBus = paired ? SA1_FREE : bus;
+#endif
         if (!t->half && (bus == SA1_BW || (bus == SA1_ROM && !paired &&
                 (t->high || (address & 1))))) {
             t->half = true;
@@ -84,7 +98,7 @@ static uint8_t access_bus(Cart *c, unsigned kind, uint32_t address, uint8_t valu
         return t->data[index];
     }
     if (index >= sizeof t->data) __builtin_trap(); // one block-move iteration per call
-    uint64_t at = grant(t, kind, address);
+    uint64_t at = grant(d, kind, address);
     if (!at) {
         t->blocked = true;
         return 0;
@@ -122,8 +136,12 @@ static bool running(const Sa1 *d) {
 void sa1_control(Cart *c, uint8_t previous) {
     Sa1 *d = c->deviceState;
     Sa1Timing *t = &d->timing;
-    if (d->ccnt & 0x20) *t = (Sa1Timing){0};
-    else if (!running(d)) t->next = 0;
+    if (d->ccnt & 0x20) {
+        *t = (Sa1Timing){0};
+#ifdef SA1_DMA
+        d->dma = (Sa1Dma){0};
+#endif
+    } else if (!running(d)) t->next = 0;
     else if (previous & 0x60) t->next = c->snes->cycles + 2;
     cart_schedule(c, t->next ? t->next : UINT64_MAX);
 }
@@ -174,6 +192,9 @@ static uint64_t peripheral(const Sa1 *d) {
     if (d->math.done && d->math.done < next) next = d->math.done;
     if (d->math.ready && d->math.ready < next) next = d->math.ready;
 #endif
+#ifdef SA1_DMA
+    if (d->dma.next && d->dma.next < next) next = d->dma.next;
+#endif
     return next;
 }
 
@@ -204,6 +225,18 @@ void sa1_sync(Cart *c, uint64_t now) {
             if (event == d->irq.match) sa1_fire(c);
 #ifdef SA1_MATH
             sa1_math_finish(c, event);
+#endif
+#ifdef SA1_DMA
+            if (event == d->dma.next) {
+                // In CPU-priority RAM transfers the CPU claims its slot
+                // first. A control write can cancel the transfer here.
+                d->dma.cpuBus = SA1_FREE;
+                if (event == t->next) {
+                    if ((d->dma.control & 0x40) || !(d->dma.control & 3)) t->next += 2;
+                    else run_until(c, event);
+                }
+                if (event == d->dma.next) sa1_dma_tick(c, event);
+            }
 #endif
         } else if (t->next && t->next <= now) {
             run_until(c, event <= now ? event - 1 : now);

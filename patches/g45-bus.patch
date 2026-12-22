@@ -15,7 +15,7 @@ access. Normal DMA selects the actual channel address after any HDMA.
    Snes* snes = (Snes*) mem;
    int cycles = snes_getAccessTime(snes, adr);
    snes_checkDma(snes->dma, cycles);
-+  if(snes->cart->type == 7) sa1_host(snes, adr, cycles, false);
++  if(snes->cart->type == 7) sa1_host(snes, adr, cycles, SA1_HOST_WRITE);
    snes_cpuCycles(snes, cycles);
    snes_write(snes, adr, val);
  }
@@ -44,7 +44,7 @@ access. Normal DMA selects the actual channel address after any HDMA.
  
 -static void dma_waitCycle(Dma* dma) {
 +static void dma_busCycle(Dma* dma, uint8_t bank, uint16_t address) {
-+  if(dma->snes->cart->type == 7) sa1_host(dma->snes, (bank << 16) | address, 8, false);
++  if(dma->snes->cart->type == 7) sa1_host(dma->snes, (bank << 16) | address, 8, SA1_HOST_DMA);
 +  snes_runCycles(dma->snes, 8);
 +}
 +

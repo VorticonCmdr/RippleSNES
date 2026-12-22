@@ -12,8 +12,10 @@ parser.add_argument('--cpu', action='store_true', help='include the private CPU 
 parser.add_argument('--timing', action='store_true', help='run shared-clock and contention tests')
 parser.add_argument('--irq', action='store_true', help='include interrupts and timers')
 parser.add_argument('--math', action='store_true', help='include arithmetic and bitstream tests')
+parser.add_argument('--dma', action='store_true', help='include normal cartridge DMA')
 parser.add_argument('rom', nargs='?', type=Path)
 args = parser.parse_args()
+args.math |= args.dma
 args.irq |= args.math
 args.timing |= args.irq
 with TemporaryDirectory() as tmp:
@@ -37,6 +39,8 @@ with TemporaryDirectory() as tmp:
         flags.extend(['-DSA1_IRQ', ROOT / 'core/sa1_irq.c'])
     if args.math:
         flags.extend(['-DSA1_MATH', ROOT / 'core/sa1_math.c'])
+    if args.dma:
+        flags.extend(['-DSA1_DMA', ROOT / 'core/sa1_dma.c'])
     binary = Path(tmp) / 'check'
     subprocess.run([os.environ.get('CC', 'cc'), '-O2', '-I', ROOT / 'core', '-I', core,
                     *flags, '-DCART_DEVICES', '-DSA1_BOARD', ROOT / 'checks/sa1.c',

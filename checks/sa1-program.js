@@ -61,11 +61,11 @@ export function program(entry, pal, stop = 0xcb) {
 // the LakeSnes section. Each version adds fields after the private CPU.
 export function offsets(b) {
   const version = b.readUInt32LE(25)
-  const sizes = [0, 0, 0, 47, 32, 50]
+  const sizes = [0, 0, 0, 47, 32, 50, 31]
   if (version < 2 || version >= sizes.length) throw Error('Unknown SA-1 state version')
   const board = b.readUInt32LE(8) - 2067
   const timing = board - sizes.slice(0, version + 1).reduce((a, n) => a + n, 0)
-  return { cpu: timing - 11 - 29, timing, irq: timing + 47, math: timing + 47 + 32 }
+  return { cpu: timing - 11 - 29, timing, irq: timing + 47, math: timing + 47 + 32, dma: timing + 47 + 32 + 50 }
 }
 
 export function cpuState({ bytes }) {

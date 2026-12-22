@@ -4,6 +4,7 @@
 #include "snes.h"
 
 #ifdef SA1_TIMING
+enum { SA1_HOST_READ, SA1_HOST_WRITE, SA1_HOST_DMA };
 enum { SA1_FREE, SA1_ROM, SA1_IRAM, SA1_BW, SA1_FAST };
 enum { SA1_READ, SA1_WRITE, SA1_IDLE, SA1_WAIT };
 typedef struct {
@@ -38,6 +39,17 @@ typedef struct {
 } Sa1Math;
 #endif
 
+#ifdef SA1_DMA
+typedef struct {
+    uint64_t next;
+    uint32_t source, destination, from, to;
+    uint16_t count, remaining;
+    uint8_t control, latch;
+    bool half;
+    unsigned cpuBus; // transient, used only inside a single arbitration slot
+} Sa1Dma;
+#endif
+
 // Mapper 7. Cart owns BW-RAM, so only the internal RAM belongs here.
 typedef struct {
     uint8_t iram[2048];
@@ -51,12 +63,15 @@ typedef struct {
     uint8_t scnt, cie, hostVectors[4];
 #ifdef SA1_TIMING
     Sa1Timing timing;
+#endif
 #ifdef SA1_IRQ
     Sa1Irq irq;
+#endif
 #ifdef SA1_MATH
     Sa1Math math;
 #endif
-#endif
+#ifdef SA1_DMA
+    Sa1Dma dma;
 #endif
     // Scratch valid only inside one instruction attempt.
     bool resetting;
@@ -65,6 +80,14 @@ typedef struct {
 } Sa1;
 
 #ifdef SA1_CPU
+static inline void sa1_write_iram(Sa1 *d, uint32_t offset, uint8_t value) {
+    if (d->ciwp & (1u << ((offset >> 8) & 7))) d->iram[offset & 0x7ff] = value;
+}
+
+static inline bool sa1_bw_writable(const Sa1 *d, unsigned index) {
+    return (d->cbwe & 0x80) || index >= (256u << (d->bwpa & 15));
+}
+
 void sa1_cpu_init(Cart *c);
 void sa1_cpu_state(Sa1 *d, StateHandler *sh);
 unsigned sa1_step(Cart *c);
@@ -72,7 +95,7 @@ uint8_t sa1_rom_read(const Cart *c, uint8_t bank, uint16_t a);
 #endif
 
 #ifdef SA1_TIMING
-void sa1_host(Snes *s, uint32_t address, unsigned cycles, bool cpuRead);
+void sa1_host(Snes *s, uint32_t address, unsigned cycles, unsigned kind);
 void sa1_control(Cart *c, uint8_t previous);
 void sa1_sync(Cart *c, uint64_t now);
 void sa1_timing_state(Cart *c, StateHandler *sh);
@@ -96,10 +119,18 @@ void sa1_reschedule(Cart *c);
 #endif
 
 #ifdef SA1_MATH
+uint8_t sa1_rom_bus(const Cart *c, uint32_t address);
 uint8_t sa1_math_read(Cart *c, unsigned a);
 void sa1_math_write(Cart *c, unsigned a, uint8_t v);
 void sa1_math_finish(Cart *c, uint64_t at);
 void sa1_math_state(Cart *c, StateHandler *sh);
+#endif
+
+#ifdef SA1_DMA
+void sa1_dma_write(Cart *c, unsigned reg, uint8_t v, bool host);
+void sa1_dma_tick(Cart *c, uint64_t at);
+void sa1_dma_state(Cart *c, StateHandler *sh);
+bool sa1_dma_busy(const Sa1 *d, uint64_t at, unsigned bus);
 #endif
 
 const CartDevice *sa1_board(const uint8_t *header, unsigned offset, unsigned length);
