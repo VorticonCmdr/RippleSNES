@@ -1,0 +1,80 @@
+{
+  "clang": "clang version 21.1.8",
+  "variants": {
+    "stock": {
+      "sha256": "a2b849afb5c540f23d0feebc7ab0e448af3b00cda17cf1e89b13aad1be74b66f",
+      "bytes": 98351,
+      "probeSha256": "5b6ecb0ba41a82159a5a1f73dba66cfc00180b8f8476edd7f5531b4083cf789c",
+      "indirect": 695,
+      "variant": "stock",
+      "options": [],
+      "video": "stock",
+      "brotli": 22631
+    },
+    "rgba": {
+      "sha256": "40dae00a37ede7b3754285db65e04c2ff25e570a20e16ef2f33ed941dc664cd4",
+      "bytes": 99509,
+      "probeSha256": "eb5edf1f88eb051f3572e42838cb2651d73c2ba08e12e19b17197ad0fee773a0",
+      "indirect": 695,
+      "variant": "stock",
+      "options": [],
+      "video": "rgba",
+      "brotli": 23011
+    },
+    "compact": {
+      "sha256": "1bfa368e16d2a50d76aed967c9293234627ad99afe0b37bacb04c9f9af4b1694",
+      "bytes": 99835,
+      "probeSha256": "4864abe41b7b37cf8c20cd03fd450b31115ed479e5487f8de148d1e03e571aa8",
+      "indirect": 695,
+      "variant": "stock",
+      "options": [],
+      "video": "compact",
+      "brotli": 23086
+    },
+    "direct-burst": {
+      "sha256": "a2e5a5f436c660cfec9a08dae5bd02a34b9f0ddf3e2d5765605a2487d78c345b",
+      "bytes": 87409,
+      "probeSha256": "acc1b01cd64cdf2d1b4c57374d4fbd28f9b93b8ad00d947cb9bfd14c79c9775a",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "stock",
+      "brotli": 22868
+    },
+    "burst-rgba": {
+      "sha256": "a7ae38ae49e3f92043d78af4270d023192c28411fdca55c6f25d88602aa9f619",
+      "bytes": 88567,
+      "probeSha256": "d93e65567b8e22104a9025e9115754f8372191500672db55b28c5a7348b40b8d",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "rgba",
+      "brotli": 23447
+    },
+    "burst-compact": {
+      "sha256": "39b3a40027f2ca8071c8057bab67f27b59abff0488f4ae7edc89b5add7e70cfc",
+      "bytes": 88893,
+      "probeSha256": "53182f8533876a7cac7c169449c4fed417040907851a75177011584609db567a",
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "brotli": 23489
+    }
+  }
+}

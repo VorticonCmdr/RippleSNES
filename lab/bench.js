@@ -1,6 +1,6 @@
-import { chromium, firefox, webkit } from 'playwright'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { normalizedPixels } from './pixels.js'
+import { launch } from './engine.js'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { cpus } from 'node:os'
 import { parseArgs } from 'node:util'
 import { brotliCompressSync } from 'node:zlib'
@@ -26,13 +26,13 @@ async function measure({ images, rom, frames, warmup, span, round, mapper, pal, 
     const loaded = now()
     const memory = c.memory.buffer
     const ram = new Uint8Array(memory, c.wram(), 131072)
-    const pixels = new Uint32Array(memory, c.framebuffer(), 512 * 480)
+    const scratch = c.frame_width && new Uint32Array(512 * 480)
     const pcm = new Uint32Array(memory, c.audio_buffer(), 960)
     players.push({
       name,
       c,
       ram,
-      pixels,
+      scratch,
       pcm,
       stats: {
         name,
@@ -57,6 +57,7 @@ async function measure({ images, rom, frames, warmup, span, round, mapper, pal, 
       const ms = now() - t
       if (start >= warmup) p.stats.times.push(ms / span)
       p.count = count
+      p.pixels = window.normalizedPixels(c, p.scratch)
     }
     const a = players.find((p) => p.name === 'stock') ?? players[0]
     for (const b of players) {
@@ -85,6 +86,7 @@ const { values } = parseArgs({
   options: {
     g2: { type: 'boolean' },
     g3: { type: 'boolean' },
+    g4: { type: 'boolean' },
     variants: { type: 'string' },
     engines: { type: 'string', default: 'chrome' },
     cases: { type: 'string' },
@@ -100,10 +102,12 @@ if (![repeats, blocks].every((n) => Number.isSafeInteger(n) && n >= 1))
 const warmup = 600,
   span = 100,
   end = warmup + span * blocks
-const defaults = values.g3
-  ? ['bus-copy', 'dma-stream', 'hi-modes-pal']
-  : ['lo-tiles-ntsc', 'hi-modes-pal', 'noise']
-const workloads = select(values.manifest, values.cases, defaults, values.g3)
+const defaults = values.g4
+  ? ['lo-tiles-ntsc', 'video-switch']
+  : values.g3
+    ? ['bus-copy', 'dma-stream', 'hi-modes-pal']
+    : ['lo-tiles-ntsc', 'hi-modes-pal', 'noise']
+const workloads = select(values.manifest, values.cases, defaults, values)
 const { root: out, variants, toolchain } = matrix(values)
 if (toolchain)
   for (const name of variants) {
@@ -150,19 +154,7 @@ function summarize(rows) {
   )
 }
 for (const engine of values.engines.split(',')) {
-  const dirs = {
-    MOZ_APP_DATA: resolve(out, 'mozilla'),
-    MOZ_LOCAL_APP_DATA: resolve(out, 'mozilla-local'),
-  }
-  if (engine === 'firefox')
-    for (const path of Object.values(dirs)) mkdirSync(path, { recursive: true })
-  const browser = await { chrome: chromium, firefox, webkit }[engine].launch(
-    engine === 'chrome'
-      ? { channel: 'chrome' }
-      : engine === 'firefox'
-        ? { env: { ...process.env, ...dirs } }
-        : {},
-  )
+  const browser = await launch(engine, out)
   try {
     const report = {
       engine,
@@ -188,6 +180,9 @@ for (const engine of values.engines.split(',')) {
         if (toolchain && round % 2) names.reverse()
         const images = names.map((name) => [name, modules[name].data])
         const page = await browser.newPage()
+        await page.addScriptTag({
+          content: 'window.normalizedPixels = ' + normalizedPixels.toString(),
+        })
         const result = await page.evaluate(measure, {
           images,
           rom: rom.toString('base64'),

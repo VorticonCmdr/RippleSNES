@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { cartridge } from './cartridge.js'
+import { videoSwitch } from '../lab/suite.js'
 import { gamepad } from '../web/inputs.js'
 
 const wasm = await WebAssembly.compile(
@@ -13,9 +14,12 @@ const load = (bytes) => {
   return core.load_rom(bytes.length)
 }
 const pads = () => [...new Uint8Array(core.memory.buffer, core.wram(), 2)]
-const pixel = () => [
-  ...new Uint8Array(core.memory.buffer, core.framebuffer() + 4 * (240 * 512 + 256), 4),
-]
+const pixel = () => {
+  const width = core.frame_width?.() ?? 512
+  const height = core.frame_height?.() ?? 480
+  const offset = (height / 2) * width + width / 2
+  return [...new Uint8Array(core.memory.buffer, core.framebuffer() + 4 * offset, 4)]
+}
 
 test('module runs without a host or embedded cartridge', () => {
   assert.deepEqual(WebAssembly.Module.imports(wasm), [])
@@ -42,6 +46,37 @@ for (const mapper of [1, 2, 3]) {
     })
   }
 }
+
+test('output follows the current field, fallback, rejected load and reset', () => {
+  assert.equal(load(videoSwitch()), 1)
+  const width = () => core.frame_width?.() ?? 512
+  const height = () => core.frame_height?.() ?? 480
+  const full = core.framebuffer()
+  const buffers = new Set()
+  assert.equal(width(), 512)
+  for (let i = 0; i < 16; ++i) {
+    core.run_frame(0, 0)
+    const compact = !!core.frame_width && [0, 1, 7, 9, 14, 15].includes(i)
+    assert.equal(width(), compact ? 256 : 512)
+    assert.equal(height(), compact ? 240 : 480)
+    if (compact) buffers.add(core.framebuffer())
+    else assert.equal(core.framebuffer(), full)
+    assert.equal(pixel()[3], 255)
+  }
+  if (core.frame_width) {
+    assert.equal(buffers.size, 2)
+    assert.ok(!buffers.has(full))
+  }
+  const last = core.framebuffer()
+  const color = pixel()
+  assert.equal(load(Buffer.alloc(32768)), 0)
+  assert.equal(core.framebuffer(), last)
+  assert.deepEqual(pixel(), color)
+  core.reset()
+  assert.equal(core.framebuffer(), full)
+  assert.equal(width(), 512)
+  assert.equal(height(), 480)
+})
 
 test('rejected replacement leaves live state and region intact', () => {
   assert.equal(load(cartridge(3, true, 512, 0x800000)), 3)

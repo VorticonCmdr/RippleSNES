@@ -55,12 +55,13 @@ try {
     const untilFrame = async (n) =>
       page.waitForFunction((n) => Number(document.querySelector('#screen').dataset.frame) >= n, n)
     const color = async (red) =>
-      page.waitForFunction(
-        (r) =>
-          document.querySelector('#screen').getContext('2d').getImageData(256, 240, 1, 1)
-            .data[0] === r,
-        red,
-      )
+      page.waitForFunction((r) => {
+        const screen = document.querySelector('#screen')
+        return (
+          screen.getContext('2d').getImageData(screen.width / 2, screen.height / 2, 1, 1)
+            .data[0] === r
+        )
+      }, red)
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#choose')])
     await chooser.setFiles({
       name: 'pad.sfc',

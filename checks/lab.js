@@ -51,7 +51,7 @@ test('G2 holds out training inputs even with a copier header', () => {
 })
 
 test('G3 adds distinct bus workloads without changing the G1 and G2 suites', () => {
-  const cases = suite(null, true)
+  const cases = suite(null, { g3: true })
   assert.deepEqual(
     cases.map(({ id }) => id),
     [...select(null).map(({ id }) => id), 'bus-copy', 'dma-stream'],

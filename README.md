@@ -38,7 +38,8 @@ player makes no upload, ROM download or persistence requests.
   arrows, Z/X for B/A, A/S for Y/X, D/C for L/R, Enter for Start and right
   Shift for Select. Space pauses or resumes.
 - The 48 kHz audio queue paces the console at 60.1 fps for NTSC or 50 fps
-  for PAL. The display presents the latest 512 × 480 frame each refresh.
+  for PAL. The display presents the latest frame each refresh. The
+  default output is 512 × 480. Compact builds also use 256 × 240.
 
 ## Build variants and tests
 
@@ -113,6 +114,25 @@ npm run g3:bench
 To try all four changes with the direct CPU and SPC700 bindings, run
 `python3 build.py --variant direct --bus --guard --masks --span`.
 The original callback player remains the default.
+
+## G4 frame output
+
+The [G4 guide](docs/g4.md) describes the RGBA and compact framebuffer
+interfaces. The [G4 results](docs/g4-results.md) compare emulation time,
+pixel traffic and browser canvas costs.
+
+```sh
+npm run g4:build
+npm run g4:check -- --self-test
+npm run g4:bench
+npm run g4:bytes
+npm run g4:canvas
+```
+
+Use `python3 build.py --video rgba` for direct RGBA at a fixed size.
+For the compact player with G3 optimizations, use
+`python3 build.py --variant direct --bus --guard --masks --span --video compact`.
+The supplied browser player handles resolution switches automatically.
 
 ## Sources and licenses
 

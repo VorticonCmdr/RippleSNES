@@ -18,13 +18,31 @@ static unsigned fraction;
 
 uint8_t *rom_buffer(void) { return input; }
 unsigned rom_capacity(void) { return sizeof input; }
+#ifdef VIDEO_COMPACT
+static uint32_t *compact;
+unsigned frame_width(void) { return compact ? 256 : 512; }
+unsigned frame_height(void) { return compact ? 240 : 480; }
+uint32_t *framebuffer(void) { return compact ? compact : pixels; }
+
+static uint32_t *compact_frame(Ppu *ppu) {
+    if (ppu->frameInterlace || ppu->frameOverscan) return NULL;
+    VideoField *field = &ppu->fields[!ppu->evenFrame];
+    for (unsigned y = 0; y < 224; ++y)
+        if (field->wide[y]) return NULL;
+    return field->main;
+}
+#else
 uint32_t *framebuffer(void) { return pixels; }
+#endif
 int16_t *audio_buffer(void) { return pcm; }
 uint8_t *wram(void) { return console ? console->ram : NULL; }
 int is_pal(void) { return console && console->palTiming; }
 
 static void clear_output(void) {
     fraction = 0;
+#ifdef VIDEO_COMPACT
+    compact = NULL;
+#endif
     memset(pixels, 0, sizeof pixels);
     memset(pcm, 0, sizeof pcm);
 }
@@ -57,9 +75,16 @@ unsigned run_frame(unsigned pad1, unsigned pad2) {
     console->input1->currentState = pad1 & 0xfff;
     console->input2->currentState = pad2 & 0xfff;
     snes_runFrame(console);
+#ifdef VIDEO_COMPACT
+    compact = compact_frame(console->ppu);
+    if (!compact) snes_setPixels(console, (uint8_t *)pixels);
+#else
     snes_setPixels(console, (uint8_t *)pixels);
+#endif
+#ifndef VIDEO_RGBA
     for (unsigned i = 0; i < 512 * 480; ++i)
         pixels[i] = __builtin_bswap32(pixels[i]) | 0xff000000u;
+#endif
     unsigned rate = is_pal() ? 500 : 601;
     fraction += 480000;
     unsigned count = fraction / rate;

@@ -1,0 +1,29 @@
+{
+  "warmup": 600,
+  "rows": [
+    {
+      "id": "lo-tiles-ntsc",
+      "frames": 400,
+      "compact": 400,
+      "switches": 0,
+      "bytes": 98304000,
+      "meanBytes": 245760
+    },
+    {
+      "id": "video-switch",
+      "frames": 400,
+      "compact": 150,
+      "switches": 150,
+      "bytes": 282624000,
+      "meanBytes": 706560
+    },
+    {
+      "id": "private-ntsc",
+      "frames": 400,
+      "compact": 400,
+      "switches": 0,
+      "bytes": 98304000,
+      "meanBytes": 245760
+    }
+  ]
+}

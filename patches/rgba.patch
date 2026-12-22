@@ -1,0 +1,96 @@
+Pack opaque RGBA at composition time and preserve both fields.
+
+--- a/snes/ppu.h
++++ b/snes/ppu.h
+@@ -36,4 +36,6 @@
+   uint8_t maskLogic;
+ } WindowLayer;
++
++#include "video.h"
+ 
+ struct Ppu {
+@@ -125,7 +127,6 @@
+   uint8_t ppu1openBus;
+   uint8_t ppu2openBus;
+-  // pixel buffer (xbgr)
+-  // times 2 for even and odd frame
+-  uint8_t pixelBuffer[512 * 4 * 239 * 2];
++  VideoField fields[2];
++  uint32_t *mainRow, *subRow;
+   uint8_t pixelOutputFormat;
+ };
+--- a/snes/ppu.c
++++ b/snes/ppu.c
+@@ -179,5 +179,6 @@
+   ppu->ppu1openBus = 0;
+   ppu->ppu2openBus = 0;
+-  memset(ppu->pixelBuffer, 0, sizeof(ppu->pixelBuffer));
++  video_reset(&ppu->fields[0]);
++  video_reset(&ppu->fields[1]);
+ }
+ 
+@@ -264,4 +265,9 @@
+ void ppu_runLine(Ppu* ppu, int line) {
+   // called for lines 1-224/239
++  unsigned y = line - 1;
++  VideoField *field = &ppu->fields[!ppu->evenFrame];
++  field->wide[y] = ppu->pseudoHires || ppu->mode == 5 || ppu->mode == 6;
++  ppu->mainRow = video_row(field, y);
++  ppu->subRow = field->wide[y] ? field->sub + y * 256 : NULL;
+   // evaluate sprites
+   memset(ppu->objPixelBuffer, 0, sizeof(ppu->objPixelBuffer));
+@@ -327,15 +333,7 @@
+       if(b < 0) b = 0;
+     }
+-    if(!(ppu->pseudoHires || ppu->mode == 5 || ppu->mode == 6)) {
+-      r2 = r; g2 = g; b2 = b;
+-    }
+-  }
+-  int row = (y - 1) + (ppu->evenFrame ? 0 : 239);
+-  ppu->pixelBuffer[row * 2048 + x * 8 + 0 + ppu->pixelOutputFormat] = ((b2 << 3) | (b2 >> 2)) * ppu->brightness / 15;
+-  ppu->pixelBuffer[row * 2048 + x * 8 + 1 + ppu->pixelOutputFormat] = ((g2 << 3) | (g2 >> 2)) * ppu->brightness / 15;
+-  ppu->pixelBuffer[row * 2048 + x * 8 + 2 + ppu->pixelOutputFormat] = ((r2 << 3) | (r2 >> 2)) * ppu->brightness / 15;
+-  ppu->pixelBuffer[row * 2048 + x * 8 + 4 + ppu->pixelOutputFormat] = ((b << 3) | (b >> 2)) * ppu->brightness / 15;
+-  ppu->pixelBuffer[row * 2048 + x * 8 + 5 + ppu->pixelOutputFormat] = ((g << 3) | (g >> 2)) * ppu->brightness / 15;
+-  ppu->pixelBuffer[row * 2048 + x * 8 + 6 + ppu->pixelOutputFormat] = ((r << 3) | (r >> 2)) * ppu->brightness / 15;
++  }
++  ppu->mainRow[x] = video_rgba(r, g, b, ppu->brightness);
++  if(ppu->subRow) ppu->subRow[x] = video_rgba(r2, g2, b2, ppu->brightness);
+ }
+ 
+@@ -1091,19 +1089,18 @@
+ 
+ void ppu_putPixels(Ppu* ppu, uint8_t* pixels) {
+-  for(int y = 0; y < (ppu->frameOverscan ? 239 : 224); y++) {
+-    int dest = y * 2 + (ppu->frameOverscan ? 2 : 16);
+-    int y1 = y, y2 = y + 239;
+-    if(!ppu->frameInterlace) {
+-      y1 = y + (ppu->evenFrame ? 0 : 239);
+-      y2 = y1;
+-    }
+-    memcpy(pixels + (dest * 2048), &ppu->pixelBuffer[y1 * 2048], 2048);
+-    memcpy(pixels + ((dest + 1) * 2048), &ppu->pixelBuffer[y2 * 2048], 2048);
+-  }
+-  // clear top 2 lines, and following 14 and last 16 lines if not overscanning
+-  memset(pixels, 0, 2048 * 2);
+-  if(!ppu->frameOverscan) {
+-    memset(pixels + (2 * 2048), 0, 2048 * 14);
+-    memset(pixels + (464 * 2048), 0, 2048 * 16);
+-  }
+-}
++  uint32_t *out = (uint32_t *)pixels;
++  unsigned top = ppu->frameOverscan ? 2 : 16;
++  unsigned rows = ppu->frameOverscan ? 239 : 224;
++  video_black(out, top * 512);
++  for(unsigned y = 0; y < rows; ++y) {
++    uint32_t *dst = out + (top + 2 * y) * 512;
++    if(ppu->frameInterlace) {
++      video_expand(&ppu->fields[0], y, dst);
++      video_expand(&ppu->fields[1], y, dst + 512);
++    } else {
++      video_expand(&ppu->fields[!ppu->evenFrame], y, dst);
++      memcpy(dst + 512, dst, 2048);
++    }
++  }
++  if(!ppu->frameOverscan) video_black(out + 464 * 512, 16 * 512);
++}

@@ -81,6 +81,33 @@ export function raster(mapper, pal, cycling) {
   return rom
 }
 
+// Alternate full fields, overscan and mixed-width rows. Start the new
+// display mode in VBlank and switch again on the line 96 IRQ.
+export function videoSwitch() {
+  const rom = raster(1, false, false)
+  // prettier-ignore
+  rom.set([
+    0x48,0xad,0x10,0x42,0xe6,0,          // PHA, acknowledge NMI, INC frame
+    0xe2,0x10,0xa5,0,0x29,15,0xaa,       // X = frame & 15
+    0xbd,0,0x89,0x8d,5,0x21,             // BGMODE
+    0xbd,0x10,0x89,0x8d,0x33,0x21,       // SETINI
+    0xa5,0,0x8d,0x0d,0x21,0x9c,0x0d,0x21,// scroll
+    0x68,0x40,
+  ],0x800)
+  // prettier-ignore
+  rom.set([
+    0x48,0xad,0x11,0x42,0xe2,0x10,0xa5,0,0x29,15,0xaa,
+    0xbd,0x20,0x89,0x8d,5,0x21,0x68,0x40,
+  ],0x840)
+  // prettier-ignore
+  rom.set([
+    1,1,5,6,5,1,1,1,1,1,1,1,5,6,1,1, // mode at start
+    0,0,0,0,0,0,8,0,4,0,1,1,5,5,0,0, // pseudo-hires, overscan and interlace flags
+    1,1,5,6,1,6,1,1,1,1,1,1,5,6,1,1, // mode after IRQ
+  ],0x900)
+  return rom
+}
+
 // Upload a tiny original SPC700 noise instrument through the IPL port handshake.
 export function sound() {
   const rom = cartridge()
@@ -139,7 +166,7 @@ export function parsePads(text) {
     })
 }
 
-export function suite(manifest, g3 = false) {
+export function suite(manifest, { g3, g4 } = {}) {
   const cases = []
   const frames = Array.from({ length: 1000 }, (_, i) => [(i * 23) & 4095, (i * 17 + 1) & 4095])
   for (const mapper of [1, 2, 3])
@@ -166,7 +193,17 @@ export function suite(manifest, g3 = false) {
     kind: 'pads',
     check: 24,
   })
-  if (g3) {
+  if (g4)
+    cases.push({
+      id: 'video-switch',
+      mapper: 1,
+      pal: false,
+      rom: videoSwitch(),
+      frames,
+      kind: 'video',
+      check: 48,
+    })
+  if (g3 || g4) {
     for (const [id, rom] of [
       ['bus-copy', copyLoop()],
       ['dma-stream', dmaStream()],
@@ -200,8 +237,8 @@ export function suite(manifest, g3 = false) {
   return cases
 }
 
-export function select(manifest, ids, defaults, g3) {
-  const all = suite(manifest, g3)
+export function select(manifest, ids, defaults, options) {
+  const all = suite(manifest, options)
   if (!ids && !defaults) return all
   return (ids ? ids.split(',') : defaults).map((id) => {
     const row = all.find((c) => c.id === id)

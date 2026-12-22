@@ -15,7 +15,8 @@ EXPORTS = ('rom_buffer', 'rom_capacity', 'load_rom', 'is_pal', 'reset',
            'run_frame', 'framebuffer', 'audio_buffer', 'wram')
 
 
-def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix=False, options=()):
+def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix=False, options=(),
+          video='stock'):
     sdk = Path(os.environ.get('WASI_SDK_PATH', ROOT / '.tools'))
     compiler = os.environ.get('WASI_CC') or (
         shutil.which('clang-21', path=str(sdk / 'bin')) or sdk / 'bin/clang'
@@ -35,6 +36,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
     patches.extend(config.patches)
     if options:
         patches.append('bus-dma')
+    if video != 'stock':
+        patches.append('rgba')
     with TemporaryDirectory() as tmp:
         core = Path(tmp) / 'snes'
         shutil.copytree(VENDOR / 'snes', core)
@@ -43,11 +46,17 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
                            cwd=tmp, check=True)
         site.mkdir(parents=True, exist_ok=True)
         defines = ['-D' + bus.FLAGS[k] for k in options]
+        exports = EXPORTS
+        if video != 'stock':
+            defines.append('-DVIDEO_RGBA')
+        if video == 'compact':
+            defines.append('-DVIDEO_COMPACT')
+            exports += ('frame_width', 'frame_height')
         sources = [*defines, '-I', ROOT / 'core', '-I', core, *sorted(core.glob('*.c'))]
         flags, training = experiments.flags(config, Path(tmp), compiler, sources)
         target = [compiler, '--target=wasm32-wasi', f'--sysroot={sysroot}', *flags,
                   '-nostdlib', '-fno-builtin-printf', '-Wl,--no-entry,--strip-all',
-                  *(f'-Wl,--export={name}' for name in EXPORTS)]
+                  *(f'-Wl,--export={name}' for name in exports)]
         player = ROOT / 'core/player.c'
         wasm = Path(tmp) / 'player.wasm'
         subprocess.run([*target, player, *sources, '-lc', '-o', wasm], check=True)
@@ -60,7 +69,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
                             '-lc', '-o', site / 'probe.wasm'], check=True)
             if config.optimize:
                 experiments.postprocess(site / 'probe.wasm')
-            if not (mode1 or events or options) and variant == 'stock':
+            if not (mode1 or events or options) and variant == video == 'stock':
                 subprocess.run([os.environ.get('CC', 'cc'), '-O2', probe, *sources,
                                 '-o', site / 'reference'], check=True)
             if not (mode1 or events or matrix):
@@ -92,27 +101,25 @@ if __name__ == '__main__':
     parser.add_argument('--guard', action='store_true', help='skip DMA calls when idle')
     parser.add_argument('--masks', action='store_true', help='iterate active DMA channels')
     parser.add_argument('--span', action='store_true', help='group quiet PPU transfers (requires --bus)')
+    parser.add_argument('--g4', action='store_true', help='build the frame output matrix')
+    parser.add_argument('--video', choices=('stock', 'rgba', 'compact'), help='frame output path')
     args = parser.parse_args()
     options = tuple(key for key in bus.FLAGS if getattr(args, key))
     if args.span and not args.bus:
         parser.error('--span requires --bus')
-    if options and (args.g2 or args.g3 or args.lab):
-        parser.error('matrix builds select their own bus options')
-    if args.g3:
-        if args.lab or args.g2 or args.variant or args.mode1 or args.events:
-            parser.error('--g3 builds its own comparison matrix')
-        bus.matrix(build)
-        raise SystemExit(0)
-    if args.g2:
-        if args.lab or args.variant or args.mode1 or args.events:
-            parser.error('--g2 builds its own stock-hardware matrix')
+    if sum((args.lab, args.g2, args.g3, args.g4)) > 1:
+        parser.error('choose one matrix')
+    if args.lab or args.g2 or args.g3 or args.g4:
+        if options or args.variant or args.video or args.mode1 or args.events:
+            parser.error('matrix builds select their own options')
+    if args.g3 or args.g4:
+        bus.matrix(build, video=args.g4)
+    elif args.g2:
         experiments.matrix(build)
-        raise SystemExit(0)
-    if args.lab:
-        if args.mode1 or args.events or args.variant:
-            parser.error('--lab builds all combinations')
+    elif args.lab:
         for name in ('stock', 'mode1', 'events', 'both'):
             build(ROOT / 'build/lab' / name, name in ('mode1', 'both'),
                   name in ('events', 'both'), lab=True)
     else:
-        build(ROOT / 'build/site', args.mode1, args.events, variant=args.variant or 'stock', options=options)
+        build(ROOT / 'build/site', args.mode1, args.events, variant=args.variant or 'stock',
+              options=options, video=args.video or 'stock')

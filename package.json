@@ -16,7 +16,12 @@
     "g3:build": "python3 build.py --g3",
     "g3:trace": "python3 checks/bus.py",
     "g3:check": "node lab/check.js --g3",
-    "g3:bench": "node lab/bench.js --g3"
+    "g3:bench": "node lab/bench.js --g3",
+    "g4:build": "python3 build.py --g4",
+    "g4:check": "node lab/check.js --g4",
+    "g4:bench": "node lab/bench.js --g4",
+    "g4:bytes": "node lab/bytes.js",
+    "g4:canvas": "node lab/canvas.js"
   },
   "devDependencies": {
     "playwright": "1.66.0"

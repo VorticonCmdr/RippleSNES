@@ -1,3 +1,4 @@
+import { presenter } from './video.js'
 import { recorder } from './recorder.js'
 import { touchInput } from './touch.js'
 import { landscape } from './scene.js'
@@ -41,7 +42,7 @@ const touchMode = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coar
 document.documentElement.classList.toggle('touch-mode', touchMode)
 landscape($('scene'))
 const screen = $('screen'),
-  drawing = screen.getContext('2d', { alpha: false })
+  drawing = presenter(screen)
 const pressed = new Set(),
   pointers = new Map()
 let lastTouch = [0, 0],
@@ -137,7 +138,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && running) pause()
 })
 
-let core, image, ctx, node, gain, audioReady
+let core, ctx, node, gain, audioReady
 let loaded = false,
   running = false,
   busy = false,
@@ -262,7 +263,7 @@ async function start() {
   $('metrics').textContent = ''
   screen.dataset.frame = 0
   screen.dataset.peak = screen.dataset.underruns = 0
-  drawing.clearRect(0, 0, 512, 480)
+  drawing.clear()
   error(null)
   await audio()
   node.port.postMessage({ reset: ++generation })
@@ -300,14 +301,7 @@ function paint(now) {
   else readPads()
   highlight()
   if (dirty) {
-    // Loading a cartridge can grow memory, including on a failed load.
-    if (!image || image.data.buffer !== core.memory.buffer)
-      image = new ImageData(
-        new Uint8ClampedArray(core.memory.buffer, core.framebuffer(), 512 * 480 * 4),
-        512,
-        480,
-      )
-    drawing.putImageData(image, 0, 0)
+    drawing.paint(core)
     dirty = false
     screen.dataset.frame = frame
     if (now - mark >= 1000) {
