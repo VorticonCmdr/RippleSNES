@@ -1,5 +1,8 @@
+import { pointing } from './pointing.js'
+
 // One timeline per console. This code runs on the thread that owns Wasm.
-export function playback(core, recording = false) {
+export function playback(core, recording = false, profile = null) {
+  const pointer = profile && !recording ? pointing(core, profile) : null
   const size = core.battery_size()
   const battery = () => new Uint8Array(core.memory.buffer, core.battery_buffer(), size)
   const interval = core.is_pal() ? 25 : 30
@@ -28,10 +31,12 @@ export function playback(core, recording = false) {
       throw Error('Invalid state size or frame.')
     new Uint8Array(core.memory.buffer, core.rom_buffer(), state.bytes.length).set(state.bytes)
     if (!core.load_state(state.bytes.length)) throw Error('Incompatible console state.')
+    pointer?.clear()
     position = state.position
     skip = 0
   }
   function restart() {
+    pointer?.clear()
     if (movie) core.power_on()
     else core.reset()
     history.length = position = skip = 0
@@ -52,7 +57,7 @@ export function playback(core, recording = false) {
       p1 = movie[2 * position]
       p2 = movie[2 * position + 1]
     }
-    const count = core.run_frame(p1, p2)
+    const count = pointer && !movie && !step ? pointer.run(p1, p2) : core.run_frame(p1, p2)
     if (!count) throw Error('No sound returned by the console.')
     position++
     if (!isolated() && (position === 1 || position % interval === 0)) {
@@ -126,6 +131,9 @@ export function playback(core, recording = false) {
     return { position, battery: changed(), ended: ended() }
   }
   return {
+    point(value) {
+      if (!isolated()) pointer?.input(value)
+    },
     action,
     run,
     changed,

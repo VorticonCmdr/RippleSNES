@@ -3,7 +3,17 @@
 A browser SNES player built on the LakeSnes C interpreter. The name is a
 nod to the lake that started the ripples. One local Wasm module runs
 supported cartridges. No ROM, per-game build or external service is required
-to build the player. See the [G0–G19 work plan](docs/work-plan.md).
+to build the player. See the [G0–G25 work plan](docs/work-plan.md).
+
+## Direct mouse pointing
+
+Build the current player with `npm run g20:build` and start it with
+`npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/),
+load **Lemmings USA 1.1** and check **Direct mouse** below the screen.
+Use the pad to enter a single-player level, move to aim and left-click
+for A. The option is hidden for unmatched revisions and during recording
+or replay. See the [G20 guide](docs/g20.md) and [profile catalog](profiles/catalog.json).
+The plain build below still produces the original reference player.
 
 ## Overall performance
 

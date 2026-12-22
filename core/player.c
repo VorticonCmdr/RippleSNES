@@ -95,11 +95,7 @@ void reset(void) {
 }
 
 // Return the number of interleaved stereo sample pairs at 48 kHz.
-unsigned run_frame(unsigned pad1, unsigned pad2) {
-    if (!console) return 0;
-    console->input1->currentState = pad1 & 0xfff;
-    console->input2->currentState = pad2 & 0xfff;
-    snes_runFrame(console);
+static unsigned finish_frame(void) {
 #ifdef VIDEO_COMPACT
     compact = compact_frame(console->ppu);
     if (!compact) snes_setPixels(console, (uint8_t *)pixels);
@@ -117,6 +113,34 @@ unsigned run_frame(unsigned pad1, unsigned pad2) {
     snes_setSamples(console, pcm, count);
     return count;
 }
+
+unsigned run_frame(unsigned pad1, unsigned pad2) {
+    if (!console) return 0;
+    console->input1->currentState = pad1 & 0xfff;
+    console->input2->currentState = pad2 & 0xfff;
+    snes_runFrame(console);
+    return finish_frame();
+}
+
+#ifdef DIRECT_POINTING
+#include "pointing.h"
+
+// A negative sample count signals a missed trigger. The player can undo
+// a speculative click without ever submitting its audio or video.
+int run_point_frame(unsigned pad1, unsigned pad2, unsigned pc, unsigned dp,
+                    unsigned guard, unsigned equals, bool move,
+                    unsigned xa, unsigned xb, unsigned xf, unsigned x, unsigned xl, int xs,
+                    unsigned ya, unsigned yb, unsigned yf, unsigned y, unsigned yl, int ys) {
+    if (!console) return 0;
+    Point point = {pc, dp, guard, equals, {xa, xb, xf, x, xl, xs},
+                   {ya, yb, yf, y, yl, ys}, move, false};
+    console->input1->currentState = pad1 & 0xfff;
+    console->input2->currentState = pad2 & 0xfff;
+    snes_runPointFrame(console, &point);
+    int count = finish_frame();
+    return point.applied ? count : -count;
+}
+#endif
 
 #ifdef PLAYER_TOOLS
 #include "playback.h"

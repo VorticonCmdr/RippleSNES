@@ -1,0 +1,42 @@
+--- a/snes/snes.c
++++ b/snes/snes.c
+@@ -134,18 +134,36 @@
+   cpu_runOpcode(cpu);
+ }
+ 
+-void snes_runFrame(Snes* snes) {
++#include "pointing.h"
++static inline __attribute__((always_inline)) void snes_runFrameStep(Snes *s, Point *p) {
++  if(p && !p->applied && !s->cpu->waiting) {
++    point_try(s, p);
++    cpu_runOpcode(s->cpu);
++  } else {
++    snes_frameStep(s);
++  }
++}
++
++static inline __attribute__((always_inline)) void snes_runFrameImpl(Snes *snes, Point *p) {
+   // TODO: improve handling of dma's that take up entire vblank / frame
+   // run until we are starting a new frame (leaving vblank)
+   while(snes->inVblank) {
+-    snes_frameStep(snes);
++    snes_runFrameStep(snes, p);
+   }
+   // then run until we are at vblank, or we end up at next frame (DMA caused vblank to be skipped)
+   uint32_t frame = snes->frames;
+   while(!snes->inVblank && frame == snes->frames) {
+-    snes_frameStep(snes);
++    snes_runFrameStep(snes, p);
+   }
+   snes_catchupApu(snes); // catch up the apu after running
+ }
++
++void snes_runFrame(Snes *snes) {
++  snes_runFrameImpl(snes, NULL);
++}
++
++void snes_runPointFrame(Snes *snes, Point *point) {
++  snes_runFrameImpl(snes, point);
++}
+ 
+ #include "event_clock.h"

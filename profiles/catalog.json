@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "name": "Lemmings (USA 1.1)",
+      "mode": "Single-player levels",
+      "sha256": "cd016c41c7ef9f4f243d57c2b1564b4ceb3b4c38cc165cd02ab6c8e35c93aa2e",
+      "trigger": { "pc": "00:B6C6", "directPage": 0 },
+      "guard": { "address": "0050", "equals": "B6C6" },
+      "x": { "address": "0070", "type": "fixed8.8", "max": { "address": "0038", "subtract": 2 } },
+      "y": { "address": "0072", "type": "fixed8.8", "max": 214 },
+      "display": { "offsetX": 10, "offsetY": 26, "scaleX": 2, "scaleY": 2 },
+      "button": "A",
+      "clickFrames": 4
+    }
+  ]
+}

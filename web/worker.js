@@ -23,6 +23,7 @@ const touch = touchState()
 
 function pause() {
   running = false
+  timeline?.point(null)
   clearTimeout(timer)
   audio?.postMessage({ paused: true })
   pads = [0, 0]
@@ -220,6 +221,7 @@ async function command(data) {
       return {
         capacity: core.rom_capacity(),
         tools: !!core.save_state,
+        pointing: !!core.run_point_frame,
         compat: !!core.cartridge_board,
         module: loadedModule,
         offscreen:
@@ -240,7 +242,7 @@ async function command(data) {
       if (mapper) {
         pause()
         config.record = data.record ?? config.record
-        if (core.save_state) timeline = playback(core, config.record)
+        if (core.save_state) timeline = playback(core, config.record, data.profile)
       }
       return {
         mapper,
@@ -273,7 +275,11 @@ async function command(data) {
     case 'touch':
       touch.update(data.action)
       break
+    case 'point':
+      if (running && data.generation === generation) timeline?.point(data.point)
+      break
     case 'release':
+      timeline?.point(null)
       pads = [0, 0]
       tapped = [0, 0]
       touch.reset()

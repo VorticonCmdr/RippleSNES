@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RippleSNES direct pointing catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "profiles"],
+  "properties": {
+    "version": { "const": 1 },
+    "profiles": { "type": "array", "items": { "$ref": "#/$defs/profile" } }
+  },
+  "$defs": {
+    "address": { "type": "string", "pattern": "^[01]?[0-9A-Fa-f]{4}$" },
+    "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "offset": { "type": "integer", "minimum": -512, "maximum": 512 },
+    "scale": { "type": "integer", "minimum": 1, "maximum": 512 },
+    "axis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["address", "type", "max"],
+      "properties": {
+        "address": { "$ref": "#/$defs/address" },
+        "type": { "enum": ["uint8", "uint16", "fixed8.8"] },
+        "max": {
+          "oneOf": [
+            { "type": "integer", "minimum": 1, "maximum": 65535 },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["address", "subtract"],
+              "properties": {
+                "address": { "$ref": "#/$defs/address" },
+                "subtract": { "type": "integer", "minimum": 0, "maximum": 254 }
+              }
+            }
+          ]
+        }
+      },
+      "if": { "properties": { "type": { "enum": ["uint8", "fixed8.8"] } } },
+      "then": { "properties": { "max": { "maximum": 255 } } }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "mode", "sha256", "trigger", "guard", "x", "y", "display", "button", "clickFrames"],
+      "properties": {
+        "name": { "$ref": "#/$defs/label" },
+        "mode": { "$ref": "#/$defs/label" },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "trigger": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pc", "directPage"],
+          "properties": {
+            "pc": { "type": "string", "pattern": "^[0-9A-Fa-f]{2}:[0-9A-Fa-f]{4}$" },
+            "directPage": { "type": "integer", "minimum": 0, "maximum": 65535 }
+          }
+        },
+        "guard": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["address", "equals"],
+          "properties": {
+            "address": { "$ref": "#/$defs/address" },
+            "equals": { "type": "string", "pattern": "^[0-9A-Fa-f]{4}$" }
+          }
+        },
+        "x": { "$ref": "#/$defs/axis" },
+        "y": { "$ref": "#/$defs/axis" },
+        "display": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["offsetX", "offsetY", "scaleX", "scaleY"],
+          "properties": {
+            "offsetX": { "$ref": "#/$defs/offset" },
+            "offsetY": { "$ref": "#/$defs/offset" },
+            "scaleX": { "$ref": "#/$defs/scale" },
+            "scaleY": { "$ref": "#/$defs/scale" }
+          }
+        },
+        "button": { "enum": ["B", "Y", "Select", "Start", "Up", "Down", "Left", "Right", "A", "X", "L", "R"] },
+        "clickFrames": { "type": "integer", "minimum": 1, "maximum": 12 }
+      }
+    }
+  }
+}

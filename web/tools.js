@@ -238,6 +238,9 @@ export function playerTools(api) {
       api.pause()
       update()
     },
+    get isolated() {
+      return !!(recording || movie)
+    },
     get finished() {
       return finished
     },

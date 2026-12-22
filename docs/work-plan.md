@@ -17,8 +17,10 @@ translated game code or assets belong in the core.
 [G14 bulk snapshots](g14-results.md), [G15 forced blank](g15-results.md),
 [G16 empty sprite groups](g16-results.md),
 [G17 decoded palette](g17-results.md),
-[G18 scanline setup and priority reuse](g18-results.md) and
-[G19 mapped CPU reads](g19-results.md) are complete.
+[G18 scanline setup and priority reuse](g18-results.md),
+[G19 mapped CPU reads](g19-results.md) and
+[G20 direct mouse pointing](g20.md) are complete.
+The [input roadmap](#player-input-roadmap) continues with touch gestures in G21.
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -116,6 +118,25 @@ and documenting its compatibility envelope.
 | G10 · Browser scheduling | Move emulation into a worker, test OffscreenCanvas, a shared audio ring where available, adaptive buffering and later input sampling. | Measure input-to-display latency, frame drops, worklet underruns and background/resume behavior. Retain a path without shared memory. |
 | G11 · Player features | Add battery persistence and export first, versioned states, deterministic replay, rewind, frame advance, run-ahead, slow motion and turbo. | Round-trip states and saves across reloads. Preserve real hardware state through skipped presentation. Isolate speculative audio, input and saves. |
 | G12 · Compatibility | Investigate known core differences, CPU emulation mode, raster effects, DSP timing, DMA, controllers and PAL. Review the dinkc64 fork for ExLoROM and CX4. Evaluate DSP cartridges, Super FX, SA-1 and other chips individually. | Each fix has a minimal reproducer and independent evidence. Each newly supported mapper, device or chip gets explicit detection and tests. |
+
+## Player input roadmap
+
+G19 closes the performance phase. Keep the emulator general purpose and
+put optional direct pointing in the player. A bundled, declarative catalog
+can identify a supported revision by its headerless payload digest. It must
+never decide whether a cartridge can run. Keep game addresses out of the
+interpreter, ship no ROMs and leave standard controllers available everywhere.
+A direct point moves the in-game cursor at the next eligible handler call
+without simulating a sequence of direction presses.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| G20 · Direct pointing | Add a generic engine, versioned JSON schema and catalog. Start with Lemmings USA 1.1 single player. Offer opt-in mouse movement and primary click. | Match the earlier single-frame cursor and click tests. Check bounds, wrong revisions, menus, multiplayer, playback, save states and both player schedules. Keep disabled execution free of per-instruction checks. |
+| G21 · Touch and controls | Add tap, drag to aim, cancellation and configurable mouse buttons. | Verify phone and tablet layouts, fullscreen, multitouch and coexistence with the virtual pad. |
+| G22 · Native SNES mouse | Offer the hardware peripheral independently on either port. | Test serial reports, buttons, sensitivity, motion accumulation, manual and automatic reads, saves and replay with generated programs and available compatible cartridges. |
+| G23 · Profile development | Use disposable state forks, controlled pad input, WRAM comparisons and cursor tracking to suggest coordinates and export candidate profiles. | Recover known coordinates without hints, reject ambiguous results and leave live play untouched. Require verification before publication. |
+| G24 · Catalog expansion | Verify further games, regional releases and revisions. Share definitions only after testing each exact digest. | Record per-revision evidence for movement, clicks, bounds, transitions and unsupported modes. |
+| G25 · Community profiles | Add local import, export, validation and contribution guidance. | Reject invalid or executable profiles, resolve conflicts explicitly and allow removal. Test round trips without distributing cartridges or saves. |
 
 ## Measurement policy
 

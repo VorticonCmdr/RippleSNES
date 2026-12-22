@@ -384,6 +384,31 @@ kbd.active {
   padding: 0 4px;
   flex-wrap: wrap;
 }
+#screen.aim {
+  cursor: crosshair;
+}
+#mouseOption {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+#directMouse {
+  margin: 0;
+  accent-color: var(--accent);
+}
+#mouseOption span:first-of-type {
+  color: #ecebf8;
+  font-weight: 600;
+}
+#mouseOption:has(:checked) {
+  background: #223d41;
+  border-color: var(--accent);
+}
 #session {
   gap: 7px;
   overflow-wrap: anywhere;

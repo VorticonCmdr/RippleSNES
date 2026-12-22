@@ -1,3 +1,4 @@
+import { lookupProfile, mousePoint } from './pointing.js'
 import { playback } from './playback.js'
 import { playerTools, identify } from './tools.js'
 import { client } from './client.js'
@@ -57,6 +58,27 @@ let screen = $('screen'),
   worker,
   capacity
 let tools, timeline, endAt, compat
+let canPoint, profile
+const mouse = $('directMouse')
+function sendPoint(point) {
+  if (worker) worker.send('point', { point, generation })
+  else timeline?.point(point)
+}
+function aim(event) {
+  if (!running || busy || !profile || !mouse.checked || tools.isolated) return
+  const point = mousePoint(event, screen.getBoundingClientRect(), profile.display)
+  if (point) sendPoint(point)
+}
+function showMouse() {
+  const available = !!profile && !tools.isolated
+  $('mouseOption').hidden = !available
+  if (!available) mouse.checked = false
+  screen.classList.toggle('aim', available && mouse.checked)
+}
+mouse.onchange = () => {
+  if (!mouse.checked) sendPoint(null)
+  showMouse()
+}
 let lastSent = -1
 const pressed = new Set(),
   pointers = new Map()
@@ -147,6 +169,7 @@ $('pad').onlostpointercapture = (e) => {
 }
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return
+  if (e.target === mouse && e.code === 'Space') return
   if (tools && loaded && !running && ['Comma', 'Period'].includes(e.code)) {
     e.preventDefault()
     tools.jump(e.code === 'Comma' ? 'rewind' : 'step')
@@ -171,6 +194,7 @@ window.addEventListener('keyup', (e) => {
 function release() {
   lastSent = -1
   worker?.send('release')
+  timeline?.point(null)
   pressed.clear()
   pointers.clear()
   touch.reset()
@@ -254,6 +278,7 @@ async function prepare() {
         config: { ...config, record: !!capture },
       })
       capacity = ready.capacity
+      canPoint = ready.pointing
       compat = ready.compat
       if (ready.tools) enableTools()
       screen.dataset.module = ready.module
@@ -278,6 +303,7 @@ async function prepare() {
   if (!worker) {
     core = await loadCore(simd)
     capacity = core.rom_capacity()
+    canPoint = !!core.run_point_frame
     compat = !!core.cartridge_board
     if (core.save_state) enableTools()
     screen.dataset.module = loadedModule
@@ -288,6 +314,10 @@ async function prepare() {
   screen.dataset.video = drawing ? 'canvas' : 'offscreen'
   screen.dataset.audio = worker && config.shared ? 'ring' : 'messages'
   screen.dataset.feedback = worker && config.shared && config.poll ? 'poll' : 'port'
+  if (canPoint) {
+    screen.addEventListener('pointermove', aim)
+    screen.addEventListener('pointerdown', aim)
+  }
   $('choose').disabled = false
 }
 function enableTools() {
@@ -373,6 +403,7 @@ async function audio() {
 }
 
 function status() {
+  showMouse()
   $('touchPad').inert = !running
   $('status').classList.toggle('on', running)
   $('status').textContent = running
@@ -554,9 +585,14 @@ async function load(file, record = recordingMode) {
     const bytes = new Uint8Array(await file.arrayBuffer())
     const id = tools ? await identify(bytes) : null
     const digest = id?.sha256 ?? (await capture?.identify(bytes))
+    const match = canPoint && !record ? lookupProfile(id.key) : null
     let mapper, pal, batterySize, board
     if (worker) {
-      const info = await worker.call('load', { bytes, record }, record ? [] : [bytes.buffer])
+      const info = await worker.call(
+        'load',
+        { bytes, record, profile: match },
+        record ? [] : [bytes.buffer],
+      )
       board = info.board
       mapper = info.mapper
       pal = info.pal
@@ -578,9 +614,12 @@ async function load(file, record = recordingMode) {
           '.',
       )
     }
+    profile = match
+    mouse.checked = false
+    if (profile) $('mouseHint').textContent = profile.mode + ' · Click for ' + profile.button
     let warning
     if (tools) {
-      if (!worker) timeline = playback(core, record)
+      if (!worker) timeline = playback(core, record, profile)
       if (record && !capture) capture = recorder($('saveReplay'))
       if (!record && capture) {
         capture = null
