@@ -1,0 +1,938 @@
+{
+  "label": "mixed-simd-rewind",
+  "version": "g18",
+  "baseline": "G0",
+  "render": "split",
+  "chrome": "159.0.8154.113",
+  "cpu": "Apple M1 Max",
+  "release": "c22af4c2305f92a360cc708ac39d44589f760f4489f753932affc3302e9b2d37",
+  "named": "99e7a99638e4086696aa2277287f84671962e14e1047d99db9a3b7f2625a1172",
+  "warmup": 600,
+  "workloads": [
+    {
+      "id": "private-ntsc",
+      "runs": [
+        {
+          "frames": 400,
+          "interval": 173,
+          "ms": 274.30000019073486,
+          "hits": {
+            "snes_cpuRead": 291,
+            "mode1_background": 104,
+            "simd_output": 67,
+            "dsp_cycle": 67,
+            "spc_doOpcode": 55,
+            "apu_spcRead": 48,
+            "snes_runCycles": 48,
+            "cpu_doOpcode": 47,
+            "apu_cycle": 45,
+            "cpu_runGroup": 35,
+            "cpu_doBranch": 24,
+            "snes_dmaSpan": 23,
+            "cpu_adrDp": 22,
+            "snes_cpuIdle": 21,
+            "snes_runFrame": 19,
+            "cpu_lda": 13,
+            "snes_rread": 9,
+            "js:(idle)": 8,
+            "snes_write": 8,
+            "js:snapshot": 7,
+            "snes_cpuWrite": 7,
+            "dma_handleDma": 6,
+            "ppu_runLine": 6,
+            "cpu_and": 6,
+            "ppu_write": 5,
+            "cpu_adrImp": 5,
+            "cpu_adrAby": 5,
+            "spc_doBranch": 4,
+            "cpu_dec": 4,
+            "spc_adrAbs": 4,
+            "js:profileFrames": 3,
+            "snes_writeBBus": 3,
+            "cpu_adrAbs": 3,
+            "cpu_adrAbx": 2,
+            "apu_write": 2,
+            "dsp_getSamples": 2,
+            "sh_handleByteArray": 2,
+            "cpu_cmp": 2,
+            "scan_render": 2,
+            "js-to-wasm:ii:i": 2,
+            "js:(program)": 1,
+            "ppu_evaluateSprites": 1,
+            "spc_adrAbx": 1,
+            "clock_horizon": 1,
+            "cpu_ldx": 1,
+            "spc_adrAby": 1,
+            "spc_readOpcodeWord": 1,
+            "spc_adrDp": 1,
+            "spc_adrDpx": 1,
+            "cpu_setFlags": 1,
+            "spc_movsy": 1,
+            "cart_write": 1,
+            "spc_cmpy": 1,
+            "cpu_adrSr": 1,
+            "cpu_sta": 1,
+            "sh_handleBytesS": 1,
+            "active_layers": 1,
+            "cpu_ora": 1,
+            "spc_adrDpWord": 1
+          },
+          "callers": {
+            "snes_cpuRead": {
+              "(unresolved)": 51,
+              "cpu_runGroup": 89,
+              "cpu_lda": 47,
+              "cpu_doBranch": 23,
+              "cpu_adrDp": 28,
+              "cpu_adrAbl": 2,
+              "cpu_doOpcode": 13,
+              "cpu_adrAlx": 1,
+              "cpu_and": 10,
+              "cpu_cmp": 1,
+              "cpu_adrAbs": 12,
+              "cpu_ldx": 2,
+              "cpu_dec": 1,
+              "cpu_readOpcodeWord": 1,
+              "cpu_adrAby": 8,
+              "cpu_adrAbx": 1,
+              "cpu_ora": 1
+            },
+            "snes_runCycles": {
+              "snes_cpuRead": 34,
+              "dma_handleDma": 6,
+              "cpu_dec": 1,
+              "snes_cpuIdle": 5,
+              "cpu_doBranch": 1,
+              "(unresolved)": 1
+            }
+          }
+        },
+        {
+          "frames": 400,
+          "interval": 263,
+          "ms": 273.5,
+          "hits": {
+            "snes_cpuRead": 178,
+            "mode1_background": 75,
+            "simd_output": 67,
+            "dsp_cycle": 45,
+            "snes_runCycles": 33,
+            "apu_cycle": 32,
+            "cpu_doOpcode": 31,
+            "cpu_runGroup": 30,
+            "spc_doOpcode": 29,
+            "apu_spcRead": 22,
+            "cpu_doBranch": 19,
+            "snes_cpuIdle": 16,
+            "cpu_lda": 12,
+            "snes_dmaSpan": 12,
+            "snes_runFrame": 12,
+            "snes_cpuWrite": 12,
+            "ppu_write": 10,
+            "cpu_adrDp": 6,
+            "snes_write": 6,
+            "snes_rread": 6,
+            "snes_writeBBus": 5,
+            "scan_render": 5,
+            "js:(idle)": 4,
+            "js:snapshot": 4,
+            "js:(program)": 3,
+            "apu_spcIdle": 3,
+            "spc_adrDp": 3,
+            "cpu_adrAby": 3,
+            "ppu_runLine": 2,
+            "spc_movs": 2,
+            "cpu_cmp": 2,
+            "dsp_getSamples": 2,
+            "spc_pushWord": 2,
+            "cpu_sta": 2,
+            "cpu_adrAbx": 1,
+            "spc_pullWord": 1,
+            "save_state": 1,
+            "cpu_and": 1,
+            "spc_sbc": 1,
+            "spc_adrDpx": 1,
+            "spc_adrAbs": 1,
+            "cpu_adrImp": 1,
+            "spc_doBranch": 1,
+            "active_layers": 1,
+            "apu_spcWrite": 1,
+            "dma_handleDma": 1,
+            "cpu_dec": 1,
+            "cpu_asl": 1,
+            "cpu_setFlags": 1
+          },
+          "callers": {
+            "snes_runCycles": {
+              "snes_cpuRead": 23,
+              "snes_cpuIdle": 1,
+              "cpu_doBranch": 1,
+              "(unresolved)": 2,
+              "snes_cpuWrite": 3,
+              "cpu_doOpcode": 1,
+              "dma_handleDma": 2
+            },
+            "snes_cpuRead": {
+              "cpu_lda": 22,
+              "cpu_doBranch": 12,
+              "cpu_adrDp": 24,
+              "cpu_runGroup": 56,
+              "cpu_doOpcode": 9,
+              "(unresolved)": 21,
+              "cpu_adrAlx": 1,
+              "cpu_adrAbl": 2,
+              "cpu_adrAbs": 7,
+              "cpu_cmp": 3,
+              "cpu_adrAby": 7,
+              "cpu_and": 5,
+              "cpu_dec": 3,
+              "cpu_adrAbx": 3,
+              "cpu_ora": 1,
+              "cpu_eor": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "cpu-loop",
+      "runs": [
+        {
+          "frames": 400,
+          "interval": 173,
+          "ms": 190.2000002861023,
+          "hits": {
+            "snes_cpuRead": 240,
+            "cpu_doOpcode": 100,
+            "cpu_runGroup": 72,
+            "apu_cycle": 43,
+            "snes_runCycles": 42,
+            "dsp_cycle": 41,
+            "snes_cpuIdle": 36,
+            "apu_spcRead": 29,
+            "cpu_doBranch": 25,
+            "spc_doOpcode": 24,
+            "snes_runFrame": 13,
+            "js:snapshot": 9,
+            "cpu_adc": 8,
+            "cpu_adrImp": 7,
+            "js:(idle)": 6,
+            "cpu_sbc": 6,
+            "ppu_runLine": 6,
+            "spc_cmpm": 4,
+            "cpu_eor": 4,
+            "spc_adrDpImm": 2,
+            "dsp_getSamples": 2,
+            "js:(program)": 1,
+            "js:profileFrames": 1,
+            "dma_handleDma": 1,
+            "js:get buffer": 1,
+            "js-to-wasm:ii:i": 1
+          },
+          "callers": {
+            "snes_runCycles": {
+              "cpu_doOpcode": 2,
+              "snes_cpuRead": 28,
+              "snes_cpuIdle": 10,
+              "cpu_doBranch": 1,
+              "(unresolved)": 1
+            },
+            "snes_cpuRead": {
+              "cpu_runGroup": 145,
+              "(unresolved)": 27,
+              "cpu_eor": 16,
+              "cpu_doBranch": 20,
+              "cpu_adc": 11,
+              "cpu_sbc": 20,
+              "snes_runFrame": 1
+            }
+          }
+        },
+        {
+          "frames": 400,
+          "interval": 263,
+          "ms": 192,
+          "hits": {
+            "snes_cpuRead": 174,
+            "cpu_doOpcode": 60,
+            "cpu_runGroup": 45,
+            "apu_cycle": 34,
+            "snes_runCycles": 27,
+            "snes_cpuIdle": 25,
+            "dsp_cycle": 21,
+            "apu_spcRead": 20,
+            "cpu_doBranch": 16,
+            "spc_doOpcode": 14,
+            "js:snapshot": 9,
+            "snes_runFrame": 9,
+            "cpu_sbc": 7,
+            "cpu_adc": 6,
+            "cpu_adrImp": 6,
+            "spc_cmpm": 5,
+            "spc_adrDpImm": 5,
+            "js:(idle)": 4,
+            "ppu_runLine": 4,
+            "js:(program)": 2,
+            "cpu_eor": 2,
+            "js-to-wasm:ii:i": 2,
+            "dsp_getSamples": 1,
+            "dma_handleDma": 1,
+            "save_state": 1,
+            "js:profileFrames": 1
+          },
+          "callers": {
+            "snes_cpuRead": {
+              "cpu_runGroup": 97,
+              "cpu_eor": 20,
+              "cpu_doBranch": 14,
+              "cpu_sbc": 17,
+              "cpu_adc": 9,
+              "(unresolved)": 17
+            },
+            "snes_runCycles": {
+              "snes_cpuRead": 17,
+              "cpu_doOpcode": 4,
+              "cpu_doBranch": 2,
+              "snes_cpuIdle": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "bus-copy",
+      "runs": [
+        {
+          "frames": 400,
+          "interval": 173,
+          "ms": 197.80000019073486,
+          "hits": {
+            "snes_cpuRead": 330,
+            "cpu_doOpcode": 84,
+            "apu_cycle": 63,
+            "snes_runCycles": 47,
+            "dsp_cycle": 40,
+            "cpu_runGroup": 34,
+            "apu_spcRead": 28,
+            "snes_cpuWrite": 27,
+            "spc_doOpcode": 17,
+            "js:changed": 16,
+            "spc_cmpm": 14,
+            "ppu_runLine": 10,
+            "snes_write": 8,
+            "cpu_doBranch": 8,
+            "js:snapshot": 7,
+            "cpu_lda": 6,
+            "spc_adrDpImm": 4,
+            "snes_runFrame": 4,
+            "js:(garbage collector)": 4,
+            "js:(program)": 2,
+            "js:(idle)": 2,
+            "cpu_cpx": 2,
+            "dsp_getSamples": 2,
+            "js-to-wasm:ii:i": 2,
+            "save_state": 1,
+            "audio_buffer": 1,
+            "js:profileFrames": 1
+          },
+          "callers": {
+            "snes_cpuRead": {
+              "cpu_runGroup": 76,
+              "cpu_doOpcode": 173,
+              "(unresolved)": 46,
+              "cpu_lda": 4,
+              "cpu_cpx": 16,
+              "cpu_doBranch": 15
+            },
+            "snes_runCycles": {
+              "snes_cpuRead": 35,
+              "snes_cpuWrite": 6,
+              "cpu_doBranch": 1,
+              "cpu_doOpcode": 3,
+              "(unresolved)": 2
+            }
+          }
+        },
+        {
+          "frames": 400,
+          "interval": 263,
+          "ms": 198.7000002861023,
+          "hits": {
+            "snes_cpuRead": 228,
+            "cpu_doOpcode": 50,
+            "apu_cycle": 38,
+            "dsp_cycle": 30,
+            "snes_cpuWrite": 24,
+            "apu_spcRead": 24,
+            "snes_runCycles": 24,
+            "cpu_runGroup": 23,
+            "spc_doOpcode": 9,
+            "cpu_doBranch": 8,
+            "snes_write": 8,
+            "snes_runFrame": 8,
+            "js:changed": 6,
+            "ppu_runLine": 6,
+            "js:snapshot": 6,
+            "spc_cmpm": 4,
+            "cpu_cpx": 3,
+            "js:(garbage collector)": 3,
+            "js:(program)": 2,
+            "js:(idle)": 2,
+            "cpu_lda": 2,
+            "dsp_getSamples": 2,
+            "dma_handleDma": 1,
+            "save_state": 1,
+            "js:run": 1,
+            "js-to-wasm:ii:i": 1
+          },
+          "callers": {
+            "snes_cpuRead": {
+              "cpu_doOpcode": 130,
+              "(unresolved)": 29,
+              "cpu_runGroup": 49,
+              "cpu_cpx": 12,
+              "cpu_doBranch": 5,
+              "cpu_lda": 3
+            },
+            "snes_runCycles": {
+              "snes_cpuWrite": 3,
+              "snes_cpuRead": 19,
+              "cpu_doBranch": 1,
+              "cpu_doOpcode": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "dma-stream",
+      "runs": [
+        {
+          "frames": 400,
+          "interval": 173,
+          "ms": 194.09999990463257,
+          "hits": {
+            "snes_dmaSpan": 238,
+            "ppu_write": 192,
+            "apu_cycle": 49,
+            "dsp_cycle": 48,
+            "snes_runCycles": 43,
+            "apu_spcRead": 27,
+            "spc_doOpcode": 25,
+            "dma_handleDma": 25,
+            "clock_horizon": 14,
+            "ppu_runLine": 13,
+            "spc_runOpcode": 13,
+            "dma_doHdma": 13,
+            "spc_cmpm": 6,
+            "js:(idle)": 4,
+            "save_state": 4,
+            "apu_runCycles": 4,
+            "spc_adrDpImm": 3,
+            "js:snapshot": 3,
+            "js-to-wasm:ii:i": 2,
+            "snes_writeBBus": 2,
+            "snes_cpuWrite": 2,
+            "dsp_getSamples": 2,
+            "js:(program)": 1,
+            "sh_handleByteArray": 1,
+            "dma_transferByte": 1,
+            "js:isolated": 1,
+            "snes_cpuRead": 1,
+            "rom_buffer.command_export": 1,
+            "js:(anonymous)": 1
+          },
+          "callers": {
+            "snes_runCycles": {
+              "dma_handleDma": 38,
+              "dma_doHdma": 4,
+              "(unresolved)": 1
+            },
+            "snes_cpuRead": {
+              "(unresolved)": 1
+            }
+          }
+        },
+        {
+          "frames": 400,
+          "interval": 263,
+          "ms": 194.2000002861023,
+          "hits": {
+            "snes_dmaSpan": 167,
+            "ppu_write": 120,
+            "apu_cycle": 45,
+            "snes_runCycles": 37,
+            "dsp_cycle": 31,
+            "clock_horizon": 15,
+            "apu_spcRead": 14,
+            "dma_handleDma": 12,
+            "dma_doHdma": 11,
+            "spc_doOpcode": 10,
+            "spc_runOpcode": 7,
+            "apu_runCycles": 7,
+            "spc_cmpm": 4,
+            "spc_adrDpImm": 3,
+            "js:snapshot": 3,
+            "ppu_runLine": 3,
+            "js:(idle)": 2,
+            "save_state": 2,
+            "js:profileFrames": 2,
+            "js-to-wasm:ii:i": 2,
+            "js:(garbage collector)": 2,
+            "js:(program)": 1,
+            "snes_writeBBus": 1,
+            "cpu_doOpcode": 1,
+            "snes_syncCycles": 1,
+            "dsp_getSamples": 1,
+            "dma_transferByte": 1
+          },
+          "callers": {
+            "snes_runCycles": {
+              "dma_handleDma": 33,
+              "dma_doHdma": 3,
+              "(unresolved)": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "lo-tiles-ntsc",
+      "runs": [
+        {
+          "frames": 400,
+          "interval": 173,
+          "ms": 223.40000009536743,
+          "hits": {
+            "snes_runCycles": 216,
+            "mode1_background": 209,
+            "simd_output": 96,
+            "apu_cycle": 56,
+            "snes_runFrame": 51,
+            "dsp_cycle": 43,
+            "apu_spcRead": 33,
+            "spc_doOpcode": 16,
+            "ppu_evaluateSprites": 15,
+            "cpu_runOpcode": 13,
+            "cpu_runGroup": 12,
+            "spc_adrDpImm": 12,
+            "scan_render": 12,
+            "snes_cpuIdle": 11,
+            "js:snapshot": 9,
+            "spc_cmpm": 8,
+            "dma_doHdma": 8,
+            "ppu_runLine": 8,
+            "scan_objects": 4,
+            "js:(garbage collector)": 4,
+            "js:(program)": 3,
+            "js:changed": 3,
+            "js:(idle)": 2,
+            "dma_handleDma": 2,
+            "snes_write": 2,
+            "dsp_getSamples": 1,
+            "snes_cpuRead": 1,
+            "active_layers": 1,
+            "dma_initHdma": 1,
+            "sh_handleByteArray": 1,
+            "snes_read": 1,
+            "save_state": 1,
+            "run_frame": 1,
+            "snes_cpuWrite": 1,
+            "js-to-wasm:ii:i": 1
+          },
+          "callers": {
+            "snes_runCycles": {
+              "snes_runFrame": 151,
+              "snes_cpuIdle": 53,
+              "snes_syncCycles": 1,
+              "dma_doHdma": 8,
+              "(unresolved)": 3
+            },
+            "snes_cpuRead": {
+              "cpu_doOpcode": 1
+            }
+          }
+        },
+        {
+          "frames": 400,
+          "interval": 263,
+          "ms": 223.2000002861023,
+          "hits": {
+            "snes_runCycles": 148,
+            "mode1_background": 139,
+            "simd_output": 65,
+            "apu_cycle": 32,
+            "dsp_cycle": 24,
+            "snes_runFrame": 21,
+            "spc_doOpcode": 21,
+            "apu_spcRead": 21,
+            "scan_render": 12,
+            "cpu_runOpcode": 11,
+            "ppu_evaluateSprites": 11,
+            "js:changed": 9,
+            "snes_cpuIdle": 7,
+            "js:snapshot": 7,
+            "scan_objects": 7,
+            "cpu_runGroup": 7,
+            "spc_adrDpImm": 5,
+            "dma_doHdma": 5,
+            "ppu_runLine": 4,
+            "spc_cmpm": 4,
+            "js:(program)": 2,
+            "dma_handleDma": 2,
+            "js:(garbage collector)": 2,
+            "js:(idle)": 1,
+            "dsp_getSamples": 1,
+            "active_layers": 1,
+            "js:battery": 1,
+            "snes_syncCycles": 1,
+            "js-to-wasm:ii:i": 1
+          },
+          "callers": {
+            "snes_runCycles": {
+              "snes_runFrame": 108,
+              "snes_cpuIdle": 31,
+              "(unresolved)": 2,
+              "dma_doHdma": 7
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "hi-modes-pal",
+      "runs": [
+        {
+          "frames": 400,
+          "interval": 173,
+          "ms": 298.59999990463257,
+          "hits": {
+            "scan_tiles": 276,
+            "snes_runCycles": 259,
+            "simd_output": 88,
+            "dsp_cycle": 62,
+            "apu_cycle": 62,
+            "scan_affine": 49,
+            "ppu_handleOPT": 43,
+            "apu_spcRead": 38,
+            "spc_doOpcode": 38,
+            "snes_runFrame": 36,
+            "mode1_background": 29,
+            "snes_cpuIdle": 21,
+            "ppu_evaluateSprites": 14,
+            "scan_render": 14,
+            "cpu_runOpcode": 14,
+            "dma_doHdma": 13,
+            "ppu_runLine": 13,
+            "ppu_putPixels": 11,
+            "js:changed": 10,
+            "cpu_runGroup": 8,
+            "spc_cmpm": 8,
+            "js:snapshot": 7,
+            "spc_adrDpImm": 6,
+            "js:(idle)": 4,
+            "scan_objects": 4,
+            "dma_handleDma": 4,
+            "js-to-wasm:ii:i": 3,
+            "js:(program)": 2,
+            "active_layers": 2,
+            "run_frame": 2,
+            "dma_transferByte": 1,
+            "cpu_doOpcode": 1,
+            "js:profileFrames": 1,
+            "cpu_lda": 1,
+            "ppu_calculateMode7Starts": 1,
+            "save_state.command_export": 1,
+            "save_state": 1,
+            "js:run": 1
+          },
+          "callers": {
+            "snes_runCycles": {
+              "snes_runFrame": 184,
+              "snes_cpuIdle": 67,
+              "snes_syncCycles": 1,
+              "(unresolved)": 1,
+              "dma_doHdma": 4,
+              "cpu_runOpcode": 1,
+              "dma_initHdma": 1
+            }
+          }
+        },
+        {
+          "frames": 400,
+          "interval": 263,
+          "ms": 293.2999997138977,
+          "hits": {
+            "scan_tiles": 181,
+            "snes_runCycles": 163,
+            "simd_output": 88,
+            "apu_cycle": 46,
+            "dsp_cycle": 32,
+            "scan_affine": 25,
+            "snes_runFrame": 23,
+            "mode1_background": 22,
+            "apu_spcRead": 20,
+            "ppu_handleOPT": 20,
+            "cpu_runOpcode": 17,
+            "scan_render": 12,
+            "spc_doOpcode": 10,
+            "js:snapshot": 10,
+            "dma_doHdma": 9,
+            "cpu_runGroup": 8,
+            "ppu_putPixels": 7,
+            "spc_adrDpImm": 7,
+            "ppu_evaluateSprites": 7,
+            "snes_cpuIdle": 6,
+            "ppu_runLine": 6,
+            "js:changed": 5,
+            "spc_cmpm": 5,
+            "dsp_getSamples": 4,
+            "dma_handleDma": 4,
+            "js:(idle)": 3,
+            "scan_objects": 3,
+            "save_state": 2,
+            "active_layers": 2,
+            "js:(program)": 1,
+            "cpu_doOpcode": 1,
+            "js:run": 1,
+            "snes_cpuWrite": 1,
+            "js-to-wasm:ii:i": 1
+          },
+          "callers": {
+            "snes_runCycles": {
+              "snes_runFrame": 116,
+              "snes_cpuIdle": 39,
+              "dma_doHdma": 7,
+              "(unresolved)": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "raster-mix",
+      "runs": [
+        {
+          "frames": 400,
+          "interval": 173,
+          "ms": 446,
+          "hits": {
+            "scan_tiles": 487,
+            "snes_runCycles": 251,
+            "scan_scalar": 140,
+            "simd_output": 137,
+            "scan_objects": 109,
+            "ppu_evaluateSprites": 101,
+            "ppu_handleOPT": 76,
+            "scan_affine": 69,
+            "apu_cycle": 57,
+            "apu_spcRead": 40,
+            "dsp_cycle": 35,
+            "snes_runFrame": 33,
+            "spc_doOpcode": 29,
+            "scan_render": 18,
+            "ppu_putPixels": 17,
+            "cpu_runOpcode": 13,
+            "js:changed": 12,
+            "snes_cpuIdle": 12,
+            "spc_cmpm": 10,
+            "js:snapshot": 7,
+            "dma_doHdma": 7,
+            "mode1_background": 6,
+            "spc_adrDpImm": 6,
+            "cpu_runGroup": 6,
+            "active_layers": 4,
+            "js:(program)": 3,
+            "js:(idle)": 3,
+            "ppu_runLine": 3,
+            "js:(garbage collector)": 3,
+            "dma_handleDma": 2,
+            "snes_syncCycles": 2,
+            "snes_rread": 1,
+            "cpu_doOpcode": 1,
+            "audio_buffer.command_export": 1,
+            "snes_cpuWrite": 1,
+            "dsp_getSamples": 1,
+            "dsp_handleState": 1,
+            "save_state": 1,
+            "snes_read": 1,
+            "snes_handleState": 1,
+            "run_frame": 1,
+            "js:profileFrames": 1,
+            "js:run": 1,
+            "sh_handleBytes": 1,
+            "js-to-wasm:ii:i": 1
+          },
+          "callers": {
+            "snes_runCycles": {
+              "snes_runFrame": 179,
+              "snes_cpuIdle": 63,
+              "dma_doHdma": 6,
+              "(unresolved)": 3
+            }
+          }
+        },
+        {
+          "frames": 400,
+          "interval": 263,
+          "ms": 441.30000019073486,
+          "hits": {
+            "scan_tiles": 327,
+            "snes_runCycles": 146,
+            "scan_scalar": 120,
+            "simd_output": 106,
+            "ppu_evaluateSprites": 72,
+            "scan_objects": 54,
+            "scan_affine": 45,
+            "ppu_handleOPT": 37,
+            "apu_cycle": 36,
+            "dsp_cycle": 35,
+            "spc_doOpcode": 22,
+            "apu_spcRead": 21,
+            "snes_runFrame": 17,
+            "ppu_putPixels": 17,
+            "js:changed": 10,
+            "cpu_runOpcode": 9,
+            "scan_render": 8,
+            "snes_cpuIdle": 7,
+            "js:snapshot": 7,
+            "dma_doHdma": 6,
+            "mode1_background": 5,
+            "js:(program)": 2,
+            "cpu_doOpcode": 2,
+            "ppu_runLine": 2,
+            "spc_cmpm": 2,
+            "cpu_runGroup": 2,
+            "js:(garbage collector)": 2,
+            "js:(idle)": 1,
+            "js:evaluate": 1,
+            "cpu_lda": 1,
+            "sh_handleWordsS": 1,
+            "snes_cpuRead": 1,
+            "snes_syncCycles": 1,
+            "active_layers": 1,
+            "js-to-wasm:ii:i": 1,
+            "js:(anonymous)": 1
+          },
+          "callers": {
+            "snes_runCycles": {
+              "snes_runFrame": 106,
+              "snes_cpuIdle": 35,
+              "snes_syncCycles": 1,
+              "dma_doHdma": 4
+            },
+            "snes_cpuRead": {
+              "cpu_doOpcode": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "brr",
+      "runs": [
+        {
+          "frames": 400,
+          "interval": 173,
+          "ms": 235.10000038146973,
+          "hits": {
+            "snes_cpuRead": 297,
+            "dsp_cycle": 81,
+            "cpu_doOpcode": 68,
+            "apu_spcRead": 57,
+            "spc_doOpcode": 55,
+            "cpu_runGroup": 55,
+            "apu_cycle": 49,
+            "snes_rread": 45,
+            "snes_runCycles": 40,
+            "snes_cpuWrite": 31,
+            "cpu_adrDp": 20,
+            "cpu_ora": 19,
+            "cpu_doBranch": 14,
+            "snes_write": 13,
+            "cpu_sta": 11,
+            "spc_adrDp": 11,
+            "spc_movs": 8,
+            "js:snapshot": 7,
+            "apu_write": 5,
+            "js:(idle)": 4,
+            "ppu_runLine": 4,
+            "snes_runFrame": 4,
+            "js:(garbage collector)": 4,
+            "spc_doBranch": 2,
+            "js:(program)": 1,
+            "sh_handleBytesS": 1,
+            "dsp_getSamples": 1,
+            "dma_doHdma": 1,
+            "run_frame": 1,
+            "save_state": 1,
+            "js-to-wasm:ii:i": 1
+          },
+          "callers": {
+            "snes_runCycles": {
+              "snes_cpuRead": 32,
+              "snes_cpuWrite": 7,
+              "(unresolved)": 1
+            },
+            "snes_cpuRead": {
+              "cpu_runGroup": 91,
+              "(unresolved)": 40,
+              "cpu_ora": 11,
+              "cpu_adrDp": 55,
+              "cpu_doOpcode": 95,
+              "cpu_doBranch": 5
+            }
+          }
+        },
+        {
+          "frames": 400,
+          "interval": 263,
+          "ms": 232.59999990463257,
+          "hits": {
+            "snes_cpuRead": 203,
+            "dsp_cycle": 49,
+            "apu_cycle": 41,
+            "spc_doOpcode": 40,
+            "snes_rread": 37,
+            "cpu_doOpcode": 36,
+            "apu_spcRead": 35,
+            "cpu_runGroup": 29,
+            "snes_runCycles": 25,
+            "snes_cpuWrite": 25,
+            "cpu_adrDp": 17,
+            "cpu_sta": 10,
+            "cpu_ora": 8,
+            "apu_write": 6,
+            "cpu_doBranch": 6,
+            "spc_adrDp": 6,
+            "spc_movs": 4,
+            "js:snapshot": 4,
+            "js:(idle)": 3,
+            "ppu_runLine": 3,
+            "snes_runFrame": 3,
+            "js:(program)": 2,
+            "snes_write": 2,
+            "dsp_getSamples": 1,
+            "js-to-wasm:ii:i": 1
+          },
+          "callers": {
+            "snes_cpuRead": {
+              "cpu_doOpcode": 58,
+              "cpu_adrDp": 27,
+              "cpu_runGroup": 62,
+              "(unresolved)": 34,
+              "cpu_ora": 19,
+              "cpu_doBranch": 2,
+              "snes_runFrame": 1
+            },
+            "snes_runCycles": {
+              "snes_cpuRead": 22,
+              "(unresolved)": 2,
+              "cpu_doBranch": 1
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

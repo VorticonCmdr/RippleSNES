@@ -190,7 +190,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
             shutil.copyfile(Path(tmp) / 'player.wasm', scalar_trial)
         index = site / 'index.html'
         index.write_text(index.read_text().replace('<html ', '<html data-simd ', 1))
-    if profile:
+    if profile and version == 12:
         # Keep all experimental players separate from the G12 control.
         for name in ('clock', 'read', 'clock-read', 'bulk', 'clock-read-bulk',
                      'blank', 'clock-read-bulk-blank'):
@@ -227,6 +227,7 @@ if __name__ == '__main__':
     parser.add_argument('--simd', choices=bus.INTRINSICS, help='build a G6 hybrid site with SIMD and scalar fallback')
     parser.add_argument('--g8', action='store_true', help='build the time and audio matrix')
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
+    parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
     parser.add_argument('--g18', action='store_true', help='build the G17 player with scanline priority reuse')
     parser.add_argument('--g18-pair', action='store_true', help='build isolated G17 and G18 sites for comparison')
@@ -259,7 +260,7 @@ if __name__ == '__main__':
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
     players = [n for n in range(10, 19) if getattr(args, f'g{n}')]
     pairs = [n for n in range(13, 19) if getattr(args, f'g{n}_pair')]
-    selections = len(stages + players + pairs) + args.lab + args.overall + args.profile
+    selections = len(stages + players + pairs) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')
     if selections:
@@ -276,6 +277,12 @@ if __name__ == '__main__':
         worker_site(root / 'site', version,
                     line_probe=root / 'lines.wasm' if args.g15_pair else None,
                     scalar_trial=root / 'scalar-trial.wasm' if args.g18_pair else None)
+    elif args.overall_g18:
+        from lab.render import compile_player
+        root = ROOT / 'build/overall-g18'
+        build(root / 'stock')
+        worker_site(root / 'g18', 18, profile=True)
+        compile_player('split', g18=True, dest=root / 'split')
     elif args.overall:
         build(ROOT / 'build/overall/stock')
         worker_site(ROOT / 'build/overall/g12', 12)

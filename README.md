@@ -7,13 +7,16 @@ to build the player. See the [G0–G18 work plan](docs/work-plan.md).
 
 ## Overall performance
 
-On Apple M1 Max in Chrome, G12 SIMD ran the four original replays
-5.52× as fast as stock LakeSnes Wasm, or 5.36× with rewind history.
-See the [overall comparison](docs/overall-results.md) for the broader
-three-browser suite, controls, raw timings and reproduction commands.
-The [G12 profile](docs/profile-results.md) measures where execution time
-goes and tests further clock, memory, rewind and rendering changes in
-isolated builds. [G13](docs/g13-results.md) includes the clock and
+In Chrome on Apple M1 Max, G18 reached **6.58× the throughput of the
+original LakeSnes Wasm**, or **6.50× with rewind history**, on four
+recordings of NTSC Lemmings. See the [G18 benchmark and profile](docs/overall-g18.md)
+for the three-browser comparison, workload limits and hot functions.
+The [interactive charts](docs/overall-g18.html) open offline.
+
+The [G12 comparison](docs/overall-results.md) measured 5.52× on the
+same recordings, or 5.36× with rewind. The [G12 profile](docs/profile-results.md)
+measures where execution time goes and tests clock, memory, rewind
+and rendering changes in isolated builds. [G13](docs/g13-results.md) includes the clock and
 memory changes and improves replay throughput by another 12.1% over
 G12 with history. [G14](docs/g14-results.md) adds bulk snapshot writes
 and gained 2.6% over G13 on those replays. [G15](docs/g15-results.md)

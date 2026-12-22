@@ -70,9 +70,9 @@ def prepare(variant, core):
             getattr(render_trials, name)(core, edit)
 
 
-def compile_player(variant):
-    dest = OUT / variant
-    g18 = variant == 'priorities'
+def compile_player(variant, *, g18=False, dest=None):
+    dest = dest or OUT / variant
+    g18 = g18 or variant == 'priorities'
     build(dest, variant='direct', tools=True, compat=True, shortcuts=True, bulk=True,
           blank=True, sprite_groups=g18, palette=g18, reuse_priorities=g18,
           video='compact', options=bus.ALL, ppu=bus.COMPOSITION['compose'],

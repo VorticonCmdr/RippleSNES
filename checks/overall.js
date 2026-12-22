@@ -6,12 +6,14 @@ import { normalizedPixels } from '../lab/pixels.js'
 import { playback } from '../web/playback.js'
 import { cartridge } from './cartridge.js'
 
-const wasm = (file) => readFileSync('build/overall/' + file + '.wasm', 'base64')
-const simd = wasm('g12/player-simd')
+const release = process.env.RIPPLE_OVERALL || 'g12'
+const root = release === 'g18' ? 'build/overall-g18/' : 'build/overall/'
+const wasm = (file) => readFileSync(root + file + '.wasm', 'base64')
+const simd = wasm(release + '/player-simd')
 const options = {
   images: [
     ['stock', wasm('stock/player')],
-    ['scalar', wasm('g12/player')],
+    ['scalar', wasm(release + '/player')],
     ['simd', simd],
     ['rewind', simd],
   ],
@@ -30,7 +32,10 @@ test('overall bench excludes warmup and rejects incorrect pictures and samples',
   globalThis.window = { playback, normalizedPixels }
   try {
     const stats = await measure(options)
-    assert.deepEqual(stats.map((s) => s.name), options.images.map(([name]) => name))
+    assert.deepEqual(
+      stats.map((s) => s.name),
+      options.images.map(([name]) => name),
+    )
     for (const row of stats) {
       assert.equal(row.times.length, 2)
       assert.ok(row.times.every((t) => t > 0))

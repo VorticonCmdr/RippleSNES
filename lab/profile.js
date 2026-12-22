@@ -3,12 +3,14 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { cpus } from 'node:os'
 import { parseArgs } from 'node:util'
 import { launch } from './engine.js'
-import { select, sha } from './suite.js'
+import { padText, select, sha } from './suite.js'
 import { playback } from '../web/playback.js'
 
 const { values } = parseArgs({
   options: {
     render: { type: 'string' },
+    g18: { type: 'boolean' },
+    match: { type: 'string' },
     cases: { type: 'string' },
     manifest: { type: 'string' },
     scalar: { type: 'boolean' },
@@ -17,15 +19,20 @@ const { values } = parseArgs({
     blocks: { type: 'string', default: '4' },
   },
 })
-const { render } = values
+const { render, g18 } = values
 if (render && (!['release', 'split'].includes(render) || values.scalar || values.core))
-  throw Error('--render takes release or split and uses G15 SIMD with rewind')
-const root = render ? 'build/render/' + render : 'build/profile'
+  throw Error('--render takes release or split and uses SIMD with rewind')
+const split = render === 'split'
+const root = g18
+  ? 'build/overall-g18/' + (split ? 'split' : 'g18')
+  : render
+    ? 'build/render/' + render
+    : 'build/profile'
 const label =
   (values.blocks === 'all' ? 'full-' : 'mixed-') +
   (values.scalar ? 'scalar' : 'simd') +
   (values.core ? '-core' : '-rewind')
-const suffix = values.scalar || render ? '' : '-simd'
+const suffix = values.scalar || split || (render && !g18) ? '' : '-simd'
 const bytes = (name) => readFileSync(root + '/' + name + suffix + '.wasm')
 const player = bytes('player')
 const named = bytes('named')
@@ -37,10 +44,10 @@ if (
 const inputs = select(
   values.manifest,
   values.cases,
-  render
+  render && !g18
     ? ['lo-tiles-ntsc', 'hi-modes-pal', 'layer-mix', 'raster-mix']
     : ['cpu-loop', 'bus-copy', 'dma-stream', 'lo-tiles-ntsc', 'hi-modes-pal', 'raster-mix', 'brr'],
-  { g9: true },
+  { g9: true, g18 },
 )
 if (new Set(inputs.map((w) => w.id)).size !== inputs.length) throw Error('Use distinct workloads')
 const warmup = 600
@@ -49,9 +56,45 @@ const blocks = values.blocks === 'all' ? null : Number(values.blocks)
 if (![repeats, blocks ?? 1].every((n) => Number.isSafeInteger(n) && n > 0))
   throw Error('Expected positive counts')
 
-async function sample(browser, item, round, interval) {
+function frameLimit(item) {
   const end = blocks === null ? Math.floor(item.frames.length / 100) * 100 : warmup + 100 * blocks
   if (end > item.frames.length || end <= warmup) throw Error('Insufficient input for ' + item.id)
+  return end
+}
+
+// Validate against the local, unsanitized timing report before sampling.
+// Only the profile build differs when separating inlined renderer stages.
+const match = values.match === undefined ? null : JSON.parse(readFileSync(values.match))
+if (match) {
+  const target = values.scalar ? 'scalar' : 'simd'
+  const release = split ? readFileSync('build/overall-g18/g18/player-simd.wasm') : player
+  if (
+    !g18 ||
+    match.release !== 'g18' ||
+    match.engine !== 'chrome' ||
+    match.modules[target].sha256 !== sha(release) ||
+    match.warmup !== warmup ||
+    match.workloads.length !== inputs.length ||
+    match.repeats !== repeats ||
+    match.playback !== sha(readFileSync('web/playback.js'))
+  )
+    throw Error('Expected a matching local G18 Chrome benchmark')
+  for (const [i, item] of inputs.entries()) {
+    const row = match.workloads[i]
+    if (
+      item.id !== row.id ||
+      item.mapper !== row.mapper ||
+      item.pal !== row.pal ||
+      frameLimit(item) !== row.frames ||
+      sha(item.rom) !== row.rom ||
+      sha(padText(item.frames.slice(0, row.frames))) !== row.pads
+    )
+      throw Error('Benchmark inputs differ for ' + item.id)
+  }
+}
+
+async function sample(browser, item, round, interval) {
+  const end = frameLimit(item)
   const page = await browser.newPage()
   try {
     const session = await page.context().newCDPSession(page)
@@ -116,10 +159,30 @@ function summarize(profile) {
   return Object.fromEntries([...hits].sort((a, b) => b[1] - a[1]))
 }
 
+// Keep immediate Wasm callers for the hottest shared helpers. These
+// subdivide the leaf hits above and never add to the subsystem totals.
+function callers(profile) {
+  const parent = new Map()
+  const byId = new Map(profile.nodes.map((n) => [n.id, n.callFrame]))
+  for (const n of profile.nodes) for (const id of n.children ?? []) parent.set(id, n.callFrame)
+  const targets = new Set(['snes_cpuRead', 'snes_runCycles', 'memcpy'])
+  const result = {}
+  for (const id of profile.samples) {
+    const leaf = byId.get(id)
+    if (!leaf.url.startsWith('wasm://') || !targets.has(leaf.functionName)) continue
+    const site = parent.get(id)
+    const name = site?.url.startsWith('wasm://') ? site.functionName : '(unresolved)'
+    const row = (result[leaf.functionName] ??= {})
+    row[name] = (row[name] ?? 0) + 1
+  }
+  return result
+}
+
 mkdirSync(root + '/' + label, { recursive: true })
 const browser = await launch('chrome', root)
 const report = {
   label,
+  ...(g18 && { version: 'g18', baseline: match?.baseline }),
   render,
   chrome: browser.version(),
   cpu: cpus()[0].model,
@@ -129,6 +192,8 @@ const report = {
   workloads: [],
 }
 try {
+  if (match && (match.version !== report.chrome || match.cpu !== report.cpu))
+    throw Error('Benchmark used a different Chrome version or CPU')
   for (const item of inputs) {
     const runs = []
     for (let round = 0; round < repeats; round++) {
@@ -139,7 +204,7 @@ try {
         [173, 263][round % 2],
       )
       const hits = summarize(profile)
-      runs.push({ frames, interval, ms, hits })
+      runs.push({ frames, interval, ms, hits, ...(g18 && { callers: callers(profile) }) })
       console.log(item.id, round, frames, profile.samples.length, (ms / frames).toFixed(3))
     }
     report.workloads.push({ id: item.id, runs })

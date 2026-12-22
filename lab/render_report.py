@@ -1,4 +1,4 @@
-"""Summarize exclusive G15 samples, path counts and unprofiled comparisons."""
+"""Summarize exclusive renderer samples, path counts and unprofiled comparisons."""
 from collections import Counter
 import json
 from pathlib import Path
@@ -21,7 +21,7 @@ STAGES = {
 def breakdown(runs):
     _, leaves = aggregate(runs)
     bins = {stage: sum(leaves[k] for k in names) for stage, names in STAGES.items()}
-    video = sum(v for k, v in leaves.items() if category(k) == 'Video' or k == 'window_spans')
+    video = sum(v for k, v in leaves.items() if category(k) == 'Video')
     return video, bins
 
 
@@ -37,7 +37,8 @@ def rows(data):
 def profile(root, label):
     def read(name):
         return json.loads((root / name / f'{label}-simd-rewind.json').read_text())
-    original, diagnostic = read('release'), read('split')
+    original = read('g18' if (root / 'g18').is_dir() else 'release')
+    diagnostic = read('split')
     a, b = rows(original), rows(diagnostic)
     if a.keys() != b.keys() or original['chrome'] != diagnostic['chrome']:
         raise ValueError('Mismatched sampling workloads or browser versions')
@@ -51,6 +52,8 @@ def profile(root, label):
         video, bins = breakdown(b[key])
         values = [breakdown(a[key])[0], video, *bins.values(), video - sum(bins.values())]
         print(f'{key:<16}', *(f'{x:7.2f}' for x in values))
+    if original.get('version') == 'g18':
+        return
     counts = json.loads((root / f'{label}-counts.json').read_text())
     assert counts['release'] == original['release']
     total = Counter()
@@ -77,7 +80,9 @@ def trials(path):
 if __name__ == '__main__':
     root = Path(sys.argv[1] if len(sys.argv) > 1 else 'build/render')
     for label in ('full', 'mixed'):
-        if (root / f'{label}-counts.json').exists():
+        have_pair = all((root / variant / f'{label}-simd-rewind.json').exists()
+                        for variant in ('g18', 'split'))
+        if (root / f'{label}-counts.json').exists() or have_pair:
             profile(root, label)
         for path in sorted(root.glob(f'*-{label}.json')):
             trials(path)

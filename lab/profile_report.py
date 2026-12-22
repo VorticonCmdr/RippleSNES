@@ -8,15 +8,16 @@ GROUPS = ('Video', 'Clock', 'Bus', 'CPU', 'SPC/APU', 'DSP', 'DMA', 'History', 'O
 
 
 def category(name):
-    if (name.startswith(('sh_', 'save_state', 'snes_saveState', 'js:snapshot', 'js:changed'))
+    if (name.startswith(('sh_', 'save_state', 'snes_saveState', 'snes_writeState',
+                         'js:snapshot', 'js:changed'))
             or name.endswith('_handleState')):
         return 'History'
     if name.startswith(('ppu_', 'snes_setPixels', 'scan_', 'mode1_', 'simd_output',
-                        'active_layers', 'sprite_lists', 'visible_sprites')):
+                        'active_layers', 'window_spans', 'sprite_lists', 'visible_sprites')):
         return 'Video'
     if name.startswith(('snes_runCycles', 'snes_runCycle', 'clock_')):
         return 'Clock'
-    if name.startswith(('snes_cpu', 'snes_read', 'snes_write', 'cart_', 'input_')):
+    if name.startswith(('snes_cpu', 'snes_read', 'snes_rread', 'snes_write', 'cart_', 'input_')):
         return 'Bus'
     if name.startswith(('cpu_', 'snes_runFrame')):
         return 'CPU'
@@ -42,6 +43,21 @@ def aggregate(runs):
     return groups, leaves
 
 
+def caller_shares(runs, leaf):
+    # Normalize with the same weights as aggregate, then take shares within
+    # one helper. These are sample proportions, not dynamic call counts.
+    callers = Counter()
+    for r in runs:
+        scale = r['ms'] / sum(r['hits'].values())
+        counts = r['callers'].get(leaf, {})
+        if sum(counts.values()) != r['hits'].get(leaf, 0):
+            raise ValueError(f'Incomplete caller counts for {leaf}')
+        for name, count in counts.items():
+            callers[name] += count * scale
+    total = sum(callers.values())
+    return [(name, 100 * cost / total) for name, cost in callers.most_common()]
+
+
 def report(path):
     data = json.loads(path.read_text())
     rows = {w['id']: w['runs'] for w in data['workloads']}
@@ -57,6 +73,10 @@ def report(path):
         print(f'{label:<19}', *(f'{groups[k]:8.1f}' for k in GROUPS))
     _, leaves = aggregate(runs)
     print('Top leaves (%)', ', '.join(f'{k} {v:.1f}' for k, v in leaves.most_common(14)))
+
+    for leaf in sorted({k for r in runs for k in r.get('callers', {})}):
+        top = caller_shares(runs, leaf)[:6]
+        print(f'Callers of {leaf} (%)', ', '.join(f'{k} {v:.1f}' for k, v in top))
 
 
 if __name__ == '__main__':

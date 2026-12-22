@@ -20,6 +20,7 @@ const { values } = parseArgs({
     g8: { type: 'boolean' },
     g9: { type: 'boolean' },
     overall: { type: 'boolean' },
+    release: { type: 'string' },
     trials: { type: 'boolean' },
     render: { type: 'boolean' },
     g13: { type: 'boolean' },
@@ -39,7 +40,9 @@ const { values } = parseArgs({
     blocks: { type: 'string', default: '4' },
   },
 })
-const { original, trials, render, scalar } = values
+const { original, trials, render, scalar, release = 'g12' } = values
+if (values.release !== undefined && (!values.overall || !['g12', 'g18'].includes(release)))
+  throw Error('--release requires --overall and takes g12 or g18')
 const pairs = ['g13', 'g14', 'g15', 'g16', 'g17', 'g18'].filter((key) => values[key])
 const [pair] = pairs
 const previous = render ? 'g15' : pair ? 'g' + (Number(pair.slice(1)) - 1) : 'g12'
@@ -72,7 +75,7 @@ function comparison() {
   if (render) return { root: 'build/render', variants: ['stock', ...trialNames], stage: 'overall' }
   if (trials) return { root: 'build/profile', variants: ['stock', ...trialNames], stage: 'overall' }
   return {
-    root: 'build/overall',
+    root: release === 'g18' ? 'build/overall-g18' : 'build/overall',
     variants: ['stock', 'scalar', 'simd', 'rewind'],
     stage: 'overall',
   }
@@ -133,8 +136,8 @@ const finalPaths = pair
           ? out + '/player-simd.wasm'
           : original || out + '/stock/player.wasm',
       ...Object.fromEntries(trialNames.map((name) => [name, out + '/' + name + '/player.wasm'])),
-      scalar: out + '/g12/player.wasm',
-      simd: out + '/g12/player-simd.wasm',
+      scalar: out + '/' + release + '/player.wasm',
+      simd: out + '/' + release + '/player-simd.wasm',
     }
 const modules = Object.fromEntries(
   variants
@@ -193,6 +196,7 @@ for (const engine of values.engines.split(',')) {
       span,
       repeats,
       modules: meta,
+      ...(values.overall && values.release && { release }),
       ...(overall && {
         baseline: comparePlayback
           ? previous.toUpperCase() + (scalar ? ' scalar' : ' SIMD') + ' with rewind'

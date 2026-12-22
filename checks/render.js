@@ -4,11 +4,15 @@ import { readFileSync } from 'node:fs'
 import { suite, videoSwitch } from '../lab/suite.js'
 import { playback } from '../web/playback.js'
 
-const variants = ['release', 'split', 'counts', 'sprites', 'palette', 'setup', 'combined']
-const modules = variants.map(
-  (name) => new WebAssembly.Module(readFileSync('build/render/' + name + '/player.wasm')),
-)
-const cases = suite(null, { g9: true })
+const g18 = process.env.RIPPLE_OVERALL === 'g18'
+const variants = g18
+  ? ['g18/player-simd', 'g18/named-simd', 'split/player', 'split/named']
+  : ['release', 'split', 'counts', 'sprites', 'palette', 'setup', 'combined'].map(
+      (v) => v + '/player',
+    )
+const root = g18 ? 'build/overall-g18/' : 'build/render/'
+const modules = variants.map((name) => new WebAssembly.Module(readFileSync(root + name + '.wasm')))
+const cases = suite(null, { g9: true, g18 })
 // Keep switching modes and rewriting CGRAM in VBlank. A state exchange
 // across frames must restore the decoded palette as well as the raw words.
 const rom = videoSwitch(true)
@@ -31,8 +35,9 @@ function pixels(c) {
   return Buffer.from(c.memory.buffer, c.framebuffer(), c.frame_width() * c.frame_height() * 4)
 }
 
+const label = g18 ? ' matches G18 across diagnostics' : ' matches G15 across diagnostics and trials'
 for (const item of cases)
-  test(item.id + ' matches G15 across all diagnostics and trials', () => {
+  test(item.id + label, () => {
     const players = modules.map((m) => open(m, item))
     function compare(frame) {
       const samples = players.map(({ t }) => t.run(...item.frames[frame]))

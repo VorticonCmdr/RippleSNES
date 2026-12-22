@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RippleSNES G18 · Performance explorer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#163447;background:#f3f6f7;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1080px,100%);margin:auto;padding:32px 26px}
+header,.controls,.headline{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #ccd9de;padding-bottom:16px}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,31px);letter-spacing:-.04em}h2{font-size:18px;letter-spacing:-.02em}
+small,.note,footer{color:#486273;font-size:13px}
+.controls{margin:20px 0}
+label{font-weight:600;display:flex;align-items:center;gap:10px}
+select{appearance:auto;background:white;color:inherit;font:inherit;font-weight:500;max-width:100%;padding:8px 12px;border:1px solid #b6c8cf;border-radius:6px}
+select:focus-visible{outline:3px solid #117567}
+.headline{background:#12384b;color:white;border-radius:12px;padding:20px 24px;gap:32px}
+.metric{display:grid;font-size:14px;color:#c5dce2}
+.metric b{color:#fff;font-size:30px;font-weight:650;line-height:1.3}
+.metric:first-child b{color:#80ead2}
+#scope{margin-left:auto;text-align:right;font-size:14px;color:#d4e4e9}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:15px}
+section{background:white;border:1px solid #dce5e8;border-radius:12px;padding:20px}
+.rows{display:grid;gap:12px;margin:17px 0 12px}
+.row{display:grid;grid-template-columns:minmax(114px,34%) 1fr 64px;gap:10px;align-items:center;font-size:14px}
+.row span:first-child{overflow-wrap:anywhere}
+.row span:last-child{text-align:right;font-weight:600}
+.track{height:12px;background:#edf2f4;border-radius:2px;overflow:hidden}
+.track i{display:block;height:100%;background:#167869}
+#times .track{height:20px}
+#leaves .row{grid-template-columns:minmax(130px,47%) 1fr 52px;font:13px ui-monospace,monospace}
+#leaves .track i{background:#446693}
+#stages .track i{background:#9e602a}
+footer{padding:18px 2px}
+@media(max-width:780px){
+main{padding:16px 12px}.grid{grid-template-columns:1fr}section{padding:16px}.headline{padding:18px;gap:15px}
+#scope{margin:0;text-align:left;width:100%}.metric b{font-size:24px}.row{font-size:13px}
+label{width:100%;justify-content:space-between}select{max-width:72%}
+}
+</style>
+<main>
+<header><h1>RippleSNES G18 <span style="font-weight:400">/ Performance</span></h1><small>Chrome 159 &nbsp;·&nbsp; Apple M1 Max &nbsp;·&nbsp; Wasm</small></header>
+<div class="controls">
+<label>Suite <select id="suite"><option value="full">Recorded play</option><option value="mixed">Mixed workloads</option></select></label>
+<label>Workload <select id="case"></select></label>
+</div>
+<div class="headline" aria-live="polite">
+<div class="metric"><b id="gain"></b>Speedup with rewind</div>
+<div class="metric"><b id="core"></b>SIMD core speedup</div>
+<div class="metric"><b id="saved"></b>Saved per frame with rewind</div>
+<div id="scope"></div>
+</div>
+<div class="grid">
+<section><h2>Time per frame</h2><p class="note">Mean milliseconds per frame, lower is better</p><div id="times" class="rows"></div><p id="control" class="note"></p></section>
+<section><h2>Time by subsystem</h2><p class="note">G18 SIMD with rewind · share of the whole run</p><div id="groups" class="rows"></div><p class="note">Bus functions include inlined clock work. Audio is split into SPC/APU and DSP.</p></section>
+<section><h2>Hottest functions</h2><p class="note">G18 SIMD with rewind · exclusive sample shares</p><div id="leaves" class="rows"></div><p class="note">Each sample counts once. Inlined operations appear in the function that contains them.</p></section>
+<section><h2>Inside video rendering</h2><p class="note">Separate diagnostic build · share of the whole run</p><div id="stages" class="rows"></div><p class="note">Keeping renderer functions separate changes code generation. Use these estimates to compare stages within this panel.</p></section>
+</div>
+<footer>Times exclude startup, presentation and audio delivery. The profile uses separate, warmed sampling runs. All shares use elapsed-time weighting. Each chart scales to its largest bar. The four recordings cover one NTSC game, Lemmings.</footer>
+</main>
+<script type="application/json" id="data">{"full":[{"title":"All four recordings","times":[4.71425641,1.10267094,0.71594017,0.72552564],"frames":23400,"groups":[["Video",26.86224],["Bus",25.94247],["CPU",17.94019],["SPC/APU",13.24564],["DSP",6.45855],["Clock",4.95272],["DMA",3.27821],["History",0.97185],["Other",0.34812]],"leaves":[["ppu_runLine",25.11626],["snes_cpuRead",23.27094],["cpu_doOpcode",6.52988],["dsp_cycle",6.29969],["snes_runCycles",4.95272],["apu_cycle",4.19519],["cpu_runGroup",4.07042]],"stages":[["Backgrounds",13.47796],["Color output",10.58607],["Other video",1.63592],["Line setup",1.39314],["Sprite evaluation",1.13236],["Sprite overlay",0.76444]]},{"title":"Level 1 win","times":[5.0422,1.03078571,0.72264286,0.7322],"frames":7000,"groups":[["Bus",26.05532],["Video",25.96106],["CPU",16.32035],["SPC/APU",13.00232],["DSP",6.45733],["Clock",6.42803],["DMA",4.47193],["History",0.98012],["Other",0.32354]],"leaves":[["ppu_runLine",24.27694],["snes_cpuRead",23.30039],["cpu_doOpcode",6.61848],["snes_runCycles",6.42803],["dsp_cycle",6.28455],["apu_cycle",4.23495],["spc_doOpcode",3.96632]],"stages":[["Color output",11.77539],["Backgrounds",9.73204],["Line setup",1.65698],["Other video",1.47004],["Sprite evaluation",1.23614],["Sprite overlay",0.87927]]},{"title":"Two players","times":[4.75921429,1.09557143,0.70139286,0.71103571],"frames":2800,"groups":[["Bus",27.01494],["Video",25.42829],["CPU",18.05765],["SPC/APU",13.44833],["DSP",6.04871],["Clock",5.19314],["DMA",3.46619],["History",0.90144],["Other",0.4413]],"leaves":[["ppu_runLine",24.34035],["snes_cpuRead",23.54301],["cpu_doOpcode",7.1249],["dsp_cycle",5.79284],["snes_runCycles",5.19314],["apu_cycle",4.56642],["cpu_runGroup",3.90067]],"stages":[["Backgrounds",11.22767],["Color output",10.57565],["Line setup",1.48746],["Sprite evaluation",1.47444],["Other video",1.24099],["Sprite overlay",0.87358]]},{"title":"Password","times":[4.32404167,1.06220833,0.64858333,0.65891667],"frames":2400,"groups":[["Bus",29.85079],["Video",21.59573],["CPU",18.27894],["SPC/APU",13.86294],["DSP",6.64752],["Clock",4.60884],["DMA",3.49315],["History",1.14555],["Other",0.51654]],"leaves":[["snes_cpuRead",24.87986],["ppu_runLine",19.79536],["dsp_cycle",6.39762],["cpu_doOpcode",6.14968],["cpu_runGroup",4.81814],["apu_cycle",4.75367],["snes_runCycles",4.60884]],"stages":[["Backgrounds",9.91015],["Color output",9.69616],["Other video",1.41365],["Line setup",1.04143],["Sprite evaluation",0.47225],["Sprite overlay",0.27264]]},{"title":"Boot and title","times":[4.58166964,1.15804464,0.72982143,0.73925],"frames":11200,"groups":[["Video",28.76949],["Bus",24.86695],["CPU",18.84318],["SPC/APU",13.22835],["DSP",6.52174],["Clock",4.05348],["DMA",2.45777],["History",0.95046],["Other",0.30859]],"leaves":[["ppu_runLine",26.83756],["snes_cpuRead",22.87941],["dsp_cycle",6.41221],["cpu_doOpcode",6.405],["spc_doOpcode",4.18184],["cpu_runGroup",4.15388],["snes_runCycles",4.05348]],"stages":[["Backgrounds",16.91237],["Color output",10.03983],["Other video",1.86903],["Line setup",1.2779],["Sprite evaluation",1.11224],["Sprite overlay",0.76106]]}],"mixed":[{"title":"All eight workloads","times":[3.3041875,0.81171875,0.6025625,0.62103125],"frames":6400,"groups":[["Video",30.97423],["Bus",18.04116],["SPC/APU",13.04513],["CPU",12.52766],["Clock",12.27232],["DSP",5.74008],["DMA",4.64122],["History",1.52482],["Other",1.23338]],"leaves":[["ppu_runLine",27.92847],["snes_cpuRead",14.67824],["snes_runCycles",12.27232],["dsp_cycle",5.62349],["apu_cycle",5.13402],["cpu_doOpcode",3.98725],["snes_dmaSpan",3.34352]],"stages":[["Backgrounds",16.86855],["Color output",7.57927],["Other video",2.88194],["Sprite evaluation",1.68706],["Line setup",1.42326],["Sprite overlay",1.35106]]},{"title":"Level 1 excerpt","times":[3.999625,1.10725,0.646875,0.660375],"frames":800,"groups":[["Bus",28.62884],["Video",20.93832],["CPU",20.75475],["SPC/APU",13.34441],["DSP",8.48856],["Clock",3.93415],["DMA",1.75259],["Other",1.12653],["History",1.03184]],"leaves":[["snes_cpuRead",24.14013],["ppu_runLine",19.73837],["dsp_cycle",8.29533],["cpu_doOpcode",6.14276],["cpu_runGroup",4.79981],["apu_cycle",4.53895],["snes_runCycles",3.93415]],"stages":[["Backgrounds",10.21008],["Color output",7.89141],["Line setup",0.98972],["Other video",0.94051],["Sprite evaluation",0.04746],["Sprite overlay",0]]},{"title":"CPU loop","times":[1.818,0.465875,0.462625,0.472375],"frames":800,"groups":[["Bus",39.23635],["CPU",30.44926],["SPC/APU",15.80827],["DSP",5.58414],["Clock",5.0363],["Other",1.73843],["History",1.36128],["Video",0.78596],["DMA",0]],"leaves":[["snes_cpuRead",33.00946],["cpu_doOpcode",13.522],["cpu_runGroup",8.85037],["apu_cycle",6.7281],["snes_cpuIdle",6.15946],["dsp_cycle",5.4809],["snes_runCycles",5.0363]],"stages":[["Line setup",0.81349],["Backgrounds",0],["Color output",0],["Sprite evaluation",0],["Sprite overlay",0],["Other video",0.0]]},{"title":"Memory copy","times":[1.879,0.46775,0.463375,0.495375],"frames":800,"groups":[["Bus",48.72057],["CPU",21.77603],["SPC/APU",12.66806],["Clock",6.10685],["DSP",6.10685],["History",2.49186],["Other",1.62645],["Video",0.33761],["DMA",0.16571]],"leaves":[["snes_cpuRead",43.82884],["cpu_doOpcode",11.63694],["apu_cycle",6.53054],["snes_runCycles",6.10685],["dsp_cycle",6.03933],["cpu_runGroup",4.78116],["snes_cpuWrite",3.85441]],"stages":[["Line setup",1.23795],["Backgrounds",0],["Color output",0],["Sprite evaluation",0],["Sprite overlay",0],["Other video",0.0]]},{"title":"Continuous DMA","times":[1.84675,0.464375,0.465,0.4755],"frames":800,"groups":[["DMA",39.88587],["Video",28.35836],["SPC/APU",16.72704],["Clock",6.19816],["DSP",4.99814],["Other",1.63255],["History",1.26659],["Bus",0.73316],["CPU",0.20014]],"leaves":[["snes_dmaSpan",33.15469],["ppu_write",27.42464],["apu_cycle",7.6314],["snes_runCycles",6.19816],["dsp_cycle",4.63135],["spc_doOpcode",3.26552],["dma_doHdma",3.2651]],"stages":[["Other video",24.87143],["Line setup",1.17645],["Backgrounds",0],["Color output",0],["Sprite evaluation",0],["Sprite overlay",0]]},{"title":"NTSC tiles","times":[3.739375,0.915875,0.512625,0.536875],"frames":800,"groups":[["Video",39.30912],["Clock",28.69251],["SPC/APU",12.88182],["CPU",6.92233],["DSP",6.04624],["History",2.19094],["Bus",1.55619],["Other",1.28843],["DMA",1.11242]],"leaves":[["ppu_runLine",39.30912],["snes_runCycles",28.69251],["dsp_cycle",6.04624],["apu_cycle",5.42398],["snes_runFrame",4.46613],["apu_spcRead",3.53471],["spc_doOpcode",2.78678]],"stages":[["Backgrounds",24.32985],["Color output",11.27618],["Line setup",2.70967],["Sprite evaluation",1.83563],["Sprite overlay",0.84482],["Other video",0.0]]},{"title":"PAL modes","times":[4.293625,1.0225,0.679875,0.699625],"frames":800,"groups":[["Video",43.94916],["Clock",25.65096],["SPC/APU",12.21506],["CPU",7.20906],["DSP",4.82142],["History",1.97498],["DMA",1.95125],["Bus",1.30918],["Other",0.91893]],"leaves":[["ppu_runLine",43.44289],["snes_runCycles",25.65096],["dsp_cycle",4.68431],["apu_cycle",4.4549],["snes_runFrame",4.20177],["apu_spcRead",4.17672],["spc_doOpcode",2.38764]],"stages":[["Backgrounds",33.83142],["Color output",9.66574],["Line setup",2.59226],["Sprite evaluation",1.07647],["Other video",0.94464],["Sprite overlay",0.37346]]},{"title":"Raster effects","times":[6.939,1.483625,1.022375,1.051375],"frames":800,"groups":[["Video",69.69766],["Clock",13.50509],["SPC/APU",6.85974],["CPU",3.79723],["DSP",2.80233],["History",1.08717],["Other",0.82677],["DMA",0.75022],["Bus",0.67378]],"leaves":[["ppu_runLine",68.87078],["snes_runCycles",13.50509],["apu_cycle",3.00111],["dsp_cycle",2.7104],["apu_spcRead",1.95996],["snes_runFrame",1.74558],["cpu_runOpcode",1.20951]],"stages":[["Backgrounds",36.98574],["Color output",18.09747],["Sprite evaluation",6.13998],["Sprite overlay",5.58121],["Other video",1.24868],["Line setup",1.21901]]},{"title":"BRR audio","times":[1.918125,0.5665,0.56775,0.57675],"frames":800,"groups":[["Bus",44.30057],["SPC/APU",20.16551],["CPU",18.33683],["DSP",9.18169],["Clock",4.43853],["Other",1.35886],["History",1.27586],["Video",0.94215],["DMA",0]],"leaves":[["snes_cpuRead",34.34191],["dsp_cycle",9.18169],["spc_doOpcode",6.85329],["snes_rread",6.7686],["cpu_doOpcode",6.29711],["apu_cycle",5.74009],["cpu_runGroup",5.1051]],"stages":[["Line setup",0.47105],["Backgrounds",0],["Color output",0],["Sprite evaluation",0],["Sprite overlay",0],["Other video",0.0]]}]}</script>
+<script>
+const el = id => document.getElementById(id)
+const data = JSON.parse(el('data').textContent)
+const suite = el('suite'), choice = el('case')
+function chart(id, pairs, timing=false) {
+  const max = Math.max(...pairs.map(row=>row[1]))
+  el(id).replaceChildren(...pairs.map(([label, value, color])=>{
+    const row = document.createElement('div')
+    row.className='row'
+    const name=document.createElement('span'), track=document.createElement('span')
+    const bar=document.createElement('i'), num=document.createElement('span')
+    name.textContent=label
+    num.textContent=timing ? value.toFixed(3) : value.toFixed(1)+'%'
+    track.className='track'
+    bar.style.width=(max ? 100*value/max : 0)+'%'
+    if (color) bar.style.background=color
+    track.append(bar)
+    row.append(name,track,num)
+    return row
+  }))
+}
+function update() {
+  const isFull=suite.value==='full'
+  const {times,frames,groups,leaves,stages}=data[suite.value][choice.selectedIndex]
+  const [base,scalar,simd,rewind]=times
+  el('gain').textContent=(base/rewind).toFixed(2)+'×'
+  el('core').textContent=(base/simd).toFixed(2)+'×'
+  el('saved').textContent=(base-rewind).toFixed(3)+' ms'
+  el('scope').textContent=frames.toLocaleString('en-US')+' timed frames per path'
+  el('control').textContent=isFull ?
+    'The baseline is the archived LakeSnes Wasm player. Rewind adds periodic snapshots and battery checks to G18 SIMD.' :
+    'The baseline is G0 with the stock LakeSnes core. Its loader handles the ROM sizes and regions in this suite.'
+  chart('times', [[isFull?'Original LakeSnes':'G0 stock core',base,'#ac552c'],['G18 scalar',scalar,'#74689e'],['G18 SIMD',simd,'#4779a1'],['SIMD + rewind',rewind,'#167869']],true)
+  chart('groups',groups)
+  chart('leaves',leaves)
+  chart('stages',stages)
+}
+function populate(){
+  choice.replaceChildren(...data[suite.value].map(row=>new Option(row.title)))
+  choice.selectedIndex=0
+  update()
+}
+suite.onchange=populate
+choice.onchange=update
+populate()
+</script>
+</html>

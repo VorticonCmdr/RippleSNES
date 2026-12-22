@@ -64,6 +64,11 @@ decision every active line and builds ordered layer lists only for
 the pixel fallback. The shipped scalar module stays at G17 after
 repeatable slowdowns in the PAL modes and dense sprite tests.
 
+The [G18 benchmark and profile](overall-g18.md) repeat the original
+comparison and the broader G0 suite. Chrome sampled the current
+player and a separate build that exposes individual rendering stages.
+The [interactive charts](overall-g18.html) show time by workload.
+
 ## Starting evidence and goals
 
 In the precursor experiment on Apple M1 Max, Chrome 159 measured the following
