@@ -1,0 +1,119 @@
+--- a/snes/statehandler.h
++++ b/snes/statehandler.h
+@@ -7,6 +7,8 @@
+ 
+ typedef struct StateHandler {
+   bool saving;
++  bool bounded; // caller-owned save buffer, NULL for size queries
++  bool failed;
+   int offset;
+   uint8_t* data;
+   int allocSize;
+--- a/snes/statehandler.c
++++ b/snes/statehandler.c
+@@ -14,6 +14,7 @@
+ StateHandler* sh_init(bool saving, const uint8_t* data, int size) {
+   StateHandler* sh = malloc(sizeof(StateHandler));
+   sh->saving = saving;
++  sh->bounded = sh->failed = false;
+   sh->offset = 0;
+   if(!saving) {
+     sh->data = malloc(size);
+@@ -32,6 +33,15 @@
+ }
+ 
+ static void sh_writeByte(StateHandler* sh, uint8_t val) {
++  if(sh->bounded) {
++    if(sh->offset >= sh->allocSize) {
++      sh->failed = true;
++      return;
++    }
++    if(sh->data) sh->data[sh->offset] = val;
++    sh->offset++;
++    return;
++  }
+   if(sh->offset >= sh->allocSize) {
+     // realloc
+     sh->data = realloc(sh->data, sh->allocSize * 2);
+@@ -227,7 +237,23 @@
+   va_end(args);
+ }
+ 
++// Both the byte count and the cursor stay within the caller's capacity.
++// Check before multiplication, including on the length-only pass.
++static void sh_append(StateHandler* sh, const void* src, int count, int width) {
++  if(count < 0 || count > (sh->allocSize - sh->offset) / width) {
++    sh->failed = true;
++    return;
++  }
++  int bytes = count * width;
++  if(sh->data && bytes) memcpy(sh->data + sh->offset, src, bytes);
++  sh->offset += bytes;
++}
++
+ void sh_handleByteArray(StateHandler* sh, uint8_t* data, int size) {
++  if(sh->bounded) {
++    sh_append(sh, data, size, 1);
++    return;
++  }
+   for(int i = 0; i < size; i++) {
+     if(sh->saving) {
+       sh_writeByte(sh, data[i]);
+@@ -238,6 +264,13 @@
+ }
+ 
+ void sh_handleWordArray(StateHandler* sh, uint16_t* data, int size) {
++#if defined(__wasm__) || (defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
++  // Version 3 stores each word low byte first, including unaligned destinations.
++  if(sh->bounded) {
++    sh_append(sh, data, size, 2);
++    return;
++  }
++#endif
+   for(int i = 0; i < size; i++) {
+     if(sh->saving) {
+       sh_writeByte(sh, data[i] & 0xff);
+--- a/snes/snes.h
++++ b/snes/snes.h
+@@ -93,6 +93,7 @@
+ int snes_saveBattery(Snes* snes, uint8_t* data);
+ bool snes_loadBattery(Snes* snes, uint8_t* data, int size);
+ int snes_saveState(Snes* snes, uint8_t* data);
++int snes_writeState(Snes* snes, uint8_t* data, int capacity);
+ bool snes_loadState(Snes* snes, uint8_t* data, int size);
+ 
+ #endif
+--- a/snes/snes_other.c
++++ b/snes/snes_other.c
+@@ -138,14 +138,29 @@
+   return cart_handleBattery(snes->cart, false, data, &size);
+ }
+ 
+-int snes_saveState(Snes* snes, uint8_t* data) {
+-  StateHandler* sh = sh_init(true, NULL, 0);
++static void snes_serialize(Snes* snes, StateHandler* sh) {
+   uint32_t id = 0x4653534c; // 'LSSF' LakeSnes State File
+   uint32_t version = stateVersion;
+   sh_handleInts(sh, &id, &version, &version, NULL); // second version to be overridden by length
+   cart_handleTypeState(snes->cart, sh);
+   // save data
+   snes_handleState(snes, sh);
++}
++
++// Borrow the player's staging buffer. A size query advances only the cursor.
++// Never hand stack storage or the borrowed buffer to sh_free.
++int snes_writeState(Snes* snes, uint8_t* data, int capacity) {
++  if(capacity < 0) return 0;
++  StateHandler sh = {.saving = true, .bounded = true, .data = data, .allocSize = capacity};
++  snes_serialize(snes, &sh);
++  if(sh.failed || sh.offset < 12) return 0;
++  if(data) sh_placeInt(&sh, 8, sh.offset);
++  return sh.offset;
++}
++
++int snes_saveState(Snes* snes, uint8_t* data) {
++  StateHandler* sh = sh_init(true, NULL, 0);
++  snes_serialize(snes, sh);
+   // store
+   sh_placeInt(sh, 8, sh->offset);
+   if(data != NULL) memcpy(data, sh->data, sh->offset);

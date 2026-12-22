@@ -3,7 +3,7 @@
 A browser SNES player built on the LakeSnes C interpreter. The name is a
 nod to the lake that started the ripples. One local Wasm module runs
 supported cartridges. No ROM, per-game build or external service is required
-to build the player. See the [G0–G13 work plan](docs/work-plan.md).
+to build the player. See the [G0–G14 work plan](docs/work-plan.md).
 
 ## Overall performance
 
@@ -15,7 +15,8 @@ The [G12 profile](docs/profile-results.md) measures where execution time
 goes and tests further clock, memory, rewind and rendering changes in
 isolated builds. [G13](docs/g13-results.md) includes the clock and
 memory changes and improves replay throughput by another 12.1% over
-G12 with history.
+G12 with history. [G14](docs/g14-results.md) adds bulk snapshot writes
+and gained 2.6% over G13 on those replays.
 
 ## Build and play
 
@@ -292,6 +293,37 @@ fixes and state slots. Both scalar and SIMD builds accelerate short clock
 advances and mapped reads. The stock reference remains the default build.
 Use `npm run g13:pair` followed by `npm run g13:check` for an isolated
 comparison against G12. See [measurements and reproduction steps](docs/g13-results.md).
+
+## G14 Rewind snapshots
+
+```sh
+npm run g14:build
+npm run start:isolated
+```
+
+This optimized player keeps the G13 controls, battery saves and version 3
+states. Both Wasm modules write arrays directly into the existing staging
+buffer. See the [G14 measurements](docs/g14-results.md) for snapshot,
+run-ahead and normal playback costs.
+
+### Local network playback
+
+The default server listens on loopback. For LAN play, use an HTTPS
+certificate valid for your LAN address, with the key outside the site
+directory. Replace the sample address and file paths with your own.
+
+```sh
+RIPPLE_HOST=192.168.1.20 RIPPLE_PORT=5198 \
+RIPPLE_CERT=/path/to/lan.crt RIPPLE_KEY=/path/to/lan.key \
+npm run start:isolated
+```
+
+Open the printed HTTPS URL on the other device. Its browser needs to
+accept the certificate for audio and storage to work. Anyone who can
+reach the server can fetch the player. ROMs are selected on each device.
+Browser saves stay with the device and origin, including the port.
+To serve the isolated comparison build, also set
+`RIPPLE_SITE=build/g14/site` after running `npm run g14:pair`.
 
 ## Sources and licenses
 

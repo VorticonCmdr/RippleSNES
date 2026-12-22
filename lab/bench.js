@@ -22,6 +22,7 @@ const { values } = parseArgs({
     overall: { type: 'boolean' },
     trials: { type: 'boolean' },
     g13: { type: 'boolean' },
+    g14: { type: 'boolean' },
     scalar: { type: 'boolean' },
     blank: { type: 'boolean' },
     original: { type: 'string' },
@@ -33,11 +34,14 @@ const { values } = parseArgs({
     blocks: { type: 'string', default: '4' },
   },
 })
-const { original, trials, g13, scalar } = values
-const comparePlayback = trials || g13
+const { original, trials, g13, g14, scalar } = values
+const pair = g14 ? 'g14' : g13 ? 'g13' : null
+const previous = g14 ? 'g13' : 'g12'
+const comparePlayback = trials || !!pair
 const overall = values.overall || comparePlayback
-if ([trials, g13, values.overall].filter(Boolean).length > 1) throw Error('Choose one comparison')
-if (scalar && !g13) throw Error('--scalar requires --g13')
+if ([trials, g13, g14, values.overall].filter(Boolean).length > 1)
+  throw Error('Choose one comparison')
+if (scalar && !pair) throw Error('--scalar requires --g13 or --g14')
 if (values.blank && !trials) throw Error('--blank requires --trials')
 const trialNames = values.blank
   ? ['blank', 'clock-read-bulk', 'clock-read-bulk-blank']
@@ -56,7 +60,7 @@ const warmup = 600,
   end = warmup + span * blocks
 function comparison() {
   if (!overall) return matrix(values)
-  if (g13) return { root: 'build/g13', variants: ['stock', 'g13'], stage: 'overall' }
+  if (pair) return { root: 'build/' + pair, variants: ['stock', pair], stage: 'overall' }
   if (trials) return { root: 'build/profile', variants: ['stock', ...trialNames], stage: 'overall' }
   return {
     root: 'build/overall',
@@ -95,8 +99,8 @@ if (toolchain)
   }
 const profiles = !toolchain && !overall
 const player = scalar ? '/player.wasm' : '/player-simd.wasm'
-const finalPaths = g13
-  ? { stock: out + '/g12' + player, g13: out + '/site' + player }
+const finalPaths = pair
+  ? { stock: out + '/' + previous + player, [pair]: out + '/site' + player }
   : {
       stock: trials ? out + '/player-simd.wasm' : original || out + '/stock/player.wasm',
       ...Object.fromEntries(trialNames.map((name) => [name, out + '/' + name + '/player.wasm'])),
@@ -122,8 +126,8 @@ const modules = Object.fromEntries(
     }),
 )
 if (values.overall) modules.rewind = modules.simd
-if (g13 && modules.stock.sha256 === modules.g13.sha256)
-  throw Error('Identical G12 and G13 binaries')
+if (pair && modules.stock.sha256 === modules[pair].sha256)
+  throw Error('Identical control and candidate binaries')
 const meta = Object.fromEntries(Object.entries(modules).map(([k, { data, ...rest }]) => [k, rest]))
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length
 function summarize(rows) {
@@ -160,9 +164,7 @@ for (const engine of values.engines.split(',')) {
       modules: meta,
       ...(overall && {
         baseline: comparePlayback
-          ? scalar
-            ? 'G12 scalar with rewind'
-            : 'G12 SIMD with rewind'
+          ? previous.toUpperCase() + (scalar ? ' scalar' : ' SIMD') + ' with rewind'
           : original
             ? 'original'
             : 'G0',
@@ -208,7 +210,7 @@ for (const engine of values.engines.split(',')) {
           warmup,
           span,
           // For a pair, reversing initialization already reverses the first timed block.
-          round: g13 ? 0 : round,
+          round: pair ? 0 : round,
           profile,
           splitCompile: stage === 'g9' || !!overall,
           original: !!original,
@@ -229,7 +231,7 @@ for (const engine of values.engines.split(',')) {
       if (!overall || report.workloads.length === workloads.length) {
         let suffix = original ? '-original' : values.variants ? '-subset' : ''
         if (comparePlayback) suffix = (full ? '-full' : '-mixed') + (values.blank ? '-blank' : '')
-        if (g13) suffix += scalar ? '-scalar' : '-simd'
+        if (pair) suffix += scalar ? '-scalar' : '-simd'
         writeFileSync(out + '/' + engine + suffix + '.json', JSON.stringify(report, null, 2) + '\n')
       }
       console.log(

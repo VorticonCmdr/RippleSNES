@@ -39,13 +39,23 @@ static unsigned extra_state(uint8_t *dst, bool loading) {
 
 unsigned state_size(void) {
     if (!console) return 0;
+#ifdef BULK_SNAPSHOTS
+    if (!lake_size) lake_size = snes_writeState(console, NULL, sizeof input);
+    if (!lake_size) return 0;
+#else
     if (!lake_size) lake_size = snes_saveState(console, NULL);
+#endif
     return lake_size + extra_state(NULL, false);
 }
 
 unsigned save_state(void) {
     unsigned size = state_size();
-    if (!size || size > sizeof input || snes_saveState(console, input) != lake_size) return 0;
+    if (!size || size > sizeof input) return 0;
+#ifdef BULK_SNAPSHOTS
+    if (snes_writeState(console, input, lake_size) != lake_size) return 0;
+#else
+    if (snes_saveState(console, input) != lake_size) return 0;
+#endif
     extra_state(input + lake_size, false);
     return size;
 }

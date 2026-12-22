@@ -1,0 +1,718 @@
+{
+  "engine": "webkit",
+  "version": "27.2",
+  "cpu": "Apple M1 Max",
+  "warmup": 600,
+  "span": 100,
+  "repeats": 2,
+  "modules": {
+    "stock": {
+      "bytes": 137213,
+      "brotli": 35082,
+      "sha256": "abaeffb09bba532cee9a37a831edba82f2a837c94b14d644c54d687115bae8bc"
+    },
+    "g14": {
+      "bytes": 137918,
+      "brotli": 35362,
+      "sha256": "c2a8a7c58abfcf9c8fd83145af292670c5eebf6ffaede34841fceecf0dcdf5bb"
+    }
+  },
+  "baseline": "G13 SIMD with rewind",
+  "finalStateCompared": true,
+  "playback": "2c2a3db39561efdfd107d9c4def53f750d53a0f80aec8c3fd6095ad8d1f4018e",
+  "checks": "WRAM, normalized RGBA, stereo sample count and PCM every 100 frames including warmup",
+  "workloads": [
+    {
+      "id": "private-ntsc",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.7,
+              0.69,
+              0.69,
+              0.68
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "g14",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 12910592,
+            "times": [
+              0.67,
+              0.7,
+              0.66,
+              0.69
+            ],
+            "endMemory": 12910592
+          }
+        ],
+        [
+          {
+            "name": "g14",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.66,
+              0.68,
+              0.66,
+              0.69
+            ],
+            "endMemory": 12910592
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 12910592,
+            "times": [
+              0.68,
+              0.7,
+              0.69,
+              0.69
+            ],
+            "endMemory": 12910592
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.69,
+          "p95": 0.7,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "g14": {
+          "mean": 0.67625,
+          "p95": 0.7,
+          "speedup": 1.020332717190388,
+          "wins": 5,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "cpu-loop",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.55,
+              0.56,
+              0.56,
+              0.55
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "g14",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.52,
+              0.54,
+              0.53,
+              0.53
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "g14",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.54,
+              0.53,
+              0.54,
+              0.53
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.55,
+              0.54,
+              0.56,
+              0.55
+            ],
+            "endMemory": 11862016
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.5525000000000001,
+          "p95": 0.56,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "g14": {
+          "mean": 0.5325000000000001,
+          "p95": 0.54,
+          "speedup": 1.0375586854460095,
+          "wins": 8,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "bus-copy",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.58,
+              0.57,
+              0.58,
+              0.57
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "g14",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.56,
+              0.55,
+              0.56,
+              0.57
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "g14",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.55,
+              0.55,
+              0.55,
+              0.56
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.58,
+              0.59,
+              0.58,
+              0.58
+            ],
+            "endMemory": 11862016
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.57875,
+          "p95": 0.59,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "g14": {
+          "mean": 0.5562499999999999,
+          "p95": 0.57,
+          "speedup": 1.0404494382022473,
+          "wins": 7,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "dma-stream",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.56,
+              0.58,
+              0.57,
+              0.56
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "g14",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.54,
+              0.54,
+              0.54,
+              0.56
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "g14",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.55,
+              0.55,
+              0.57,
+              0.55
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.56,
+              0.55,
+              0.57,
+              0.57
+            ],
+            "endMemory": 11862016
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.565,
+          "p95": 0.58,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "g14": {
+          "mean": 0.55,
+          "p95": 0.57,
+          "speedup": 1.0272727272727271,
+          "wins": 5,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "lo-tiles-ntsc",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.54,
+              0.54,
+              0.54,
+              0.54
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "g14",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.54,
+              0.52,
+              0.52,
+              0.53
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "g14",
+            "compile": 1,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.52,
+              0.53,
+              0.52,
+              0.53
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 0,
+            "instantiate": 1,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              0.54,
+              0.54,
+              0.54,
+              0.53
+            ],
+            "endMemory": 11862016
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.5387500000000001,
+          "p95": 0.54,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "g14": {
+          "mean": 0.52625,
+          "p95": 0.54,
+          "speedup": 1.0237529691211402,
+          "wins": 6,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "hi-modes-pal",
+      "mapper": 2,
+      "pal": true,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.71,
+              0.71,
+              0.7,
+              0.7
+            ],
+            "endMemory": 11927552
+          },
+          {
+            "name": "g14",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.7,
+              0.68,
+              0.7,
+              0.7
+            ],
+            "endMemory": 10944512
+          }
+        ],
+        [
+          {
+            "name": "g14",
+            "compile": 2,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10944512,
+            "times": [
+              0.68,
+              0.7,
+              0.67,
+              0.69
+            ],
+            "endMemory": 10944512
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10944512,
+            "times": [
+              0.7,
+              0.72,
+              0.7,
+              0.72
+            ],
+            "endMemory": 11927552
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.7075,
+          "p95": 0.72,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "g14": {
+          "mean": 0.69,
+          "p95": 0.7,
+          "speedup": 1.0253623188405798,
+          "wins": 6,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "raster-mix",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              1.02,
+              1.03,
+              1.05,
+              1.05
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "g14",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              1.02,
+              1.02,
+              1.03,
+              1.01
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "g14",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              1.01,
+              1.01,
+              1.02,
+              1.02
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 0,
+            "memory": 10878976,
+            "times": [
+              1.03,
+              1.05,
+              1.06,
+              1.03
+            ],
+            "endMemory": 11862016
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 1.0399999999999998,
+          "p95": 1.06,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "g14": {
+          "mean": 1.0174999999999998,
+          "p95": 1.03,
+          "speedup": 1.0221130221130221,
+          "wins": 7,
+          "blocks": 8
+        }
+      }
+    },
+    {
+      "id": "brr",
+      "mapper": 1,
+      "pal": false,
+      "frames": 1000,
+      "runs": [
+        [
+          {
+            "name": "stock",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.67,
+              0.68,
+              0.69,
+              0.68
+            ],
+            "endMemory": 11862016
+          },
+          {
+            "name": "g14",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.69,
+              0.67,
+              0.67,
+              0.67
+            ],
+            "endMemory": 10878976
+          }
+        ],
+        [
+          {
+            "name": "g14",
+            "compile": 1,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.66,
+              0.68,
+              0.66,
+              0.67
+            ],
+            "endMemory": 10878976
+          },
+          {
+            "name": "stock",
+            "compile": 0,
+            "instantiate": 0,
+            "load": 1,
+            "memory": 10878976,
+            "times": [
+              0.68,
+              0.67,
+              0.68,
+              0.68
+            ],
+            "endMemory": 11862016
+          }
+        ]
+      ],
+      "summary": {
+        "stock": {
+          "mean": 0.67875,
+          "p95": 0.69,
+          "speedup": 1,
+          "wins": 0,
+          "blocks": 8
+        },
+        "g14": {
+          "mean": 0.67125,
+          "p95": 0.69,
+          "speedup": 1.0111731843575418,
+          "wins": 6,
+          "blocks": 8
+        }
+      }
+    }
+  ],
+  "weighted": {
+    "stock": {
+      "mean": 0.6689062499999998,
+      "p95": 1.05,
+      "speedup": 1,
+      "wins": 0,
+      "blocks": 64
+    },
+    "g14": {
+      "mean": 0.6525000000000001,
+      "p95": 1.02,
+      "speedup": 1.0251436781609191,
+      "wins": 50,
+      "blocks": 64
+    }
+  },
+  "equalTitle": {
+    "stock": 0.6689062499999999,
+    "g14": 0.6525
+  }
+}
