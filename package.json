@@ -31,7 +31,12 @@
     "g6:trace": "python3 checks/ppu.py --g6",
     "g6:check": "node lab/check.js --g6",
     "g6:bench": "node lab/bench.js --g6",
-    "g6:stats": "node lab/tiles.js --g6"
+    "g6:stats": "node lab/tiles.js --g6",
+    "g7:build": "python3 build.py --g7",
+    "g7:check": "node lab/check.js --g7",
+    "g7:trace": "python3 checks/ppu.py --g7",
+    "g7:bench": "node lab/bench.js --g7",
+    "g7:mobile": "node lab/mobile.js"
   },
   "devDependencies": {
     "playwright": "1.66.0"

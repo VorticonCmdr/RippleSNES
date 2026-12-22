@@ -147,7 +147,7 @@ export function videoSwitch(mixed = false) {
 }
 
 // Upload a tiny original SPC700 noise instrument through the IPL port handshake.
-export function sound() {
+export function sound(echo = false) {
   const rom = cartridge()
   const spc = []
   for (const [reg, value] of [
@@ -159,6 +159,21 @@ export function sound() {
     [5, 0],
     [7, 96],
     [0x3d, 1],
+    // Mute the direct path so nonzero PCM proves echo RAM and FIR are live.
+    ...(echo
+      ? [
+          [0x0c, 0],
+          [0x1c, 0],
+          [0x2c, 96],
+          [0x3c, 88],
+          [0x0d, 32],
+          [0x4d, 1],
+          [0x6d, 0x40],
+          [0x7d, 1],
+          ...[72, -58, 52, -47, 42, -31, 16, 64].map((v, i) => [15 + 16 * i, v & 255]),
+          [0x6c, 0x1c],
+        ]
+      : []),
     [0x4c, 1],
   ]) {
     spc.push(0x8f, reg, 0xf2, 0x8f, value, 0xf3) // MOV dp,#imm
@@ -204,7 +219,7 @@ export function parsePads(text) {
     })
 }
 
-export function suite(manifest, { g3, g4, g5, g6 } = {}) {
+export function suite(manifest, { g3, g4, g5, g6, g7 } = {}) {
   const cases = []
   const frames = Array.from({ length: 1000 }, (_, i) => [(i * 23) & 4095, (i * 17 + 1) & 4095])
   for (const mapper of [1, 2, 3])
@@ -231,7 +246,7 @@ export function suite(manifest, { g3, g4, g5, g6 } = {}) {
     kind: 'pads',
     check: 24,
   })
-  if (g4 || g5 || g6)
+  if (g4 || g5 || g6 || g7)
     cases.push({
       id: 'video-switch',
       mapper: 1,
@@ -241,7 +256,7 @@ export function suite(manifest, { g3, g4, g5, g6 } = {}) {
       kind: 'video',
       check: 48,
     })
-  if (g5 || g6)
+  if (g5 || g6 || g7)
     cases.push({
       id: 'layer-mix',
       mapper: 1,
@@ -251,7 +266,7 @@ export function suite(manifest, { g3, g4, g5, g6 } = {}) {
       kind: 'mix',
       check: 24,
     })
-  if (g6)
+  if (g6 || g7)
     cases.push({
       id: 'raster-mix',
       mapper: 1,
@@ -261,7 +276,17 @@ export function suite(manifest, { g3, g4, g5, g6 } = {}) {
       kind: 'scan',
       check: 48,
     })
-  if (g3 || g4 || g5 || g6) {
+  if (g7)
+    cases.push({
+      id: 'echo',
+      mapper: 1,
+      pal: false,
+      rom: sound(true),
+      frames,
+      kind: 'sound',
+      check: 48,
+    })
+  if (g3 || g4 || g5 || g6 || g7) {
     for (const [id, rom] of [
       ['bus-copy', copyLoop()],
       ['dma-stream', dmaStream()],

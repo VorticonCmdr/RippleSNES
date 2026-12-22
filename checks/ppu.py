@@ -4,13 +4,15 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 FLAGS = ['-DBRIGHTNESS_TABLE', '-DWINDOW_SPANS', '-DACTIVE_LAYERS', '-DSPRITE_LISTS']
 
 
-def capture(folder, name, patches, flags):
+def capture(folder, name, patches, flags, wasm=False):
     work = folder / name
     core = work / 'snes'
     shutil.copytree(ROOT / 'vendor/lakesnes/snes', core)
@@ -26,20 +28,31 @@ def capture(folder, name, patches, flags):
         hook = 'capture_row(colors.main, ppu->cache.needSub ? colors.sub : NULL);'
         path.write_text(src.replace(call, call + '\n    ' + hook))
     sources = [p for p in sorted(core.glob('*.c')) if p.name != 'ppu.c']
-    subprocess.run([os.environ.get('CC', 'cc'), '-O2', *flags, '-I', core, '-I', ROOT / 'core',
-                    ROOT / 'checks/ppu.c', *sources, '-o', work / 'test'], check=True)
+    if wasm:
+        from build import wasi_tools
+        clang, sysroot = wasi_tools()
+        compiler = [clang, '--target=wasm32-wasi', f'--sysroot={sysroot}',
+                    '-O3', '-msimd128', '-nostdlib', sysroot / 'lib/wasm32-wasi/crt1-command.o']
+    else:
+        compiler = [os.environ.get('CC', 'cc'), '-O2']
+    libraries = ['-lc'] if wasm else []
+    subprocess.run([*compiler, *flags, '-I', core, '-I', ROOT / 'core',
+                    ROOT / 'checks/ppu.c', *sources, *libraries, '-o', work / 'test'], check=True)
     trace = work / 'trace'
     with trace.open('wb') as f:
-        subprocess.run([work / 'test'], stdout=f, check=True)
+        runner = ['node', '--no-warnings', ROOT / 'checks/wasi.js'] if wasm else []
+        subprocess.run([*runner, work / 'test'], stdout=f, check=True)
     return trace
 
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--g6', action='store_true')
+stage = parser.add_mutually_exclusive_group()
+stage.add_argument('--g6', action='store_true')
+stage.add_argument('--g7', action='store_true')
 args = parser.parse_args()
 with TemporaryDirectory() as tmp:
     folder = Path(tmp)
-    trace_flags = ['-DCHECK_SCREENS'] if args.g6 else []
+    trace_flags = ['-DCHECK_SCREENS'] if args.g6 or args.g7 else []
     stock = capture(folder, 'stock', [], trace_flags)
     patches = ['rgba', 'composition']
     configs = [
@@ -57,7 +70,15 @@ with TemporaryDirectory() as tmp:
                 ('hybrid', 255, ['-DSCAN_HYBRID']),
             ]
         ]
+    if args.g7:
+        from lab.bus import SIMD
+        configs = [
+            (name, ['0008-mode1'] + (['simd-echo'] if 'ECHO' in parts else []),
+             [*FLAGS, '-DSCAN_MODES=255', '-DSCAN_HYBRID', *('-DSIMD_' + k for k in parts)])
+            for name, parts in SIMD.items()
+        ]
     for name, extra, flags in configs:
-        trace = capture(folder, name, extra + patches, ['-DVIDEO_RGBA', *trace_flags, *flags])
+        trace = capture(folder, name, extra + patches, ['-DVIDEO_RGBA', *trace_flags, *flags],
+                        wasm=args.g7)
         subprocess.run(['cmp', stock, trace], check=True)
         print(f'PASS {name} matched {trace.stat().st_size:,} bytes', flush=True)

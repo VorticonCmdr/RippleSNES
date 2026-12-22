@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { cartridge } from './cartridge.js'
 
-const url = 'http://127.0.0.1:5196/'
+const url = 'http://127.0.0.1:' + Number(process.env.RIPPLE_PORT || 5196) + '/'
 const browser = await chromium.launch({ channel: 'chrome' })
 const errors = []
 try {
@@ -13,6 +13,11 @@ try {
       hasTouch: mobile,
       isMobile: mobile,
     })
+    const modules = []
+    if (process.env.RIPPLE_FALLBACK)
+      await page.addInitScript(() => {
+        WebAssembly.validate = () => false
+      })
     if (process.env.RIPPLE_WASM)
       await page.route(url + 'player.wasm', (route) =>
         route.fulfill({ path: process.env.RIPPLE_WASM, contentType: 'application/wasm' }),
@@ -20,6 +25,7 @@ try {
     page.setDefaultTimeout(6000)
     page.on('pageerror', (err) => errors.push(err.message))
     page.on('request', (req) => {
+      if (req.url().endsWith('.wasm')) modules.push(req.url().slice(url.length))
       if (!req.url().startsWith(url) || req.method() !== 'GET')
         errors.push('Unexpected request ' + req.url())
     })
@@ -46,6 +52,8 @@ try {
     })
     await page.goto(mobile ? url : url + '?record')
     await page.waitForSelector('#choose:enabled')
+    if (process.env.RIPPLE_EXPECT_MODULE)
+      assert.deepEqual(modules, [process.env.RIPPLE_EXPECT_MODULE])
     const label = mobile ? 'phone' : 'desktop'
     await page.screenshot({ path: 'build/' + label + '.png' })
     const input = page.locator('#rom')

@@ -1,4 +1,4 @@
-"""G3 through G6 compare bus, output and composition costs with the original clock."""
+"""G3 through G7 compare bus, output and composition costs with the original clock."""
 import json
 import subprocess
 from .compiler import inspect, ROOT
@@ -46,14 +46,27 @@ SCANS = {'basic': 0x03, 'offset': 0x1f, 'hires': 0x7f, 'all': 0xff, 'hybrid': 0x
 RENDERERS = ('stock', 'compose', 'guarded', *SCANS, 'row-cache')
 
 
+# Explicit operations build on the same -msimd128 target as auto.
+SIMD = {
+    'auto': (),
+    'decode': ('DECODE',),
+    'masks': ('MASKS',),
+    'tiles': ('DECODE', 'MASKS'),
+    'convert': ('CONVERT',),
+    'blend': ('CONVERT', 'BLEND'),
+    'echo': ('ECHO',),
+    'full': ('DECODE', 'MASKS', 'CONVERT', 'BLEND', 'ECHO'),
+}
+
+
 def matrix(build, stage):
     out = ROOT / 'build' / stage
     out.mkdir(parents=True, exist_ok=True)
     manifest = out / 'matrix.json'
     manifest.unlink(missing_ok=True)
     rows = {}
-    if stage in ('g5', 'g6'):
-        names = RENDERERS if stage == 'g6' else COMPOSITION
+    if stage in ('g5', 'g6', 'g7'):
+        names = {'g5': COMPOSITION, 'g6': RENDERERS, 'g7': ('stock', 'hybrid', *SIMD)}[stage]
         configs = {k: VIDEO['stock' if k == 'stock' else 'burst-compact'] for k in names}
     elif stage == 'g4':
         configs = VIDEO
@@ -63,6 +76,12 @@ def matrix(build, stage):
         ppu = COMPOSITION[name] if stage == 'g5' else ()
         scanlines = None
         guarded = False
+        simd = None
+        if stage == 'g7' and name != 'stock':
+            ppu = COMPOSITION['compose']
+            scanlines = 'hybrid'
+            if name in SIMD:
+                simd = name
         if stage == 'g6' and name != 'stock':
             ppu = COMPOSITION['cached' if name == 'row-cache' else 'compose']
             guarded = name == 'guarded'
@@ -72,14 +91,19 @@ def matrix(build, stage):
                 scanlines = 'all'
         compiler, _ = build(out / name, lab=True, variant=variant, matrix=True,
                             options=options, video=output, ppu=ppu,
-                            mode1=guarded, scanlines=scanlines)
+                            mode1=guarded, scanlines=scanlines, simd=simd)
         rows[name] = dict(inspect(compiler, out / name / 'player.wasm'),
                           variant=variant, options=options)
         if stage != 'g3':
             rows[name]['video'] = output
-        if stage in ('g5', 'g6'):
+        if stage in ('g5', 'g6', 'g7'):
             rows[name]['ppu'] = ppu
-        if stage == 'g6':
+        if stage in ('g6', 'g7'):
             rows[name].update(mode1=guarded, scanlines=scanlines)
+        if stage == 'g7':
+            rows[name]['simd'] = simd
+            rows[name]['intrinsics'] = SIMD[simd] if simd else ()
+            if bool(rows[name]['vectorOps']) != bool(simd):
+                raise RuntimeError(f'{name} produced unexpected SIMD instruction count')
     version = subprocess.check_output([compiler, '--version'], text=True).splitlines()[0]
     manifest.write_text(json.dumps(dict(clang=version, variants=rows), indent=2) + '\n')

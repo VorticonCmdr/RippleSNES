@@ -162,7 +162,15 @@ static void all_writes(Ppu *p) {
 }
 #endif
 
+#include "simd.h"
+
 int main(void) {
+#ifdef SIMD_CONVERT
+    test_color();
+#endif
+#ifdef SIMD_ECHO
+    test_echo();
+#endif
     Snes *s = snes_init();
     snes_reset(s, true);
     Ppu *p = s->ppu;

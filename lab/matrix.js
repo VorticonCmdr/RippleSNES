@@ -4,10 +4,10 @@ import { sha, variants as hardware } from './suite.js'
 // The native reference and first timed variant always come from the same
 // matrix. A failed or partial rebuild must not silently reuse stale results.
 export function matrix({ variants: subset, ...options }) {
-  const stages = ['g2', 'g3', 'g4', 'g5', 'g6'].filter((stage) => options[stage])
+  const stages = ['g2', 'g3', 'g4', 'g5', 'g6', 'g7'].filter((stage) => options[stage])
   if (stages.length > 1) throw Error('Choose one matrix')
   if (!stages.length) {
-    if (subset) throw Error('--variants requires a matrix flag (--g2 through --g6)')
+    if (subset) throw Error('--variants requires a matrix flag (--g2 through --g7)')
     return { root: 'build/lab', variants: hardware }
   }
   const root = 'build/' + stages[0]
@@ -24,7 +24,7 @@ export function matrix({ variants: subset, ...options }) {
     )
       throw Error('Stale matrix. Rebuild the selected matrix.')
   }
-  return { root, variants, toolchain }
+  return { root, variants, toolchain, stage: stages[0] }
 }
 
 // Digest the payload without any copier prefix. Renaming a file or adding a

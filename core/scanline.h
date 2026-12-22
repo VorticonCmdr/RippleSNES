@@ -25,6 +25,10 @@ static inline void scan_paint(Ppu *ppu, Scanline *row, int layer, int x, uint32_
         row->sub[x] = pixel;
 }
 
+#if defined(SIMD_DECODE) || defined(SIMD_MASKS)
+#include "simd_tiles.h"
+#endif
+
 #ifdef SCAN_MODES
 #include "background.h"
 #else
@@ -82,3 +86,7 @@ static inline int scan_color(const Ppu *ppu, uint32_t pixel, int *r, int *g, int
     *b = (color >> 10) & 31;
     return layer;
 }
+
+#ifdef SIMD_CONVERT
+#include "simd_color.h"
+#endif

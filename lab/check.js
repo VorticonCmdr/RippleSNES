@@ -14,6 +14,7 @@ const { values } = parseArgs({
     g4: { type: 'boolean' },
     g5: { type: 'boolean' },
     g6: { type: 'boolean' },
+    g7: { type: 'boolean' },
     variants: { type: 'string' },
     manifest: { type: 'string' },
     cases: { type: 'string' },

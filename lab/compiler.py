@@ -108,6 +108,7 @@ def inspect(compiler, path):
     probe = path.with_name('probe.wasm').read_bytes()
     return dict(sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw),
                 probeSha256=hashlib.sha256(probe).hexdigest(),
+                vectorOps=len(re.findall(r'\b(?:v128|i8x16|i16x8|i32x4|i64x2|f32x4|f64x2)\.', listing)),
                 indirect=len(re.findall(r'\bcall_indirect\b', listing)))
 
 

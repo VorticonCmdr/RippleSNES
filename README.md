@@ -170,6 +170,21 @@ Append `--scanlines hybrid` to the G5 compose command to build a player
 covering all eight modes with a short loop for ordinary Mode 1 layers.
 The original `--mode1` option remains available for comparisons.
 
+## G7 WebAssembly SIMD
+
+Build the SIMD player and its automatic G6 scalar fallback with
+`python3 build.py --simd full`. The [G7 guide](docs/g7.md) lists the
+individual experiments, arithmetic checks and standalone mobile test.
+See the [G7 results](docs/g7-results.md) for measurements.
+
+```sh
+npm run g7:build
+npm run g7:trace
+npm run g7:check -- --self-test
+npm run g7:bench
+npm run g7:mobile
+```
+
 ## Sources and licenses
 
 - [LakeSnes](https://github.com/angelo-wf/LakeSnes/tree/9db90b86e46a377609305e298dd92d71cd1d4c8a)

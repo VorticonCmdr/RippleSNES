@@ -1,3 +1,4 @@
+import { loadCore } from './loader.js'
 import { presenter } from './video.js'
 import { recorder } from './recorder.js'
 import { touchInput } from './touch.js'
@@ -160,10 +161,7 @@ function error(err) {
 }
 
 async function prepare() {
-  const response = await fetch('player.wasm')
-  if (!response.ok) throw Error('Could not load player.wasm. Rebuild the site.')
-  const { instance } = await WebAssembly.instantiateStreaming(response)
-  core = instance.exports
+  core = await loadCore(document.documentElement.hasAttribute('data-simd'))
   $('choose').disabled = false
 }
 function volume() {

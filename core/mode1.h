@@ -56,6 +56,13 @@ static void mode1_background(Ppu *ppu, Scanline *row, int layer, int line,
         unsigned palette = ((tile >> 10) & 7) << depth;
         uint32_t code = rank[(tile >> 13) & 1] | (layer << LAYER_SHIFT) | palette;
         int flip = (tile & 0x4000) ? 0 : 7;
+#if defined(SIMD_DECODE) || defined(SIMD_MASKS)
+        if (end - x == 8) {
+            simd_tile(ppu, row, layer, x, code, flip, lo, hi, 0, 0);
+            x = end;
+            continue;
+        }
+#endif
         for (int col = sx & 7; x < end; x++, col++) {
             // Each VRAM word packs two planes, one in each byte.
             int shift = col ^ flip;

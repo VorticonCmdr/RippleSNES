@@ -1,0 +1,275 @@
+{
+  "clang": "clang version 21.1.8",
+  "variants": {
+    "stock": {
+      "sha256": "a2b849afb5c540f23d0feebc7ab0e448af3b00cda17cf1e89b13aad1be74b66f",
+      "bytes": 98351,
+      "probeSha256": "5b6ecb0ba41a82159a5a1f73dba66cfc00180b8f8476edd7f5531b4083cf789c",
+      "vectorOps": 0,
+      "indirect": 695,
+      "variant": "stock",
+      "options": [],
+      "video": "stock",
+      "ppu": [],
+      "mode1": false,
+      "scanlines": null,
+      "simd": null,
+      "intrinsics": [],
+      "brotli": 22631
+    },
+    "hybrid": {
+      "sha256": "6b8e0ee26dbf337b2d0d7164b7e03361b3481168178254e4feb76f33dc857814",
+      "bytes": 97525,
+      "probeSha256": "d51663d8cb9c1bfe112c3931b3b7e9d089b027044229b92482cdf0698b9c748c",
+      "vectorOps": 0,
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": "hybrid",
+      "simd": null,
+      "intrinsics": [],
+      "brotli": 26754
+    },
+    "auto": {
+      "sha256": "112e0ed351e929f6eb8f1352a98ea4fc390a3566bfbe4d34cd953a51a0e0925d",
+      "bytes": 98816,
+      "probeSha256": "eed74a27bcf199be37591bd4f30535bda98575317bc904265653b3bdbe66843f",
+      "vectorOps": 155,
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": "hybrid",
+      "simd": "auto",
+      "intrinsics": [],
+      "brotli": 27240
+    },
+    "decode": {
+      "sha256": "2bc8bec4eab0299538dff45d4fcc010c5c49679ade34417fd9fca593ca1b9f07",
+      "bytes": 100500,
+      "probeSha256": "f3d426abc572eab7a89f8ca6c0407f3e5d9c6e14ccc2d7abca530dd1cd10b8f5",
+      "vectorOps": 193,
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": "hybrid",
+      "simd": "decode",
+      "intrinsics": [
+        "DECODE"
+      ],
+      "brotli": 27526
+    },
+    "masks": {
+      "sha256": "69081070283d660d9ee1a0a94bb42ecbe36c085137399d25356f1760601604c4",
+      "bytes": 99882,
+      "probeSha256": "5b6b6c867eee83def1cd424c0ead2bebe9ecad65940a41609c9485e49af0d4aa",
+      "vectorOps": 213,
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": "hybrid",
+      "simd": "masks",
+      "intrinsics": [
+        "MASKS"
+      ],
+      "brotli": 27500
+    },
+    "tiles": {
+      "sha256": "946238dc0547aae55704ef51d6e2d8672483e559f47a77284efc9b5bbf18050f",
+      "bytes": 99993,
+      "probeSha256": "2c86fa3ed3f3dd59bb37472bbf90ecd12a9d20179287ec04fd8d06ea034000bd",
+      "vectorOps": 301,
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": "hybrid",
+      "simd": "tiles",
+      "intrinsics": [
+        "DECODE",
+        "MASKS"
+      ],
+      "brotli": 27486
+    },
+    "convert": {
+      "sha256": "b73442890bbb5823426ddd58e840a16b7b1ec738af862bff807e73429e729276",
+      "bytes": 98954,
+      "probeSha256": "a173fbc849c296626985680a7d670f15bef54e36c2117df94d8818bb5b1ba461",
+      "vectorOps": 250,
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": "hybrid",
+      "simd": "convert",
+      "intrinsics": [
+        "CONVERT"
+      ],
+      "brotli": 27540
+    },
+    "blend": {
+      "sha256": "a449ceea2dcdf4c988bd0c9bb9c8b4724a51d2e947c045dc1f973ce11c0874e8",
+      "bytes": 99305,
+      "probeSha256": "0093cd442437f0bf54850505fabb124b271ababc9a251168e91af4cc6ff182c2",
+      "vectorOps": 282,
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": "hybrid",
+      "simd": "blend",
+      "intrinsics": [
+        "CONVERT",
+        "BLEND"
+      ],
+      "brotli": 27556
+    },
+    "echo": {
+      "sha256": "40d9f10761cca621d0a724d30726d0fea858fb476eba68135a8ee594c5eb4fc3",
+      "bytes": 98667,
+      "probeSha256": "16cf6d7979c2043b70dc4b81a37d4fb19edcf64c0b2fbe38527251b7dca7eb89",
+      "vectorOps": 187,
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": "hybrid",
+      "simd": "echo",
+      "intrinsics": [
+        "ECHO"
+      ],
+      "brotli": 27196
+    },
+    "full": {
+      "sha256": "20be988900e3f71f08438311394cbbfb235c0b03bad67ba4e75a13db38a5fbc6",
+      "bytes": 100333,
+      "probeSha256": "f2d36587f26d97ab704cc9b3e8f626a18dc7fb5af996056cdea011b5a4e47b84",
+      "vectorOps": 460,
+      "indirect": 0,
+      "variant": "direct",
+      "options": [
+        "bus",
+        "guard",
+        "masks",
+        "span"
+      ],
+      "video": "compact",
+      "ppu": [
+        "brightness",
+        "windows",
+        "layers",
+        "sprites"
+      ],
+      "mode1": false,
+      "scanlines": "hybrid",
+      "simd": "full",
+      "intrinsics": [
+        "DECODE",
+        "MASKS",
+        "CONVERT",
+        "BLEND",
+        "ECHO"
+      ],
+      "brotli": 27737
+    }
+  }
+}

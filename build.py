@@ -15,8 +15,7 @@ EXPORTS = ('rom_buffer', 'rom_capacity', 'load_rom', 'is_pal', 'reset',
            'run_frame', 'framebuffer', 'audio_buffer', 'wram')
 
 
-def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix=False, options=(),
-          video='stock', ppu=(), scanlines=None):
+def wasi_tools():
     sdk = Path(os.environ.get('WASI_SDK_PATH', ROOT / '.tools'))
     compiler = os.environ.get('WASI_CC') or (
         shutil.which('clang-21', path=str(sdk / 'bin')) or sdk / 'bin/clang'
@@ -27,8 +26,16 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
     )
     if not Path(compiler).is_file() or not Path(sysroot).is_dir():
         raise SystemExit('Set WASI_SDK_PATH or both WASI_CC and WASI_SYSROOT as described in README.md')
+    return compiler, Path(sysroot)
+
+
+def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix=False, options=(),
+          video='stock', ppu=(), scanlines=None, simd=None):
+    compiler, sysroot = wasi_tools()
     config = experiments.MATRIX[variant]
     patches = ['0001-loader']
+    if simd and 'ECHO' in bus.SIMD[simd]:
+        patches.append('simd-echo')
     if mode1 or scanlines:
         patches.append('0008-mode1')
     if events:
@@ -53,6 +60,9 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             defines.append(f'-DSCAN_MODES={bus.SCANS[scanlines]}')
         if scanlines == 'hybrid':
             defines.append('-DSCAN_HYBRID')
+        if simd:
+            defines.append('-msimd128')
+            defines.extend('-DSIMD_' + feature for feature in bus.SIMD[simd])
         exports = EXPORTS
         if video != 'stock':
             defines.append('-DVIDEO_RGBA')
@@ -97,6 +107,17 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         print(f'{site}  {wasm.stat().st_size:,} bytes  {", ".join(patches + defines)}')
 
 
+def simd_site(site, simd):
+    config = dict(variant='direct', options=bus.ALL, ppu=bus.COMPOSITION['compose'],
+                  video='compact', scanlines='hybrid')
+    with TemporaryDirectory() as tmp:
+        build(Path(tmp), simd=simd, **config)
+        build(site, **config)
+        shutil.copyfile(Path(tmp) / 'player.wasm', site / 'player-simd.wasm')
+        index = site / 'index.html'
+        index.write_text(index.read_text().replace('<html ', '<html data-simd ', 1))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     renderer = parser.add_mutually_exclusive_group()
@@ -116,6 +137,8 @@ if __name__ == '__main__':
     parser.add_argument('--video', choices=('stock', 'rgba', 'compact'), help='frame output path')
     parser.add_argument('--g5', action='store_true', help='build the tile and composition matrix')
     parser.add_argument('--g6', action='store_true', help='build the scanline matrix')
+    parser.add_argument('--g7', action='store_true', help='build the Wasm SIMD matrix')
+    parser.add_argument('--simd', choices=bus.SIMD, help='build a G6 hybrid site with SIMD and scalar fallback')
     for key in bus.PPU_FLAGS:
         parser.add_argument('--' + key, action='store_true', help='enable ' + bus.PPU_FLAGS[key])
     args = parser.parse_args()
@@ -125,16 +148,20 @@ if __name__ == '__main__':
     options = tuple(key for key in bus.FLAGS if getattr(args, key))
     if args.span and not args.bus:
         parser.error('--span requires --bus')
-    stages = [f'g{n}' for n in range(2, 7) if getattr(args, f'g{n}')]
+    stages = [f'g{n}' for n in range(2, 8) if getattr(args, f'g{n}')]
     if len(stages) + args.lab > 1:
         parser.error('choose one matrix')
     if args.lab or stages:
-        if options or ppu or args.variant or args.video or args.mode1 or args.scanlines or args.events:
+        if options or ppu or args.variant or args.video or args.mode1 or args.scanlines or args.events or args.simd:
             parser.error('matrix builds select their own options')
     if args.g2:
         experiments.matrix(build)
     elif stages:
         bus.matrix(build, stages[0])
+    elif args.simd:
+        if options or ppu or args.variant or args.video or args.mode1 or args.scanlines or args.events:
+            parser.error('--simd selects its own G6 hybrid configuration')
+        simd_site(ROOT / 'build/site', args.simd)
     elif args.lab:
         for name in ('stock', 'mode1', 'events', 'both'):
             build(ROOT / 'build/lab' / name, name in ('mode1', 'both'),

@@ -10,7 +10,7 @@ Use optional guarded scanlines with the original sprite evaluator and color comp
  static int ppu_getPixel(Ppu* ppu, int x, int y, bool sub, int* r, int* g, int* b);
  static uint16_t ppu_getOffsetValue(Ppu* ppu, int col, int row);
  static int ppu_getPixelForBgLayer(Ppu* ppu, int x, int y, int layer, bool priority);
-@@ -261,15 +260,25 @@
+@@ -261,15 +260,28 @@
    ppu->evenFrame = !ppu->evenFrame;
  }
  
@@ -26,6 +26,9 @@ Use optional guarded scanlines with the original sprite evaluator and color comp
 +  if(scan_supported(ppu)) {
 +    Scanline colors;
 +    scan_render(ppu, line, &colors);
++#ifdef SIMD_CONVERT
++    if(simd_output(ppu, &colors)) return;
++#endif
 +    for(int x = 0; x < 256; x++) ppu_handlePixel(ppu, x, line, &colors);
 +    return;
 +  }
@@ -37,7 +40,7 @@ Use optional guarded scanlines with the original sprite evaluator and color comp
    }
  }
  
-@@ -277,12 +286,13 @@
+@@ -277,12 +289,13 @@
    ppu->pixelOutputFormat = pixelOutputFormat;
  }
  
@@ -53,7 +56,7 @@ Use optional guarded scanlines with the original sprite evaluator and color comp
      bool colorWindowState = ppu_getWindowState(ppu, 5, x);
      if(
        ppu->clipMode == 3 ||
-@@ -300,7 +310,8 @@
+@@ -300,7 +313,8 @@
        (ppu->preventMathMode == 1 && !colorWindowState)
      );
      if((mathEnabled && ppu->addSubscreen) || ppu->pseudoHires || ppu->mode == 5 || ppu->mode == 6) {

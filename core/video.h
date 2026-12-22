@@ -1,5 +1,8 @@
 #ifndef RIPPLE_VIDEO_H
 #define RIPPLE_VIDEO_H
+#ifdef SIMD_CONVERT
+#include <wasm_simd128.h>
+#endif
 
 // Keep both fields even when a progressive frame only displays one. The PPU
 // latches overscan after line 224 and interlace at VBlank. Keep overscan's
@@ -55,9 +58,17 @@ static inline uint32_t video_rgba(unsigned r, unsigned g, unsigned b, unsigned b
 static inline void video_expand(VideoField *field, unsigned y, uint32_t *out) {
     const uint32_t *main = video_row(field, y);
     const uint32_t *sub = field->wide[y] ? field->sub + y * 256 : main;
+#ifdef SIMD_CONVERT
+    for (unsigned x = 0; x < 256; x += 4) {
+        v128_t a = wasm_v128_load(sub + x), b = wasm_v128_load(main + x);
+        wasm_v128_store(out + x * 2, wasm_i32x4_shuffle(a, b, 0, 4, 1, 5));
+        wasm_v128_store(out + x * 2 + 4, wasm_i32x4_shuffle(a, b, 2, 6, 3, 7));
+    }
+#else
     for (unsigned x = 0; x < 256; ++x) {
         out[x * 2] = sub[x];
         out[x * 2 + 1] = main[x];
     }
+#endif
 }
 #endif

@@ -81,3 +81,40 @@ test('G6 retains G5 inputs and adds a distinct raster switching program', () => 
   assert.equal(new Set(cases.map(({ rom }) => sha(rom))).size, cases.length)
   assert.throws(() => matrix({ g2: true, g6: true }), /one matrix/)
 })
+
+test('G7 adds a distinct echo-only sound program and preserves all G6 inputs', () => {
+  const cases = suite(null, { g7: true })
+  const inputs = (items) => items.map(({ id, rom }) => [id, sha(rom)])
+  const prior = suite(null, { g6: true })
+  assert.deepEqual(inputs(cases.filter(({ id }) => id !== 'echo')), inputs(prior))
+  assert.equal(new Set(cases.map(({ rom }) => sha(rom))).size, cases.length)
+  assert.throws(() => matrix({ g6: true, g7: true }), /one matrix/)
+})
+
+test('the SIMD loader requests only supported modules and recovers from missing or invalid builds', async (t) => {
+  const { loadCore, supportsSimd } = await import('../web/loader.js')
+  const empty = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0)
+  const seen = []
+  let problem
+  t.mock.method(globalThis, 'fetch', async (file) => {
+    seen.push(file)
+    const fault = file === 'player-simd.wasm' && problem
+    return new Response(fault === 'invalid' ? new Uint8Array(4) : empty, {
+      status: fault === 'missing' ? 404 : 200,
+      headers: { 'Content-Type': 'application/wasm' },
+    })
+  })
+  t.mock.method(console, 'warn', () => {})
+  assert.equal(supportsSimd(), true)
+  await loadCore(false)
+  assert.deepEqual(seen.splice(0), ['player.wasm'])
+  await loadCore(true)
+  assert.deepEqual(seen.splice(0), ['player-simd.wasm'])
+  for (problem of ['invalid', 'missing']) {
+    await loadCore(true)
+    assert.deepEqual(seen.splice(0), ['player-simd.wasm', 'player.wasm'])
+  }
+  t.mock.method(WebAssembly, 'validate', () => false)
+  await loadCore(true)
+  assert.deepEqual(seen, ['player.wasm'])
+})

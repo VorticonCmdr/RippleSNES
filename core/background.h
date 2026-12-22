@@ -122,6 +122,13 @@ static void scan_tiles(Ppu *p, Scanline *row, int line, int layer,
             for (int col = start; x < end; x++, col += 2)
                 scan_hires(p, row, layer, x, &span, col);
         } else {
+#if defined(SIMD_DECODE) || defined(SIMD_MASKS)
+            if (end - x == 8) {
+                simd_tile(p, row, layer, x, span.code, span.flip, span.a, span.b, span.c, span.d);
+                x = end;
+                continue;
+            }
+#endif
             for (int col = start; x < end; x++, col++) {
                 unsigned index = scan_index(&span, col);
                 if (index) scan_paint(p, row, layer, x, span.code | index);
