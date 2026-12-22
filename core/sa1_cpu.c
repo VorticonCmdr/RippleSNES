@@ -39,7 +39,14 @@ static uint8_t read_byte(Cart *c, uint8_t bank, uint16_t a) {
     Sa1 *d = c->deviceState;
     if (!(bank & 0x40)) {
         if (iram(a)) return d->iram[a & 0x7ff];
+#ifdef SA1_IRQ
+        if (a == 0x2301) return (d->ccnt & 15) | d->irq.flags;
+        if (a >= 0x2302 && a <= 0x2305) return sa1_counter(c, a);
+        if (!bank && d->irq.active && d->irq.active->readingVector)
+            return d->vectors[(a & 4 ? 4 : 2) + (a & 1)];
+#else
         if (a == 0x2301) return d->ccnt & 15;
+#endif
         if (d->resetting && !bank && (a == 0xfffc || a == 0xfffd))
             return d->entry >> ((a & 1) * 8);
         if (a >= 0x8000) return sa1_rom_read(c, bank, a);
@@ -57,11 +64,18 @@ static void write_byte(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
             if (d->ciwp & (1u << ((a >> 8) & 7))) d->iram[a & 0x7ff] = v;
             return;
         }
-        // Only SA-1-owned controls are writable from this side. Interrupt
-        // delivery and the timer, DMA and arithmetic units have later stages.
+        // Only SA-1-owned controls are writable from this side.
+#ifdef SA1_IRQ
+        if ((a >= 0x2209 && a <= 0x220b) || (a >= 0x2210 && a <= 0x2215)) {
+            sa1_irq_write(c, a, v);
+            return;
+        }
+#endif
         switch (a) {
+#ifndef SA1_IRQ
             case 0x2209: d->scnt = v & 0x5f; return;
             case 0x220a: d->cie = v & 0xf0; return;
+#endif
             case 0x220c: case 0x220d: case 0x220e: case 0x220f:
                 d->hostVectors[a - 0x220c] = v;
                 return;

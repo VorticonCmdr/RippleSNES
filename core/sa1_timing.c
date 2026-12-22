@@ -77,7 +77,12 @@ static uint8_t access_bus(Cart *c, unsigned kind, uint32_t address, uint8_t valu
     Sa1Timing *t = &d->timing;
     if (t->blocked) return 0;
     unsigned index = t->pos++;
-    if (index < t->used) return t->data[index];
+    if (index < t->used) {
+#ifdef SA1_IRQ
+        sa1_sample(d, index, true);
+#endif
+        return t->data[index];
+    }
     if (index >= sizeof t->data) __builtin_trap(); // one block-move iteration per call
     uint64_t at = grant(t, kind, address);
     if (!at) {
@@ -87,6 +92,9 @@ static uint8_t access_bus(Cart *c, unsigned kind, uint32_t address, uint8_t valu
     if (kind == SA1_READ) value = d->cpu.read(c, address);
     else if (kind == SA1_WRITE) d->cpu.write(c, address, value);
     else d->cpu.idle(c, kind == SA1_WAIT);
+#ifdef SA1_IRQ
+    sa1_sample(d, index, false);
+#endif
     t->data[t->used++] = value;
 #ifdef SA1_TIMING_TRACE
     sa1_trace(c, at, kind, address, value);
@@ -120,11 +128,11 @@ void sa1_control(Cart *c, uint8_t previous) {
     cart_schedule(c, t->next ? t->next : UINT64_MAX);
 }
 
-void sa1_sync(Cart *c, uint64_t now) {
+static void run_until(Cart *c, uint64_t now) {
     Sa1 *d = c->deviceState;
     Sa1Timing *t = &d->timing;
     t->limit = now;
-    while (t->next && t->next <= now) {
+    while (t->next && t->next <= t->limit) {
         Cpu work = d->cpu;
         work.read = timed_read;
         work.write = timed_write;
@@ -133,7 +141,13 @@ void sa1_sync(Cart *c, uint64_t now) {
         t->blocked = false;
         d->resetting = work.resetWanted;
         d->accesses = 0;
+#ifdef SA1_IRQ
+        d->irq.active = &work;
+#endif
         cpu_runOpcode(&work);
+#ifdef SA1_IRQ
+        d->irq.active = NULL;
+#endif
         d->resetting = false;
         if (t->blocked) break;
         work.read = d->cpu.read;
@@ -141,13 +155,33 @@ void sa1_sync(Cart *c, uint64_t now) {
         work.idle = d->cpu.idle;
         d->cpu = work;
         t->used = 0;
+#ifdef SA1_IRQ
+        d->irq.irqSamples = d->irq.nmiSamples = 0;
+#endif
         if (!running(d)) t->next = 0;
     }
+}
+
+void sa1_sync(Cart *c, uint64_t now) {
+    Sa1 *d = c->deviceState;
+    Sa1Timing *t = &d->timing;
+#ifdef SA1_IRQ
+    // A timer comparison is visible before a transfer at the same clock.
+    // Re-evaluate the deadline after any write to a timer register.
+    while (sa1_deadline(d) <= now) {
+        uint64_t match = d->irq.match;
+        if (match && (!t->next || match <= t->next)) sa1_fire(c);
+        else run_until(c, match && match <= now ? match - 1 : now);
+    }
+    c->snes->cartEvent = sa1_deadline(d);
+#else
+    run_until(c, now);
+    c->snes->cartEvent = t->next ? t->next : UINT64_MAX;
+#endif
     if (now >= t->hostEnd) {
         t->host = SA1_FREE;
         t->hostEnd = t->refresh = 0;
     }
-    c->snes->cartEvent = t->next ? t->next : UINT64_MAX;
 }
 
 void sa1_timing_state(Cart *c, StateHandler *sh) {

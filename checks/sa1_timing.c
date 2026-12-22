@@ -236,11 +236,18 @@ static void drift(Snes *s, bool pal) {
     printf("PASS %s 120 frames, %llu slots, no drift\n", pal ? "PAL" : "NTSC", (unsigned long long)count);
 }
 
+#ifdef SA1_IRQ
+#include "sa1_irq_tests.h"
+#endif
+
 void check_sa1_timing(Snes *s) {
     collisions(s);
     transfers(s);
     partial(s);
     compare(s);
+#ifdef SA1_IRQ
+    check_irq(s);
+#endif
     drift(s, false);
     drift(s, true);
 }

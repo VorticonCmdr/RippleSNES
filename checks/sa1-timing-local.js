@@ -18,7 +18,7 @@ for (let frame = 1; frame <= 120; ++frame) {
   sameState(state, b.save())
   if (frame === 1 || frame % 30 === 0) {
     assert.equal(handoff(state).entry, 0x8bf4)
-    const { k, pc } = cpuState(state, 47)
+    const { k, pc } = cpuState(state)
     console.log('Frame', frame, 'SA-1 PC', k.toString(16) + ':' + pc.toString(16))
     if (frame === 1) assert.equal(pc, 0x8c58)
     if (frame === 120) assert.equal(pc, 0x8cbd)

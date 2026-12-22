@@ -18,6 +18,17 @@ typedef struct {
 } Sa1Timing;
 #endif
 
+#ifdef SA1_IRQ
+typedef struct {
+    uint64_t origin, match;
+    uint16_t h, v, latchedH, latchedV;
+    uint16_t irqSamples, nmiSamples;
+    uint8_t host, flags, mode;
+    bool nmiEdge;
+    Cpu *active; // transient register copy during instruction reconstruction
+} Sa1Irq;
+#endif
+
 // Mapper 7. Cart owns BW-RAM, so only the internal RAM belongs here.
 typedef struct {
     uint8_t iram[2048];
@@ -31,6 +42,9 @@ typedef struct {
     uint8_t scnt, cie, hostVectors[4];
 #ifdef SA1_TIMING
     Sa1Timing timing;
+#ifdef SA1_IRQ
+    Sa1Irq irq;
+#endif
 #endif
     // Scratch valid only inside one instruction attempt.
     bool resetting;
@@ -53,6 +67,18 @@ void sa1_timing_state(Cart *c, StateHandler *sh);
 #ifdef SA1_TIMING_TRACE
 void sa1_trace(Cart *c, uint64_t at, unsigned kind, uint32_t address, uint8_t value);
 #endif
+#endif
+
+#ifdef SA1_IRQ
+void sa1_irq_state(Cart *c, StateHandler *sh);
+void sa1_host_signal(Cart *c, uint8_t bits);
+void sa1_signal(Cart *c, unsigned bits, uint64_t at);
+void sa1_irq_host_write(Cart *c, unsigned a, uint8_t v);
+void sa1_irq_write(Cart *c, unsigned a, uint8_t v);
+uint8_t sa1_counter(Cart *c, unsigned a);
+void sa1_fire(Cart *c);
+void sa1_sample(Sa1 *d, unsigned index, bool replay);
+uint64_t sa1_deadline(const Sa1 *d);
 #endif
 
 const CartDevice *sa1_board(const uint8_t *header, unsigned offset, unsigned length);

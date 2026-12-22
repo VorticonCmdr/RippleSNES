@@ -2,7 +2,9 @@
 #include "sa1.h"
 #include <stddef.h>
 
-#ifdef SA1_TIMING
+#ifdef SA1_IRQ
+#define SA1_VERSION 4
+#elif defined(SA1_TIMING)
 #define SA1_VERSION 3
 #elif defined(SA1_CPU)
 #define SA1_VERSION 2
@@ -33,6 +35,9 @@ static void state(Cart *c, StateHandler *sh) {
     sa1_cpu_state(d, sh);
 #ifdef SA1_TIMING
     sa1_timing_state(c, sh);
+#ifdef SA1_IRQ
+    sa1_irq_state(c, sh);
+#endif
 #endif
 #endif
     sh_handleByteArray(sh, d->iram, sizeof d->iram);
@@ -78,10 +83,18 @@ static bool bw_address(Cart *c, uint8_t bank, uint16_t a, unsigned *index) {
 
 static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
     const Sa1 *d = c->deviceState;
+#ifdef SA1_IRQ
+    if (!bank && c->snes->cpu->readingVector) {
+        if ((a & 0xffee) == 0xffea && (d->scnt & 0x10)) return d->hostVectors[a & 1];
+        if ((a & 0xffee) == 0xffee && (d->scnt & 0x40)) return d->hostVectors[2 + (a & 1)];
+    }
+#endif
     if (bank >= 0xc0 || (system_bank(bank) && a >= 0x8000))
         return c->rom[rom_offset(d, bank, a) & (c->romSize - 1)];
     if (system_bank(bank)) {
-#ifdef SA1_CPU
+#ifdef SA1_IRQ
+        if (a == 0x2300) return d->scnt | d->irq.host;
+#elif defined(SA1_CPU)
         if (a == 0x2300) return d->scnt;
 #else
         if (a == 0x2300) return 0;
@@ -131,10 +144,17 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
             d->ccnt = v;
 #ifdef SA1_TIMING
             sa1_control(c, previous);
+#ifdef SA1_IRQ
+            sa1_irq_host_write(c, a, v);
+#endif
 #endif
             break;
         }
+#ifdef SA1_IRQ
+        case 0x2201: case 0x2202: sa1_irq_host_write(c, a, v); break;
+#else
         case 0x2201: d->sie = v & 0xa0; break;
+#endif
         case 0x2224: d->bmaps = v & 31; break;
         case 0x2226: d->sbwe = v & 0x80; break;
         case 0x2228: d->bwpa = v & 15; break;

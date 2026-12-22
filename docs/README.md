@@ -37,8 +37,8 @@ The [SA-1 roadmap](work-plan.md#sa-1-roadmap) begins with the
 [G43 board and host memory probe](g43.md). Kirby Super Star reaches
 the first reset release. [G44](g44.md) steps the cartridge CPU
 independently with its own memory map. [G45](g45.md) runs both CPUs
-on a shared clock in the probe. The player continues to reject SA-1
-cartridges.
+on a shared clock in the probe. [G46](g46.md) adds interrupt delivery
+and timer wake-up. The player continues to reject SA-1 cartridges.
 
 ## Touch and mouse pointing
 
@@ -506,7 +506,7 @@ To serve the isolated comparison build, also set
   provided the GSU behavior reference and optional comparison core for G28 through G30.
   Super FX builds include the [ares notice](../core/ares.license.txt).
 - [Snes9x](https://github.com/snes9xgit/snes9x/tree/e466fef5b122825090097eb78370638d554fd492)
-  is the optional external reference for G31–G34 and G36–G45. It has its own
+  is the optional external reference for G31–G34 and G36–G46. It has its own
   [license](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/LICENSE)
   and is built separately for local tests. No Snes9x code ships in the player.
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their

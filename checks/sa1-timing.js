@@ -16,7 +16,7 @@ for (const pal of [false, true]) {
           p.t.run(0, 0)
           assert.deepEqual([...new Uint8Array(p.c.memory.buffer, p.c.wram() + 16, expected.length)], expected)
           const state = p.save()
-          const regs = cpuState(state, 47)
+          const regs = cpuState(state)
           assert.equal(regs.waiting, +(stop === 0xcb))
           assert.equal(regs.stopped, +(stop === 0xdb))
           return state
@@ -36,11 +36,11 @@ for (const pal of [false, true]) {
       a.t.run(0, 0)
       state = a.save()
       const bytes = Buffer.from(state.bytes)
-      const timing = bytes.readUInt32LE(8) - 2067 - 47
+      const timing = bytes.readUInt32LE(8) - 2067 - 47 - (bytes.readUInt32LE(25) >= 4 ? 32 : 0)
       partial = bytes[timing + 29] > 0
     }
     assert.ok(partial)
-    assert.ok(cpuState(state, 47).pc >= 0x9005)
+    assert.ok(cpuState(state).pc >= 0x9005)
     b.restore(state)
     sameState(state, b.save())
     for (let i = 0; i < 8; ++i) {

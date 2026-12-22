@@ -1,0 +1,37 @@
+Mark actual CPU interrupt vector reads without redirecting ordinary ROM access.
+
+--- a/snes/cpu.c
++++ b/snes/cpu.c
+@@ -69,6 +69,7 @@
+   cpu->stopped = false;
+   cpu->nmiWanted = false;
+   cpu->intWanted = false;
++  cpu->readingVector = false;
+   cpu->resetWanted = true;
+ }
+ 
+@@ -272,12 +273,14 @@
+   cpu->d = false;
+   cpu->k = 0;
+   cpu->intWanted = false;
++  cpu->readingVector = true;
+   if(cpu->nmiWanted) {
+     cpu->nmiWanted = false;
+     cpu->pc = cpu_readWord(cpu, cpu->e ? 0xfffa : 0xffea, cpu->e ? 0xfffb : 0xffeb, false);
+   } else { // irq
+     cpu->pc = cpu_readWord(cpu, cpu->e ? 0xfffe : 0xffee, cpu->e ? 0xffff : 0xffef, false);
+   }
++  cpu->readingVector = false;
+ }
+ 
+ // addressing modes
+--- a/snes/cpu.h
++++ b/snes/cpu.h
+@@ -46,6 +46,7 @@
+   bool nmiWanted;
+   bool intWanted;
+   bool resetWanted;
++  bool readingVector; // transient, inside cpu_doInterrupt only
+ };
+ 
+ Cpu* cpu_init(void* mem, CpuReadHandler read, CpuWriteHandler write, CpuIdleHandler idle);
