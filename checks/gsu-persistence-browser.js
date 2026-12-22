@@ -2,12 +2,16 @@ import assert from 'node:assert/strict'
 import { launch } from '../lab/engine.js'
 import { serve } from '../lab/serve.js'
 import { concurrent, variant } from './gsu-compat-rom.js'
+import { layouts, portRom } from './dsp1-rom.js'
 import { site } from './gsu-session.js'
 
 const { server, url } = await serve(site)
-async function exercise(browser, pal, model = 0) {
-  const name = model ? 'GSU-' + model : 'MARIO'
-  const cartridge = (region) => model
+async function exercise(browser, pal, model = 0, layout) {
+  const name = layout
+    ? 'DSP-1 · ' + ['', 'Small LoROM', 'Large LoROM', 'HiROM'][layout.model]
+    : 'Super FX · ' + (model ? 'GSU-' + model : 'MARIO')
+  const battery = layout?.ram ? 1024 << layout.ram : 0
+  const cartridge = (region) => layout ? portRom(layout, region) : model
     ? variant(concurrent(region, model === 1 ? 10 : 11), { ram: 6 })
     : concurrent(region)
   const page = await browser.newPage()
@@ -27,7 +31,7 @@ async function exercise(browser, pal, model = 0) {
     await chooser.setFiles({
       name: scalar ? 'renamed.smc' : 'board.sfc', buffer: bytes, mimeType: 'application/octet-stream',
     })
-    await page.waitForSelector('#region:text("Super FX · ' + name + ' · ' + (region ? 'PAL' : 'NTSC') + '")')
+    await page.waitForSelector('#region:text("' + name + ' · ' + (region ? 'PAL' : 'NTSC') + '")')
     await page.waitForSelector('#pause:enabled')
     if (await page.isVisible('#resume')) await click('resume')
     await until(8)
@@ -36,7 +40,22 @@ async function exercise(browser, pal, model = 0) {
     assert.equal(info.module, scalar ? 'player.wasm' : 'player-simd.wasm')
     await click('tools')
     await page.waitForSelector('#playback[open]')
-    assert.equal(await page.isVisible('#exportRam'), false)
+    assert.equal(await page.isVisible('#exportRam'), !!battery)
+    if (layout) assert.match(await page.textContent('#expansions'), /DSP-1/)
+  }
+  async function exported() {
+    const [download] = await Promise.all([page.waitForEvent('download'), click('exportRam')])
+    const parts = []
+    for await (const part of await download.createReadStream()) parts.push(part)
+    return Buffer.concat(parts)
+  }
+  async function imported(bytes) {
+    await page.setInputFiles('#ramFile', {
+      name: 'synthetic.srm', buffer: bytes, mimeType: 'application/octet-stream',
+    })
+    if (bytes.length !== battery) return message('Expected ' + battery)
+    await click('confirmAction')
+    await message('Battery imported')
   }
   try {
     await page.addInitScript(() => {
@@ -44,13 +63,21 @@ async function exercise(browser, pal, model = 0) {
     })
     const rom = cartridge(pal)
     await load(pal, rom, pal)
+    if (battery) {
+      const expected = Buffer.alloc(battery)
+      expected[0] = 0x5a
+      expected[battery - 1] = 0xa5
+      assert.deepEqual(await exported(), expected)
+      await imported(Buffer.alloc(battery - 1))
+      assert.deepEqual(await exported(), expected)
+      await imported(Buffer.alloc(battery, 0x37))
+    }
     await click('ahead')
     await click('returnGame')
     await until(40)
     await click('pause')
     await page.waitForSelector('#resume')
-    // Recover the first automatic checkpoint. The pixel transfer is
-    // pending on frame one regardless of how quickly this browser runs.
+    // Frame one has a pending pixel transfer or a partially read raster D.
     while ((await frame()) > 1) {
       const current = await frame()
       await click('rewind')
@@ -59,13 +86,21 @@ async function exercise(browser, pal, model = 0) {
     await click('tools')
     await click('saveState')
     await message('Saved frame 1')
+    if (battery) await imported(Buffer.alloc(battery, 0x64))
     // The other region has the same header layout and filename.
     await load(pal, cartridge(!pal), !pal)
     await click('loadState')
     await message('No saved state')
     await load(!pal, Buffer.concat([Buffer.alloc(512), rom]), pal)
+    if (battery) {
+      const expected = Buffer.alloc(battery, 0x64)
+      expected[0] = 0x5a
+      expected[battery - 1] = 0xa5
+      assert.deepEqual(await exported(), expected)
+    }
     await click('loadState')
     await message('Loaded frame 1')
+    if (battery) assert.deepEqual(await exported(), Buffer.alloc(battery, 0x37))
     assert.equal(await frame(), 1)
     await click('closeTools')
     for (const [pressed, n] of [[true, 2], [false, 3]]) {
@@ -80,6 +115,15 @@ async function exercise(browser, pal, model = 0) {
         const [r, g, b] = ctx.getImageData(128, 120, 1, 1).data
         return r === red && !g && !b
       }, pressed ? 0 : 255)
+    }
+    if (layout) {
+      const invalid = Buffer.from(rom)
+      invalid[layout.model === 3 ? 0xffd7 : 0x7fd7] = 15
+      await page.setInputFiles('#rom', {
+        name: 'invalid.sfc', buffer: invalid, mimeType: 'application/octet-stream',
+      })
+      await page.locator('#error').filter({ hasText: 'Unsupported DSP-1 layout' }).waitFor()
+      assert.equal(await frame(), 3)
     }
     assert.deepEqual(errors, [])
     console.log(browser.version(), name, pal ? 'PAL scalar → SIMD' : 'NTSC SIMD → scalar',
@@ -96,6 +140,10 @@ try {
   for (const engine of (process.env.RIPPLE_ENGINES || 'chrome').split(',')) {
     const browser = await launch(engine, 'build/g32')
     try {
+      if (process.argv.includes('--dsp1')) {
+        for (const [i, layout] of layouts.entries()) await exercise(browser, !!(i % 2), 0, layout)
+        continue
+      }
       await exercise(browser, false)
       await exercise(browser, true)
       if (process.argv.includes('--variants')) {

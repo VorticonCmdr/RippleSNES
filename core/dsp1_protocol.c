@@ -246,3 +246,81 @@ void dsp1_state(Cart *c, StateHandler *sh) {
         }
     }
 }
+
+#ifdef DSP1_SYNC_ROW
+// The version 6 device is last in the LakeSnes section. Validate its
+// transfer state before snes_loadState can mutate WRAM, SRAM or the clock.
+// Offsets are serialized byte counts, never C struct sizes.
+static uint64_t saved_time(const uint8_t *p) {
+    uint64_t value = 0;
+    for (unsigned i = 0; i < 8; ++i) value |= (uint64_t)p[i] << (8 * i);
+    return value;
+}
+
+bool dsp1_valid_state(const uint8_t *state, unsigned length) {
+    enum {
+        CYCLES = 29 + 10 + 3 + 12 * 2 + 2 * 4, // header, flags, bytes, words, ints
+        CAMERA = 1 + 7 * 2, BANKS = 3 * 9 * 2, PORT = 12 * 2 + 4,
+        DEVICE = CAMERA + BANKS + 1 + PORT
+    };
+    if (length < CYCLES + 8 + 9 + DEVICE) return false;
+    const uint8_t *base = state + length - DEVICE;
+    const uint8_t *cursor = state + length - 4;
+    unsigned op = cursor[0], stage = cursor[1], index = cursor[2], high = cursor[3];
+    unsigned sync = base[CAMERA + BANKS];
+    if (base[-1] || base[0] > 1 || sync > 1 || high > 1 || op >= 64) return false;
+    if (high && stage != DSP1_INPUT && stage != DSP1_OUTPUT) return false;
+    if (sync && (op != 10 || (stage != DSP1_OUTPUT && stage != DSP1_NEXT_OUTPUT) ||
+                 (!index && !high))) return false;
+
+    const Command *spec = &commands[primary(op)];
+    bool frozen = (op & 15) == 10 && op != 10;
+    if (frozen != (stage == DSP1_FROZEN)) return false;
+    unsigned clocks = 0;
+    switch (stage) {
+        case DSP1_IDLE:
+            if (op || index) return false;
+            break;
+        case DSP1_FROZEN:
+            if (index) return false;
+            break;
+        case DSP1_DECODE:
+            if (index) return false;
+            clocks = 6;
+            break;
+        case DSP1_INPUT:
+            if (index >= spec->inputs) return false;
+            break;
+        case DSP1_NEXT_INPUT:
+            if (!index || index >= spec->inputs) return false;
+            clocks = spec->afterInput[index - 1];
+            break;
+        case DSP1_EXECUTE:
+            if (op == 10 && index == 4) clocks = spec->afterOutput[3];
+            else if (index && index == spec->inputs) clocks = spec->afterInput[index - 1];
+            else return false;
+            break;
+        case DSP1_OUTPUT:
+        case DSP1_NEXT_OUTPUT:
+            if (index >= spec->outputs || spec->outputs > 4) return false;
+            if (stage == DSP1_NEXT_OUTPUT) {
+                if (!index) return false;
+                clocks = spec->afterOutput[index - 1];
+            }
+            break;
+        case DSP1_FINISH:
+            if (!index || index != spec->outputs || index > 4) return false;
+            clocks = op == 10 ? 7 : spec->afterOutput[index - 1];
+            break;
+        case DSP1_UNIMPLEMENTED:
+            if (primary(op) != 0x1f || index != spec->inputs) return false;
+            break;
+        default: return false;
+    }
+    uint64_t deadline = saved_time(base - 9);
+    if (!clocks) return deadline == UINT64_MAX;
+    uint64_t now = saved_time(state + CYCLES);
+    // Fewer than three master clocks per DSP tick in either region.
+    return deadline != UINT64_MAX && deadline > now && deadline - now <= 3 * clocks;
+}
+#endif

@@ -54,6 +54,9 @@ bool dsp1_transform(Dsp1 *d, unsigned op);
 #ifdef DSP1_MATH
 bool dsp1_math(Dsp1 *d, unsigned op);
 #endif
+#ifdef DSP1_SYNC_ROW
+bool dsp1_valid_state(const uint8_t *state, unsigned length);
+#endif
 void dsp1_reset(Cart *c);
 void dsp1_sync(Cart *c, uint64_t now);
 void dsp1_state(Cart *c, StateHandler *sh);

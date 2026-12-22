@@ -332,7 +332,13 @@ async function prepare() {
     if (core.save_state) enableTools()
     screen.dataset.module = loadedModule
   }
-  if (document.documentElement.hasAttribute('data-gsu-variants')) {
+  if (document.documentElement.hasAttribute('data-dsp1')) {
+    $('expansions').innerHTML =
+      'Super FX and DSP-1 support is experimental. Tests cover the first Star Fox USA 1.2 flight, ' +
+      'the opening of Doom USA 1.0 and the start of Super Mario Kart USA 1.0 races. ' +
+      'Split-screen timing may differ. Other expansion chips are unsupported. ' +
+      '<a href="ares.license.txt">ares license</a>.'
+  } else if (document.documentElement.hasAttribute('data-gsu-variants')) {
     $('expansions').innerHTML =
       'Super FX support is experimental. Tests cover the first Star Fox USA 1.2 flight and the ' +
       'opening of Doom USA 1.0. Other expansion chips are unsupported. ' +
@@ -668,6 +674,8 @@ async function load(file, record = recordingMode, recordPorts) {
     }
     if (!mapper) {
       const chip = boardName(board)
+      if (chip === 'DSP-1' && document.documentElement.hasAttribute('data-dsp1'))
+        throw Error('Unsupported DSP-1 layout. Check the ROM size, mapping mode and battery RAM header.')
       if (chip === 'Super FX' && document.documentElement.hasAttribute('data-gsu-variants'))
         throw Error('Unsupported Super FX layout. Check the ROM size and expansion RAM header.')
       if (chip === 'Super FX' && document.documentElement.hasAttribute('data-mario'))
@@ -711,8 +719,9 @@ async function load(file, record = recordingMode, recordPorts) {
       : document.documentElement.hasAttribute('data-gsu-cpu')
         ? 'Super FX · experimental'
         : 'Super FX · board only'
-    $('region').textContent =
-      ['', 'LoROM', 'HiROM', 'ExHiROM', 'ExLoROM', superFX][mapper] + (pal ? ' · PAL' : ' · NTSC')
+    const dsp1 = 'DSP-1 · ' + ['', 'Small LoROM', 'Large LoROM', 'HiROM'][model]
+    const map = ['', 'LoROM', 'HiROM', 'ExHiROM', 'ExLoROM', superFX, dsp1][mapper]
+    $('region').textContent = map + (pal ? ' · PAL' : ' · NTSC')
     await start()
     if (warning) error(warning)
   } catch (err) {

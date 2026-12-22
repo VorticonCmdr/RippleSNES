@@ -1,4 +1,4 @@
-// Development-only DSP-1 cartridge decoder. See docs/g35.md for map sources.
+// Experimental DSP-1 cartridge decoder. See docs/g35.md for map sources.
 #include "dsp1.h"
 #include <stddef.h>
 

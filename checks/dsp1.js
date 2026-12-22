@@ -3,30 +3,19 @@ import assert from 'node:assert/strict'
 import { cartridge } from './cartridge.js'
 import { concurrent, variant } from './gsu-compat-rom.js'
 import { files, session, sameState } from './gsu-session.js'
+import { small, large, hi, layouts, image } from './dsp1-rom.js'
 import { boardName } from '../web/loader.js'
 
-const integration = process.env.RIPPLE_DSP1_INTEGRATION === '1'
+const player = process.env.RIPPLE_DSP1_PLAYER === '1'
+const integration = player || process.env.RIPPLE_DSP1_INTEGRATION === '1'
 const projection = integration || process.env.RIPPLE_DSP1_PROJECTION === '1'
 const transforms = projection || process.env.RIPPLE_DSP1_TRANSFORMS === '1'
 const math = transforms || process.env.RIPPLE_DSP1_MATH === '1'
 const protocol = math || process.env.RIPPLE_DSP1_PROTOCOL === '1'
 const version = integration ? 40 : projection ? 39 : transforms ? 38 : math ? 37 : protocol ? 36 : 35
 const root = 'build/g' + version
-const probe = root + '/probe',
-  control = root + '/g34'
-const small = { mode: 0x20, model: 1, size: 10, ram: 0, data: 0x308000, status: 0x30c000 }
-const large = { mode: 0x30, model: 2, size: 11, ram: 3, data: 0x600000, status: 0x604000 }
-const hi = { mode: 0x31, model: 3, size: 9, ram: 1, data: 0x006000, status: 0x007000 }
-const layouts = [small, large, hi, { ...hi, mode: 0x21, ram: 0, size: 12 }]
-
-function image({ mode, model, size, ram }, pal = false) {
-  const high = model === 3
-  const rom = cartridge(high ? 2 : 1, pal, 0, 1024 << size)
-  const h = high ? 0xffc0 : 0x7fc0
-  rom.fill(0x20, h, h + 21)
-  rom.set([mode, ram ? 5 : 3, size, ram], h + 0x15)
-  return rom
-}
+const probe = player ? 'build/site' : root + '/probe',
+  control = player ? 'build/g41/g34' : root + '/g34'
 
 // Execute from bank zero. DMA transfers use the WRAM port as their B bus.
 function program(layout, pal, split = false) {
@@ -105,7 +94,7 @@ function program(layout, pal, split = false) {
 }
 
 for (const file of files) {
-  test(file + ' DSP-1 selection is confined to the probe', () => {
+  test(file + ' DSP-1 selection and G34 rejection', () => {
     const old = session(file, cartridge(), control, 1)
     const p = session(file, cartridge(), probe, 1)
     for (const layout of layouts)

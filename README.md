@@ -80,6 +80,15 @@ steps between CPU accesses. On my Mac, Chrome ran the same two recordings
 about 1.57 times as fast. Both games still run at their original speed
 during play. Super FX support is experimental.
 
+*Super Mario Kart* gave me a different puzzle. Its DSP-1 chip helps
+calculate the view of the road. I could get through the menus, but as
+soon as the race started, the road disappeared. The chip was still
+waiting for the game to finish a command from the opening sequence.
+[Tracing that exchange](docs/g40.md) got me onto the track. I can now
+[rewind the race](docs/g41.md) and steer both karts in split-screen.
+DSP-1 support is experimental, and I’ve only tested the start of the
+first race on the original US release.
+
 ## Build and play
 
 You'll need Node.js, Python 3.10+, `patch` and the WASI SDK. From the
@@ -89,7 +98,7 @@ The [toolchain guide](docs/README.md#build-and-play) also covers separate
 
 ```sh
 export WASI_SDK_PATH=/absolute/path/to/wasi-sdk
-npm run g34:build
+npm run g41:build
 npm run start:isolated
 ```
 

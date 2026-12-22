@@ -25,12 +25,14 @@ attitude matrices, scalar products and 3D rotations. [G39 projection
 and raster output](g39.md) advances the separate probe through the
 first 600 frames of Super Mario Kart. [G40 system integration](g40.md)
 verifies steering in solo and split-screen races. Split-screen timing
-differs from Snes9x after acceleration. DSP-1 games are still unsupported
-in the player.
+differs from Snes9x after acceleration. [G41 persistence and compatibility](g41.md)
+enables experimental DSP-1 support in the local player. Both LoROM maps
+and HiROM passed generated cartridge tests. Only Super Mario Kart USA
+revision 0 has a retail game test, through the start of the first race.
 
 ## Touch and mouse pointing
 
-Build the current player with `npm run g34:build` and start it with
+Build the current player with `npm run g41:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,
@@ -494,7 +496,7 @@ To serve the isolated comparison build, also set
   provided the GSU behavior reference and optional comparison core for G28 through G30.
   Super FX builds include the [ares notice](../core/ares.license.txt).
 - [Snes9x](https://github.com/snes9xgit/snes9x/tree/e466fef5b122825090097eb78370638d554fd492)
-  is the optional external reference for G31–G34 and G36–G40. It has its own
+  is the optional external reference for G31–G34 and G36–G41. It has its own
   [license](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/LICENSE)
   and is built separately for local tests. No Snes9x code ships in the player.
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their

@@ -11,8 +11,8 @@ const dsp = process.env.RIPPLE_DSP1_INTEGRATION === '1' ? 'build/g40'
   : process.env.RIPPLE_DSP1_TRANSFORMS === '1' ? 'build/g38'
   : process.env.RIPPLE_DSP1_MATH === '1' ? 'build/g37'
   : process.env.RIPPLE_DSP1_PROTOCOL === '1' ? 'build/g36' : null
-const roots = dsp
-  ? [dsp + '/g34', dsp + '/probe']
+const roots = process.env.RIPPLE_DSP1_PLAYER === '1' ? ['build/g41/g34', 'build/site']
+  : dsp ? [dsp + '/g34', dsp + '/probe']
   : ['build/g34/g33', 'build/g34/site']
 
 function compare(name, rom, pads, file) {

@@ -1,5 +1,5 @@
 // Private test frontend. Link only with the independent Snes9x checkout.
-// stdin: a 512 KiB, 1 or 2 MiB image followed by one or two little-endian pad masks per frame.
+// stdin: a 512 KiB to 4 MiB image followed by one or two little-endian pad masks per frame.
 // fd 3: optional KartTrace, sample count, cropped RGB565 picture and interleaved stereo PCM.
 #include <libretro.h>
 #include <stdio.h>
@@ -67,9 +67,10 @@ static int16_t input(unsigned port, unsigned device, unsigned index, unsigned id
 }
 
 int main(int argc, char **argv) {
-    static uint8_t rom[2 << 20];
-    size_t size = argc == 2 ? strtoul(argv[1], NULL, 10) : 1 << 20;
-    require(size == (1 << 19) || size == (1 << 20) || size == sizeof rom, "ROM size");
+    static uint8_t rom[4 << 20];
+    bool ports = argc == 3 && (!strcmp(argv[2], "ntsc") || !strcmp(argv[2], "pal"));
+    size_t size = argc >= 2 ? strtoul(argv[1], NULL, 10) : 1 << 20;
+    require(size == (1 << 19) || size == (1 << 20) || size == (2 << 20) || (ports && size == sizeof rom), "ROM size");
     FILE *out = fdopen(3, "wb");
     require(out && fread(rom, 1, size, stdin) == size, "ROM input");
     retro_set_environment(environment);
@@ -94,6 +95,21 @@ int main(int argc, char **argv) {
 #endif
     struct retro_system_av_info info;
     retro_get_system_av_info(&info);
+    if (ports) {
+        unsigned region = !strcmp(argv[2], "pal") ? RETRO_REGION_PAL : RETRO_REGION_NTSC;
+        require(retro_get_region() == region, "generated cartridge region");
+        // Generated cartridge only. Read its WRAM report after the VBlank split.
+        require(retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM) == 131072, "WRAM size");
+        for (int i = 0; i < 4; ++i) {
+            samples = pictures = 0;
+            retro_run();
+        }
+        uint8_t *ram = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+        require(ram && fwrite(ram + 16, 1, 32, out) == 32 && !fclose(out), "port report");
+        retro_unload_game();
+        retro_deinit();
+        return 0;
+    }
     require(rgb565 && clock_set && retro_get_region() == RETRO_REGION_NTSC &&
             info.timing.sample_rate == 32040, "expected NTSC RGB565, 32040 Hz and stock clock");
     int lo;

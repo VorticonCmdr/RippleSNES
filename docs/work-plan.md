@@ -50,8 +50,11 @@ commands. [G39](g39.md) returns projection results and streams Mode 7
 coefficients. [G40](g40.md) closes the final raster stream and verifies
 race entry and steering in Super Mario Kart with one or two players.
 DSP waits explain most of the opening offset. Timed split-screen play
-diverges from Snes9x after acceleration. G41 covers persistence,
-compatibility and which boards have enough evidence to enable.
+diverges from Snes9x after acceleration. [G41](g41.md) enables the
+three DSP-1 maps experimentally in the local player. It verifies
+battery saves, rewind, prediction and restoration during active DSP
+work. G42 will profile racing and check the cost to other cartridges.
+GitHub Pages remains on G25.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -231,7 +234,7 @@ must never decide the hardware model.
 | [G38 · Coordinate transforms](g38.md) | Add the three attitude matrices, objective and subjective transforms, scalar products and rotations in 3D. | Verify interleaved matrix updates, identity transforms, orientation, overflow, reset and restoration mid-command. |
 | [G39 · Projection and raster output](g39.md) | Implement camera parameters, object projection, target coordinates and repeating raster coefficients. | Compare full scanline streams, horizon limits, stop and restart behavior, HDMA and mid-stream restoration. Account for remaining memory and diagnostic commands explicitly. |
 | [G40 · System integration](g40.md) | Run a repeatable local Super Mario Kart route from reset through menus, race start and steering. | Compare command traffic, progress, controls, video, audio and timing with an independent emulator. Exercise two-player input. Keep all private inputs and derived assets local. |
-| G41 · Persistence and compatibility | Verify battery round trips, state versioning, rewind, prediction and hot swaps. Add player labels and diagnostics for verified layouts. | Check scalar and SIMD, both regions, browser storage, malformed states and other families. Require independent command and status evidence on each enabled map. Document untested titles, revisions and layouts before release. |
+| [G41 · Persistence and compatibility](g41.md) | Verify battery round trips, state versioning, rewind, prediction and hot swaps. Add player labels and diagnostics for verified layouts. | Check scalar and SIMD, both regions, browser storage, malformed states and other families. Require independent command and status evidence on each enabled map. Document untested titles, revisions and layouts before release. |
 | G42 · Profiling and optimization | Measure active races and DSP-1 work on desktop and mobile. Optimize only measured bottlenecks. | Repeat correctness, presentation and audio checks. Compare ordinary cartridges and Super FX with G34, include the G25 baseline, and report size, memory, frame times and regressions. |
 
 Use generated cartridges for every stage. Keep unsupported layouts out of

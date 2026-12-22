@@ -300,6 +300,8 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
             attributes += ' data-mario'
         if version >= 33:
             attributes += ' data-gsu-variants'
+        if version >= 41:
+            attributes += ' data-dsp1'
         index.write_text(index.read_text().replace('<html ', f'<html {attributes} ', 1))
     if profile and version == 12:
         # Keep all experimental players separate from the G12 control.
@@ -384,6 +386,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g41', action='store_true', help='build the player with experimental DSP-1 support')
     parser.add_argument('--g40', action='store_true', help='build DSP-1 system probes and G34 controls')
     parser.add_argument('--g39', action='store_true', help='build DSP-1 projection probes and G34 controls')
     parser.add_argument('--g38', action='store_true', help='build DSP-1 transform probes and G34 controls')
@@ -440,7 +443,7 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34) if getattr(args, f'g{n}')]
+    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34) if getattr(args, f'g{n}_pair')]
     probes = [n for n in (35, 36, 37, 38, 39, 40) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
@@ -463,6 +466,8 @@ if __name__ == '__main__':
                     shutil.copyfile(Path(tmp) / file, out / file)
     elif players:
         site = ROOT / (f'build/g{players[0]}/site' if 27 <= players[0] <= 31 else 'build/site')
+        if players[0] == 41:
+            worker_site(ROOT / 'build/g41/g34', 34)
         worker_site(site, players[0])
     elif pairs:
         version = pairs[0]

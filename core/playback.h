@@ -1,3 +1,7 @@
+#ifdef DSP1_SYNC_ROW
+#include "dsp1.h"
+#endif
+
 // G11 uses the compact renderer. The staging buffer is free between ROM
 // loads because LakeSnes owns a separate cartridge copy.
 unsigned battery_size(void) { return battery; }
@@ -121,6 +125,9 @@ static bool restore(unsigned length) {
     unsigned phase;
     memcpy(&phase, extra, sizeof phase);
     if (phase >= (is_pal() ? 500 : 601)) return false;
+#ifdef DSP1_SYNC_ROW
+    if (console->cart->type == 6 && !dsp1_valid_state(input, lake_size)) return false;
+#endif
     if (!snes_loadState(console, input, lake_size)) return false;
     extra_state(extra, true);
 #ifdef SNES_MOUSE

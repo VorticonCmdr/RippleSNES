@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { resolve } from 'node:path'
 import { endianness } from 'node:os'
@@ -23,6 +23,15 @@ export function buildAdapter(kart = false) {
     execFileSync(process.env.CXX || 'c++', ['-std=c++17', '-O2', '-I', resolve(lib, '..'),
       'checks/kart-reference.cpp', obj, ...link], { stdio: 'inherit' })
   } else execFileSync(cc, [...source, ...link], { stdio: 'inherit' })
+}
+
+export function referencePorts(rom, pal) {
+  const result = spawnSync(frontend(false), [String(rom.length), pal ? 'pal' : 'ntsc'], {
+    input: rom, stdio: ['pipe', 'ignore', 'inherit', 'pipe'],
+    env: { ...process.env, DYLD_LIBRARY_PATH: lib, LD_LIBRARY_PATH: lib },
+  })
+  assert.equal(result.status, 0)
+  return result.output[3]
 }
 
 // Consume the reference stream one picture at a time. Never write game
