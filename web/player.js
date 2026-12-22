@@ -1,6 +1,7 @@
 import { mouseControls, mousePreferences } from './mouse.js'
 import { pointerSettings } from './gestures.js'
-import { lookupProfile, mousePoint } from './pointing.js'
+import { mousePoint } from './pointing.js'
+import { profileStore } from './profiles.js'
 import { playback } from './playback.js'
 import { playerTools, identify } from './tools.js'
 import { client } from './client.js'
@@ -73,6 +74,13 @@ function aim(event) {
   if (!pointingLive()) return
   const point = mousePoint(event, screen.getBoundingClientRect(), profile.display)
   if (point) sendPoint(point)
+}
+function configureProfile(match, digest) {
+  profile = match
+  mouse.checked = false
+  pointerControls?.open(profile, digest)
+  if (profile && !pointerControls)
+    $('mouseHint').textContent = profile.mode + ' · Click for ' + profile.button
 }
 function showMouse() {
   const available = !!profile && !tools.isolated && !nativeMouse?.ports
@@ -364,6 +372,10 @@ function enableTools() {
       return nativeMouse
     },
     showMouse,
+    setProfile(match, digest) {
+      configureProfile(match, digest)
+      showMouse()
+    },
     running: () => running,
     frame: () => frame,
     busy: () => busy,
@@ -621,7 +633,8 @@ async function load(file, record = recordingMode, recordPorts) {
     const digest = id?.sha256 ?? (await capture?.identify(bytes))
     const prefs = nativeMouse ? mousePreferences(id.key) : null
     if (prefs && recordPorts !== undefined) prefs.ports = recordPorts
-    const match = canPoint && !record ? lookupProfile(id.key) : null
+    const profiles = canPoint && !record ? profileStore(id.key, $('pointing')?.textContent) : null
+    const match = profiles?.profile ?? null
     let mapper, pal, batterySize, board
     if (worker) {
       const info = await worker.call(
@@ -651,11 +664,7 @@ async function load(file, record = recordingMode, recordPorts) {
       )
     }
     nativeMouse?.open(id?.key, prefs)
-    profile = match
-    mouse.checked = false
-    pointerControls?.open(profile, id?.key)
-    if (profile && !pointerControls)
-      $('mouseHint').textContent = profile.mode + ' · Click for ' + profile.button
+    configureProfile(match, id?.key)
     let warning
     if (tools) {
       if (!worker) timeline = playback(core, record, profile, prefs?.ports)
@@ -667,6 +676,7 @@ async function load(file, record = recordingMode, recordPorts) {
       }
       warning = await tools.open({
         ...id,
+        profiles,
         compat,
         mapper,
         pal,

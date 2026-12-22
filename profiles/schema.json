@@ -10,7 +10,12 @@
   },
   "$defs": {
     "address": { "type": "string", "pattern": "^[01]?[0-9A-Fa-f]{4}$" },
-    "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^(?=.*\\S)[^<>\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]+$"
+    },
     "offset": { "type": "integer", "minimum": -512, "maximum": 512 },
     "scale": { "type": "integer", "minimum": 1, "maximum": 512 },
     "axis": {

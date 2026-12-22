@@ -7,7 +7,7 @@ to build the player. See the [G0–G25 work plan](docs/work-plan.md).
 
 ## Touch and mouse pointing
 
-Build the current player with `npm run g24:build` and start it with
+Build the current player with `npm run g25:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,
@@ -28,6 +28,14 @@ Direct pointing is hidden for unmatched revisions and during recording or replay
 See the [G21 controls](docs/g21.md), [G20 profile guide](docs/g20.md) and
 [profile catalog](profiles/catalog.json). The plain build below still
 produces the original reference player.
+
+## Sharing pointing profiles
+
+With a ROM open, choose the sliders icon and expand **Pointing profile**.
+Import a JSON file for the current revision, export its built-in or local
+profile, or remove a local override. Direct pointing starts off after a
+change. Only enable profiles you trust. They can change game memory.
+See the [G25 import and contribution guide](docs/g25.md).
 
 ## Finding cursor coordinates
 

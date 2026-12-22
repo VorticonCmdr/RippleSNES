@@ -1,4 +1,4 @@
-// Version 1 accepts only bundled data. All coordinates use the 512 × 480
+// Version 1 accepts declarative data only. All coordinates use the 512 × 480
 // reference grid, independent of CSS size and compact/hires presentation.
 export const buttons = [
   'B',
@@ -19,7 +19,11 @@ function check(ok) {
 }
 function fields(obj, keys) {
   check(
-    obj && Object.keys(obj).length === keys.length && keys.every((k) => Object.hasOwn(obj, k)),
+    obj &&
+      typeof obj === 'object' &&
+      !Array.isArray(obj) &&
+      Object.keys(obj).length === keys.length &&
+      keys.every((k) => Object.hasOwn(obj, k)),
   )
 }
 function integer(n, min, max) {
@@ -47,13 +51,25 @@ function axis(a) {
   return { offset, bytes, fraction, limit, source }
 }
 
-export function matchProfile(catalog, digest) {
+// Validate the full file, including records that target other revisions.
+export function validateCatalog(catalog) {
   fields(catalog, ['version', 'profiles'])
   check(catalog.version === 1 && Array.isArray(catalog.profiles))
-  const matches = catalog.profiles.filter((p) => p.sha256 === digest)
-  if (!matches.length) return null
-  check(matches.length === 1 && typeof digest === 'string' && /^[a-f0-9]{64}$/.test(digest))
-  const [p] = matches
+  const records = new Map()
+  for (const p of catalog.profiles) {
+    compileProfile(p)
+    if (records.has(p.sha256)) throw Error('Duplicate profiles for the same ROM.')
+    records.set(p.sha256, p)
+  }
+  return records
+}
+
+export function matchProfile(catalog, digest) {
+  const record = validateCatalog(catalog).get(digest)
+  return record ? compileProfile(record) : null
+}
+
+export function compileProfile(p) {
   fields(p, [
     'name',
     'mode',
@@ -66,8 +82,14 @@ export function matchProfile(catalog, digest) {
     'button',
     'clickFrames',
   ])
+  check(typeof p.sha256 === 'string' && /^[a-f0-9]{64}$/.test(p.sha256))
   for (const label of [p.name, p.mode])
-    check(typeof label === 'string' && label.length && label.length <= 80)
+    check(
+      typeof label === 'string' &&
+        label.trim() &&
+        label.length <= 80 &&
+        !/[<>\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(label),
+    )
   fields(p.trigger, ['pc', 'directPage'])
   check(typeof p.trigger.pc === 'string' && /^[a-f0-9]{2}:[a-f0-9]{4}$/i.test(p.trigger.pc))
   fields(p.guard, ['address', 'equals'])
@@ -101,15 +123,6 @@ export function matchProfile(catalog, digest) {
     button: p.button,
     clickFrames: integer(p.clickFrames, 1, 12),
   }
-}
-
-export function lookupProfile(digest) {
-  try {
-    return matchProfile(JSON.parse(document.getElementById('pointing').textContent), digest)
-  } catch {
-    console.warn('Mouse profiles unavailable. Standard controls remain enabled.')
-  }
-  return null
 }
 
 export function mousePoint(event, rect, d) {

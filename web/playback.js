@@ -15,7 +15,7 @@ export function playback(core, recording = false, profile = null, ports = 0) {
     if (!recording) core.connect_mice(mask)
     ports = mask
   }
-  const pointer = profile && !recording ? pointing(core, profile) : null
+  let pointer = profile && !recording ? pointing(core, profile) : null
   if (ports) connect(ports)
   const size = core.battery_size()
   const battery = () => new Uint8Array(core.memory.buffer, core.battery_buffer(), size)
@@ -109,6 +109,12 @@ export function playback(core, recording = false, profile = null, ports = 0) {
     if (isolated() && ['battery', 'save', 'restore', 'rewind', 'movie'].includes(type))
       throw Error('Open the ROM again to leave replay mode.')
     switch (type) {
+      case 'profile':
+        if (isolated() || !core.run_point_frame) throw Error('Cannot change pointing profiles.')
+        // Replace the input handler at a paused frame boundary. Pending
+        // clicks belong to the previous profile, never to its replacement.
+        pointer = value ? pointing(core, value) : null
+        return
       case 'ports':
         if (movie) throw Error('Replay controls the ports.')
         connect(value)

@@ -1,5 +1,6 @@
 import { digest, readBattery, saveBattery, saveSlot, readSlot } from './storage.js'
 import { replay } from './playback.js'
+import { profileControls } from './profiles.js'
 
 const $ = (id) => document.getElementById(id)
 const dialog = $('playback')
@@ -81,6 +82,7 @@ export function playerTools(api) {
     flush()
     // G12 serializes the whole I/O port. Keep the two slot formats
     // separate while continuing to share the raw battery by payload.
+    profiles.open(info.profiles)
     session = { ...info, slot: info.compat ? 'g12:' + info.key : info.key }
     recording = info.recording
     movie = finished = blocked = false
@@ -145,6 +147,7 @@ export function playerTools(api) {
       update()
       $('pointBindings').open = pointing
       $('devices').open = devices
+      $('profiles').open = false
       dialog.showModal()
       dialog.scrollTop = 0
       if (pointing) $('pointEnabled').focus()
@@ -209,6 +212,16 @@ export function playerTools(api) {
       if (file) task(() => fn(file))
     }
   }
+  const profiles = profileControls({
+    ask,
+    message,
+    task,
+    picker,
+    async change(profile) {
+      await api.call('profile', profile)
+      api.setProfile(profile, session.key)
+    },
+  })
   picker('importRam', 'ramFile', async (file) => {
     if (file.size !== ram.length)
       throw Error('Expected ' + ram.length + ' bytes of battery RAM.')
@@ -231,6 +244,7 @@ export function playerTools(api) {
     const input = replay(await file.text(), session)
     await move('movie', input)
     movie = true
+    profiles.open(null)
     $('ahead').checked = false
     dialog.close()
     await api.play()
