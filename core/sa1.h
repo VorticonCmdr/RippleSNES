@@ -29,6 +29,15 @@ typedef struct {
 } Sa1Irq;
 #endif
 
+#ifdef SA1_MATH
+typedef struct {
+    uint64_t done, ready, result, pending;
+    uint32_t address, cursor; // staged byte address and active bit position
+    uint16_t a, b, window;
+    uint8_t mode, overflow, pendingOverflow, shift;
+} Sa1Math;
+#endif
+
 // Mapper 7. Cart owns BW-RAM, so only the internal RAM belongs here.
 typedef struct {
     uint8_t iram[2048];
@@ -44,6 +53,9 @@ typedef struct {
     Sa1Timing timing;
 #ifdef SA1_IRQ
     Sa1Irq irq;
+#ifdef SA1_MATH
+    Sa1Math math;
+#endif
 #endif
 #endif
     // Scratch valid only inside one instruction attempt.
@@ -78,7 +90,16 @@ void sa1_irq_write(Cart *c, unsigned a, uint8_t v);
 uint8_t sa1_counter(Cart *c, unsigned a);
 void sa1_fire(Cart *c);
 void sa1_sample(Sa1 *d, unsigned index, bool replay);
+uint64_t sa1_access_time(const Cart *c, const Sa1 *d);
 uint64_t sa1_deadline(const Sa1 *d);
+void sa1_reschedule(Cart *c);
+#endif
+
+#ifdef SA1_MATH
+uint8_t sa1_math_read(Cart *c, unsigned a);
+void sa1_math_write(Cart *c, unsigned a, uint8_t v);
+void sa1_math_finish(Cart *c, uint64_t at);
+void sa1_math_state(Cart *c, StateHandler *sh);
 #endif
 
 const CartDevice *sa1_board(const uint8_t *header, unsigned offset, unsigned length);

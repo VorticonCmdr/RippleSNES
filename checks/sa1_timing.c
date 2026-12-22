@@ -240,6 +240,10 @@ static void drift(Snes *s, bool pal) {
 #include "sa1_irq_tests.h"
 #endif
 
+#ifdef SA1_MATH
+#include "sa1_math_tests.h"
+#endif
+
 void check_sa1_timing(Snes *s) {
     collisions(s);
     transfers(s);
@@ -247,6 +251,9 @@ void check_sa1_timing(Snes *s) {
     compare(s);
 #ifdef SA1_IRQ
     check_irq(s);
+#endif
+#ifdef SA1_MATH
+    check_math(s);
 #endif
     drift(s, false);
     drift(s, true);

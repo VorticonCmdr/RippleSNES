@@ -162,16 +162,52 @@ static void run_until(Cart *c, uint64_t now) {
     }
 }
 
+#ifdef SA1_IRQ
+uint64_t sa1_access_time(const Cart *c, const Sa1 *d) {
+    // grant() has already advanced the cursor to the next slot.
+    return d->irq.active ? d->timing.next - 2 : c->snes->cycles;
+}
+
+static uint64_t peripheral(const Sa1 *d) {
+    uint64_t next = d->irq.match ? d->irq.match : UINT64_MAX;
+#ifdef SA1_MATH
+    if (d->math.done && d->math.done < next) next = d->math.done;
+    if (d->math.ready && d->math.ready < next) next = d->math.ready;
+#endif
+    return next;
+}
+
+uint64_t sa1_deadline(const Sa1 *d) {
+    uint64_t next = peripheral(d);
+    return d->timing.next && d->timing.next < next ? d->timing.next : next;
+}
+
+void sa1_reschedule(Cart *c) {
+    Sa1 *d = c->deviceState;
+    if (!d->irq.active) cart_schedule(c, sa1_deadline(d));
+    else {
+        uint64_t next = peripheral(d);
+        if (next <= d->timing.limit) d->timing.limit = next - 1;
+    }
+}
+#endif
+
 void sa1_sync(Cart *c, uint64_t now) {
     Sa1 *d = c->deviceState;
     Sa1Timing *t = &d->timing;
 #ifdef SA1_IRQ
-    // A timer comparison is visible before a transfer at the same clock.
-    // Re-evaluate the deadline after any write to a timer register.
-    while (sa1_deadline(d) <= now) {
-        uint64_t match = d->irq.match;
-        if (match && (!t->next || match <= t->next)) sa1_fire(c);
-        else run_until(c, match && match <= now ? match - 1 : now);
+    // Peripheral completions precede a CPU access at the same clock.
+    // Register writes inside run_until can shorten the current span.
+    for (;;) {
+        uint64_t event = peripheral(d);
+        if (event <= now && (!t->next || event <= t->next)) {
+            if (event == d->irq.match) sa1_fire(c);
+#ifdef SA1_MATH
+            sa1_math_finish(c, event);
+#endif
+        } else if (t->next && t->next <= now) {
+            run_until(c, event <= now ? event - 1 : now);
+        } else break;
     }
     c->snes->cartEvent = sa1_deadline(d);
 #else

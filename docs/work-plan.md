@@ -64,7 +64,10 @@ ROM and both kinds of RAM in NTSC and PAL. [G45](g45.md) runs both
 CPUs on the master clock. Shared-bus arbitration is provisional.
 [G46](g46.md) adds interrupts, messages and timer comparisons. Six
 generated interrupt programs agree with Snes9x on the result bytes.
-The player remains on G42 and GitHub Pages remains on G25.
+[G47](g47.md) adds timed arithmetic and variable-length ROM reads.
+Negative division, zero divisors and the overflow flag differ from
+Snes9x in the documented cases. The player remains on G42 and GitHub
+Pages remains on G25.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -277,7 +280,7 @@ with G42 controls. Keep the vendor snapshot unchanged.
 | [G44 · SA-1 CPU and private bus](g44.md) | Instantiate a second CPU with SA-1-specific callbacks, reset vector and memory view. Cover native and emulation modes, internal RAM aliases, bitmap access and private register ownership. | Run small instruction programs from ROM and RAM. Compare register and access traces, width changes, stack wrap, decimal mode, WAI, STP and reset. Verify CPU isolation. |
 | [G45 · Clocks and shared buses](g45.md) | Advance the second CPU on the master clock. Resolve conflicts on ROM, I-RAM and BW-RAM including host DMA and refresh. Preserve ordering within instructions. | Compare single-step and batched event traces, both access orders, FastROM, waits, contention and partial saves. Check long runs for drift in both regions. |
 | [G46 · Interrupts, messages and timers](g46.md) | Connect both directions of control, IRQ and NMI, interrupt vectors, wait and wake, counters, compare modes and latches. | Test simultaneous sources, masking, acknowledgement, retriggering, vector selection, wrap and races with reset. Keep host IRQ sources independent. |
-| G47 · Arithmetic and bitstream unit | Add multiply, divide, cumulative sums, overflow and variable-length ROM reads with their completion timing. | Check signed limits, zero divisors, 40-bit wrap, premature reads, bit lengths, automatic advancement, bank crossings and mid-operation saves against independent vectors. |
+| [G47 · Arithmetic and bitstream unit](g47.md) | Add multiply, divide, cumulative sums, overflow and variable-length ROM reads with their completion timing. | Check signed limits, zero divisors, 40-bit wrap, premature reads, bit lengths, automatic advancement, bank crossings and mid-operation saves against independent vectors. |
 | G48 · SA-1 DMA | Implement normal transfers among allowed devices, address/count rules, trigger writes, CPU stalls and completion interrupts. | Verify byte order, lengths, mirrors, invalid combinations, protection, collisions with host DMA and interruption or restoration during a transfer. |
 | G49 · Character conversion | Implement both conversion paths, planar tile formatting, buffering and SNES DMA handshakes. | Compare generated 2-, 4- and 8-bit patterns to independent expected tiles. Check row strides, alternating buffers, cancellation and IRQ order. |
 | G50 · System integration | Replay a local route through Kirby Super Star startup, menus and active gameplay. Investigate the earliest difference at the bus or instruction level. | Compare progress, responsiveness, video, PCM, CPU handoffs and timing against a pinned reference. Label any unverified timing and additional cartridge coverage. |

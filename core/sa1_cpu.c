@@ -39,6 +39,9 @@ static uint8_t read_byte(Cart *c, uint8_t bank, uint16_t a) {
     Sa1 *d = c->deviceState;
     if (!(bank & 0x40)) {
         if (iram(a)) return d->iram[a & 0x7ff];
+#ifdef SA1_MATH
+        if (a >= 0x2306 && a <= 0x230d) return sa1_math_read(c, a);
+#endif
 #ifdef SA1_IRQ
         if (a == 0x2301) return (d->ccnt & 15) | d->irq.flags;
         if (a >= 0x2302 && a <= 0x2305) return sa1_counter(c, a);
@@ -65,6 +68,12 @@ static void write_byte(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
             return;
         }
         // Only SA-1-owned controls are writable from this side.
+#ifdef SA1_MATH
+        if ((a >= 0x2250 && a <= 0x2254) || (a >= 0x2258 && a <= 0x225b)) {
+            sa1_math_write(c, a, v);
+            return;
+        }
+#endif
 #ifdef SA1_IRQ
         if ((a >= 0x2209 && a <= 0x220b) || (a >= 0x2210 && a <= 0x2215)) {
             sa1_irq_write(c, a, v);

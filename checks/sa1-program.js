@@ -57,13 +57,20 @@ export function program(entry, pal, stop = 0xcb) {
   return rom
 }
 
-// G44 state version 2 ends with the original 2,067-byte board state.
-// The CPU precedes its eleven private bus and control bytes.
+// The probe keeps the original 2,067-byte board state at the end of
+// the LakeSnes section. Each version adds fields after the private CPU.
+export function offsets(b) {
+  const version = b.readUInt32LE(25)
+  const sizes = [0, 0, 0, 47, 32, 50]
+  if (version < 2 || version >= sizes.length) throw Error('Unknown SA-1 state version')
+  const board = b.readUInt32LE(8) - 2067
+  const timing = board - sizes.slice(0, version + 1).reduce((a, n) => a + n, 0)
+  return { cpu: timing - 11 - 29, timing, irq: timing + 47, math: timing + 47 + 32 }
+}
+
 export function cpuState({ bytes }) {
   const b = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length)
-  const version = b.readUInt32LE(25)
-  const extra = version >= 3 ? 47 + (version >= 4 ? 32 : 0) : 0
-  const start = b.readUInt32LE(8) - 2067 - extra - 11 - 29
+  const { cpu: start } = offsets(b)
   return {
     e: b[start + 8], waiting: b[start + 9], stopped: b[start + 10],
     reset: b[start + 14], k: b[start + 15],

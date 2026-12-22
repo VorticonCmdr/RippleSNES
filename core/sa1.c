@@ -2,7 +2,9 @@
 #include "sa1.h"
 #include <stddef.h>
 
-#ifdef SA1_IRQ
+#ifdef SA1_MATH
+#define SA1_VERSION 5
+#elif defined(SA1_IRQ)
 #define SA1_VERSION 4
 #elif defined(SA1_TIMING)
 #define SA1_VERSION 3
@@ -37,6 +39,9 @@ static void state(Cart *c, StateHandler *sh) {
     sa1_timing_state(c, sh);
 #ifdef SA1_IRQ
     sa1_irq_state(c, sh);
+#ifdef SA1_MATH
+    sa1_math_state(c, sh);
+#endif
 #endif
 #endif
 #endif

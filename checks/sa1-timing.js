@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { files, session, sameState } from './gsu-session.js'
 import { image, probe } from './sa1-rom.js'
-import { entries, expected, program, cpuState } from './sa1-program.js'
+import { entries, expected, program, cpuState, offsets } from './sa1-program.js'
 
 for (const pal of [false, true]) {
   const region = pal ? 'PAL' : 'NTSC'
@@ -36,7 +36,7 @@ for (const pal of [false, true]) {
       a.t.run(0, 0)
       state = a.save()
       const bytes = Buffer.from(state.bytes)
-      const timing = bytes.readUInt32LE(8) - 2067 - 47 - (bytes.readUInt32LE(25) >= 4 ? 32 : 0)
+      const { timing } = offsets(bytes)
       partial = bytes[timing + 29] > 0
     }
     assert.ok(partial)

@@ -3,11 +3,6 @@
 #include "sa1.h"
 #include <stddef.h>
 
-uint64_t sa1_deadline(const Sa1 *d) {
-    uint64_t next = d->timing.next ? d->timing.next : UINT64_MAX;
-    return d->irq.match && d->irq.match < next ? d->irq.match : next;
-}
-
 void sa1_host_signal(Cart *c, uint8_t bits) {
     Sa1 *d = c->deviceState;
     d->irq.host |= bits & 0xa0;
@@ -93,16 +88,11 @@ void sa1_fire(Cart *c) {
     sa1_signal(c, 0x40, at);
 }
 
-static uint64_t access_time(const Cart *c, const Sa1 *d) {
-    // grant() has already advanced the cursor to the next slot.
-    return d->irq.active ? d->timing.next - 2 : c->snes->cycles;
-}
-
 uint8_t sa1_counter(Cart *c, unsigned a) {
     Sa1 *d = c->deviceState;
     Sa1Irq *q = &d->irq;
     if (a == 0x2302) {
-        uint64_t dots = (access_time(c, d) - q->origin) / 4;
+        uint64_t dots = (sa1_access_time(c, d) - q->origin) / 4;
         q->latchedH = dots % width(d);
         q->latchedV = dots / width(d) % height(c, d);
     }
@@ -112,7 +102,7 @@ uint8_t sa1_counter(Cart *c, unsigned a) {
 void sa1_irq_write(Cart *c, unsigned a, uint8_t v) {
     Sa1 *d = c->deviceState;
     Sa1Irq *q = &d->irq;
-    uint64_t at = access_time(c, d);
+    uint64_t at = sa1_access_time(c, d);
     switch (a) {
         case 0x2209:
             d->scnt = v & 0x5f;
@@ -132,8 +122,7 @@ void sa1_irq_write(Cart *c, unsigned a, uint8_t v) {
     }
     if (a < 0x2210) sa1_signal(c, 0, at);
     else schedule(c, at);
-    if (!q->active) cart_schedule(c, sa1_deadline(d));
-    else if (q->match && q->match <= d->timing.limit) d->timing.limit = q->match - 1;
+    sa1_reschedule(c);
 }
 
 void sa1_irq_state(Cart *c, StateHandler *sh) {
