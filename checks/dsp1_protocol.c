@@ -165,6 +165,22 @@ static void opcodes(Snes *s) {
                 assert(get(s) == 0xc001 && get(s) == 0xc000 && get(s) == 0x4000);
                 break;
 #endif
+#ifdef DSP1_PROJECTION
+            case 0x02: case 0x12: case 0x22: case 0x32:
+                assert(get(s) == 2965 && get(s) == (uint16_t)-3014);
+                assert(get(s) == (uint16_t)-16906 && get(s) == 16384);
+                break;
+            case 0x06: case 0x16: case 0x26: case 0x36:
+                assert(!get(s) && !get(s) && !get(s));
+                break;
+            case 0x0e: case 0x1e: case 0x2e: case 0x3e:
+                assert(!get(s) && !get(s));
+                break;
+            case 0x0a:
+                assert(!get(s) && !get(s) && !get(s));
+                put(s, 0x8000);
+                break;
+#endif
             case 0x07: case 0x0f: assert(!get(s)); break;
             case 0x27: case 0x2f: assert(get(s) == 0x101); break;
             default:
@@ -176,7 +192,7 @@ static void opcodes(Snes *s) {
     puts("PASS 256 command bytes, aliases, word counts, unsupported operations and reset recovery");
 }
 
-// G39 will compute real coefficients. Inject a synthetic ready row here to
+// Inject a synthetic ready row to
 // check the bus boundary alone, including a natural D value of $8000.
 static void raster(Snes *s) {
     for (unsigned stop = 0; stop < 2; ++stop) {
@@ -189,7 +205,12 @@ static void raster(Snes *s) {
             put(s, 0x8000);
             assert(status(s) == 0x84);
         } else {
-            assert(get(s) == 0x8000 && d->input[0] == 43 && d->stage == DSP1_UNIMPLEMENTED);
+            assert(get(s) == 0x8000 && d->input[0] == 43);
+#ifdef DSP1_PROJECTION
+            assert(d->stage == DSP1_OUTPUT && d->index == 0);
+#else
+            assert(d->stage == DSP1_UNIMPLEMENTED);
+#endif
         }
     }
     puts("PASS synthetic raster repeat and explicit last-word abort");
@@ -272,6 +293,94 @@ static void matrix_state(Snes *s) {
 }
 #endif
 
+#ifdef DSP1_PROJECTION
+static void stop_stream(Snes *s) {
+    for (unsigned i = 0; i < 3; ++i) get(s);
+    put(s, 0x8000);
+    assert(status(s) == 0x84);
+}
+
+static void camera_state(Snes *s) {
+    const int camera[] = {100, -200, 512, 256, 256, 4000, 10000};
+    const int setup[] = {0, -180, 371, -875};
+    const int row[] = {1202, -845, 485, 2094};
+    snes_reset(s, true);
+    begin_command(s, 0x02);
+    for (unsigned i = 0; i < 6; ++i) put(s, camera[i]);
+    snes_write(s, DATA, camera[6] & 255);
+    snes_write(s, DATA, camera[6] >> 8);
+    snes_runCycles(s, 80);
+    save_restore(s);
+    wait_ready(s);
+    for (unsigned i = 0; i < 4; ++i) assert(get(s) == (uint16_t)setup[i]);
+    begin_command(s, 0x0a);
+    put(s, -20);
+    for (unsigned i = 0; i < 3; ++i) assert(get(s) == (uint16_t)row[i]);
+    assert(snes_read(s, DATA) == (row[3] & 255));
+    save_restore(s);
+    assert(snes_read(s, DATA) == (row[3] >> 8));
+    save_restore(s); // next row pending
+    wait_ready(s);
+    assert(get(s) == 1193 && get(s) == (uint16_t)-839 && get(s) == 481 && get(s) == 2078);
+    stop_stream(s);
+    begin_command(s, 10);
+    put(s, 32767);
+    assert(get(s) == 5 && get(s) == (uint16_t)-4 && get(s) == 2 && get(s) == 9);
+    assert(get(s) == (uint16_t)-7 && get(s) == 4 && get(s) == (uint16_t)-3);
+    put(s, 0x8000);
+    assert(status(s) == 0x84);
+    puts("PASS camera deadline, half D, next-row deadline, restart and signed wrap");
+}
+
+static void raster_hdma(Snes *s, bool pal) {
+    s->palTiming = pal;
+    camera_state(s);
+    enum { ROWS = 224, BLOCK = ROWS / 2 };
+    uint16_t expected[ROWS][4];
+    // Build two mode-3 tables in WRAM, A/B on channel 0 and C/D on 1.
+    begin_command(s, 10);
+    put(s, -182);
+    for (unsigned line = 0; line < ROWS; ++line) {
+        for (unsigned i = 0; i < 4; ++i) {
+            unsigned base = 0x2000 + (i / 2) * 1024 + (line / BLOCK) * (4 * BLOCK + 1);
+            unsigned ptr = base + 1 + (line % BLOCK) * 4 + (i % 2) * 2;
+            uint16_t value = get(s);
+            expected[line][i] = value;
+            s->ram[base] = 0x80 | BLOCK;
+            s->ram[ptr] = value;
+            s->ram[ptr + 1] = value >> 8;
+            if (line == ROWS - 1 && (i & 1)) s->ram[ptr + 2] = 0;
+        }
+    }
+    stop_stream(s);
+    // The projected scale flips sign at the horizon in this camera.
+    assert(expected[2][0] == (uint16_t)-30392 && expected[3][0] == 30391);
+    // Clear any earlier, unserviced requests before arming the next frame.
+    snes_cpuIdle(s, false);
+    for (unsigned channel = 0; channel < 2; ++channel) {
+        unsigned reg = 0x4300 + channel * 16;
+        snes_write(s, reg, 3);
+        snes_write(s, reg + 1, 0x1b + 2 * channel);
+        snes_write(s, reg + 2, 0);
+        snes_write(s, reg + 3, 0x20 + channel * 4);
+        snes_write(s, reg + 4, 0x7e);
+    }
+    snes_write(s, 0x420c, 3);
+    uint64_t start = s->cycles;
+    while (s->vPos != 0 && s->cycles - start < 500000) snes_cpuIdle(s, false);
+    for (unsigned line = 0; line < ROWS; ++line) {
+        while (s->vPos == line && s->hPos < 1300) snes_cpuIdle(s, false);
+        assert(s->vPos == line);
+        for (unsigned i = 0; i < 4; ++i)
+            assert((uint16_t)s->ppu->m7matrix[i] == expected[line][i]);
+        if (line == 87) save_restore(s);
+        while (s->vPos == line) snes_cpuIdle(s, false);
+    }
+    assert(s->dma->channel[0].terminated && s->dma->channel[1].terminated);
+    printf("PASS %s buffered Mode 7 HDMA through 224 scanlines including restore\n", pal ? "PAL" : "NTSC");
+}
+#endif
+
 #ifdef DSP1_MATH
 // The large arithmetic corpus reuses the Snes9x adapter's byte stream.
 // Advance to each request using the device's actual scheduled event.
@@ -303,10 +412,10 @@ static void replay(Snes *s) {
             snes_reset(s, true);
             continue;
         }
-        assert(at >= s->cycles && at < 1800);
+        assert(at >= s->cycles && at < 4096);
         unsigned delta = at - s->cycles;
         // snes_runCycles adds the 40-clock refresh internally.
-        if (s->cycles < 536 && at >= 576) delta -= 40;
+        if (s->hPos < 536 && s->hPos + delta >= 576) delta -= 40;
         if (delta) snes_runCycles(s, delta);
         assert(s->cycles == at);
         if (op == 'W') snes_write(s, DATA, arg);
@@ -325,5 +434,9 @@ void protocol_tests(Snes *s, bool trace) {
     raster(s);
 #ifdef DSP1_TRANSFORMS
     matrix_state(s);
+#endif
+#ifdef DSP1_PROJECTION
+    raster_hdma(s, false);
+    raster_hdma(s, true);
 #endif
 }

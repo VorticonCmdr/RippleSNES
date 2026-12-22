@@ -5,10 +5,11 @@ import { concurrent, variant } from './gsu-compat-rom.js'
 import { files, session, sameState } from './gsu-session.js'
 import { boardName } from '../web/loader.js'
 
-const transforms = process.env.RIPPLE_DSP1_TRANSFORMS === '1'
+const projection = process.env.RIPPLE_DSP1_PROJECTION === '1'
+const transforms = projection || process.env.RIPPLE_DSP1_TRANSFORMS === '1'
 const math = transforms || process.env.RIPPLE_DSP1_MATH === '1'
 const protocol = math || process.env.RIPPLE_DSP1_PROTOCOL === '1'
-const root = transforms ? 'build/g38' : math ? 'build/g37' : protocol ? 'build/g36' : 'build/g35'
+const root = projection ? 'build/g39' : transforms ? 'build/g38' : math ? 'build/g37' : protocol ? 'build/g36' : 'build/g35'
 const probe = root + '/probe',
   control = root + '/g34'
 const small = { mode: 0x20, model: 1, size: 10, ram: 0, data: 0x308000, status: 0x30c000 }
@@ -258,7 +259,7 @@ test('switching from DSP-1 to every Super FX family and ordinary ROMs matches G3
 })
 
 // A generated CPU program polls RQM for each word. Cross VBlank while
-// reading the reciprocal, then finish a mix of primary and alias commands.
+// reading the reciprocal or a raster coefficient, then resume the sequence.
 if (math) {
   const commands = [
     [0x10, [12345, -2], [21744, 4]],
@@ -301,6 +302,16 @@ if (math) {
       [0x34, [0, 16384, 0, ...v], [32767, 9384, -29667]],
     )
   }
+  if (projection) {
+    commands.push(
+      [0x02, [100, -200, 512, 256, 256, 4000, 10000], [0, -180, 371, -875]],
+      [0x36, [123, -99, 20], [32, 246, 139]],
+      [0x0a, [-20], [1202, -845, 485, 2094, 1193, -839, 481]],
+      [0x0a, [32767], [5, -4, 2, 9, -7, 4, -3]],
+      [0x1e, [24, 37], [363, -687]],
+      [0x29, [12000, -7000, 3100], [-3461, 4090, -1788]],
+    )
+  }
   const bytes = (word) => [word & 255, (word >> 8) & 255]
   const results = commands.flatMap(([, , outputs]) => outputs.flatMap(bytes))
   function arithmetic(layout, pal) {
@@ -321,8 +332,14 @@ if (math) {
         ready()
         for (let j = 0; j < 2; ++j) {
           code.push(0xaf, ...addr(layout.data), 0x85, slot++)
-          if (slot === 1) code.push(0xad, 0x12, 0x42, 0x10, 0xfb)
+          const split = projection ? command === 10 && inputs[0] === -20 && i === 3 && !j : slot === 1
+          if (split) code.push(0xad, 0x12, 0x42, 0x10, 0xfb)
         }
+      }
+      if (command === 10) {
+        ready()
+        write(0)
+        write(0x80)
       }
     }
     ready()
@@ -339,8 +356,8 @@ if (math) {
         a.t.run(0, 0)
         const half = a.save()
         const end = Buffer.from(half.bytes).readUInt32LE(8)
-        assert.deepEqual([...half.bytes.slice(end - 4, end)], [0x10, 5, 0, 1])
-        assert.equal(half.bytes[25], transforms ? 4 : 3)
+        assert.deepEqual([...half.bytes.slice(end - 4, end)], projection ? [10, 5, 3, 1] : [0x10, 5, 0, 1])
+        assert.equal(half.bytes[25], projection ? 5 : transforms ? 4 : 3)
         const old = { ...half, bytes: half.bytes.slice() }
         old.bytes[25]--
         assert.throws(() => b.restore(old), /Incompatible/)

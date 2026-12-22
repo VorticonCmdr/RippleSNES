@@ -7,9 +7,11 @@ import { cartridge } from './cartridge.js'
 import { session, files, sameState } from './gsu-session.js'
 
 const args = process.argv.slice(2)
-const versions = new Map([['--protocol', 36], ['--math', 37], ['--transforms', 38]])
+const versions = new Map([['--protocol', 36], ['--math', 37], ['--transforms', 38], ['--projection', 39]])
 const mode = args.find((arg) => versions.has(arg))
-const [path] = args.filter((arg) => arg !== mode)
+const projection = mode === '--projection'
+const reference = args.includes('--video')
+const [path] = args.filter((arg) => arg !== mode && arg !== '--video')
 const protocol = Boolean(mode)
 const root = 'build/g' + (versions.get(mode) ?? 35)
 if (!path) throw Error('Pass the local Super Mario Kart USA revision 0 cartridge.')
@@ -31,14 +33,27 @@ const players = files.map((file) => {
   return p
 })
 const [a, b] = players
-for (let frame = 1; frame <= 87; ++frame) {
-  assert.deepEqual(a.t.run(0, 0), b.t.run(0, 0))
+const frames = projection ? 600 : 87
+const images = new Map()
+const { picture, timeline } = await import('./flight-metrics.js')
+const measures = timeline()
+for (let frame = 1; frame <= frames; ++frame) {
+  const pcm = a.t.run(0, 0)
+  assert.deepEqual(pcm, b.t.run(0, 0))
   assert.ok(a.video().equals(b.video()))
   const state = a.save()
   sameState(state, b.save())
   // The DSP-1 latch is last in the LakeSnes section, before player extensions.
   const end = Buffer.from(state.bytes).readUInt32LE(8)
-  if (protocol) {
+  if (projection) {
+    const stage = state.bytes[end - 3]
+    assert.ok(stage < 8, 'unexpected DSP halt at frame ' + frame)
+    const v = a.video()
+    const pixels = new Uint32Array(v.buffer, v.byteOffset + 8 * 256 * 4, 256 * 224)
+    measures.add(pixels.some((p) => p & 0xffffff), pcm, () => picture(pixels))
+    if (reference && [88, 115, 130, 200, 245, 270, 300, 330, 380, 420, 480, 520, 560, 600].includes(frame))
+      images.set(frame, picture(pixels))
+  } else if (protocol) {
     // Command, stage, completed input words and byte phase.
     assert.deepEqual(
       [...state.bytes.subarray(end - 4, end)],
@@ -46,7 +61,17 @@ for (let frame = 1; frame <= 87; ++frame) {
     )
   } else assert.deepEqual([...state.bytes.subarray(end - 2, end)], frame === 87 ? [2, 1] : [0, 0])
 }
-console.log(
-  'PASS matching scalar/SIMD video, PCM and full state through frame 87.',
-  protocol ? 'Projection is unimplemented.' : 'Projection is pending.',
-)
+console.log('PASS matching scalar/SIMD video, PCM and full state through frame', frames)
+if (projection) {
+  assert.deepEqual(measures.summary().starts, [5, 230])
+  if (reference) {
+    const { buildAdapter, independent } = await import('./flight-snes9x.js')
+    buildAdapter()
+    const result = await independent(rom, new Uint16Array(frames), measures, images)
+    console.log('First visible frames', measures.summary().starts, 'Snes9x', result.snes9x.starts)
+    console.table(result.checkpoints.map(({ frame, same, best, offset }) => ({ frame, same, best, offset })))
+    for (const point of result.checkpoints) {
+      if (point.frame >= 270) assert.equal(point.best, 0)
+    }
+  }
+} else console.log(protocol ? 'Projection is unimplemented.' : 'Projection is pending.')

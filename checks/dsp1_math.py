@@ -77,7 +77,8 @@ def compare_stream(binary, oracle, rows):
     request = ''.join(
         f'{i} W {op}\n' +
         ''.join(f'{i} W {x & 255}\n{i} W {(x >> 8) & 255}\n' for x in inputs) +
-        f'{i} D 0\n' * (2 * count)
+        f'{i} D 0\n' * (2 * count) +
+        (f'{i} W 0\n{i} W 128\n' if op == 0x0a else '')
         for i, (op, inputs, count) in enumerate(rows))
     expected = subprocess.check_output([oracle], input='0 R 0\n' + request,
                                        text=True, timeout=60).splitlines()

@@ -8,12 +8,15 @@ from tempfile import TemporaryDirectory
 from compatibility import ROOT, prepare
 
 parser = argparse.ArgumentParser()
+parser.add_argument('--projection', action='store_true', help='include G39 camera and raster commands')
 parser.add_argument('--transforms', action='store_true', help='include G38 coordinate transforms')
 parser.add_argument('--math', action='store_true', help='include G37 fixed-point commands')
 parser.add_argument('--protocol', action='store_true', help='run G36 transfer and timing tests')
 parser.add_argument('--reference', type=Path, help='optional pinned Snes9x source tree')
 parser.add_argument('kart', nargs='?', type=Path, help='local Super Mario Kart USA cartridge')
 args = parser.parse_args()
+if args.projection:
+    args.transforms = True
 if args.transforms:
     args.math = True
 if args.math:
@@ -38,6 +41,9 @@ with TemporaryDirectory() as tmp:
     if args.transforms:
         flags.append('-DDSP1_TRANSFORMS')
         sources.append('dsp1_transform.c')
+    if args.projection:
+        flags.append('-DDSP1_PROJECTION')
+        sources.append('dsp1_projection.c')
     subprocess.run([os.environ.get('CC', 'cc'), '-O2', '-I', ROOT / 'core', '-I', core,
                     *flags, '-DCART_DEVICES', '-DGSU_BOARD', '-DGSU_CPU', '-DGSU_TIMING',
                     '-DGSU_PIXELS', '-DGSU_VARIANTS', '-DGSU_BATCH', '-DDSP1_BOARD',
@@ -47,4 +53,4 @@ with TemporaryDirectory() as tmp:
 
     if args.protocol:
         from dsp1_timing import compare
-        compare(binary, work, args.reference, args.math, args.transforms)
+        compare(binary, work, args.reference, args.math, args.transforms, args.projection)

@@ -1,5 +1,5 @@
 // Private test frontend. Link only with the independent Snes9x checkout.
-// stdin: a 1 or 2 MiB image followed by one little-endian pad mask per frame.
+// stdin: a 512 KiB, 1 or 2 MiB image followed by one little-endian pad mask per frame.
 // fd 3: sample count, cropped RGB565 picture and interleaved stereo PCM.
 #include <libretro.h>
 #include <stdio.h>
@@ -63,7 +63,7 @@ static int16_t input(unsigned port, unsigned device, unsigned index, unsigned id
 int main(int argc, char **argv) {
     static uint8_t rom[2 << 20];
     size_t size = argc == 2 ? strtoul(argv[1], NULL, 10) : 1 << 20;
-    require(size == (1 << 20) || size == sizeof rom, "ROM size");
+    require(size == (1 << 19) || size == (1 << 20) || size == sizeof rom, "ROM size");
     FILE *out = fdopen(3, "wb");
     require(out && fread(rom, 1, size, stdin) == size, "ROM input");
     retro_set_environment(environment);

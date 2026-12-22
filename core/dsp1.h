@@ -13,7 +13,22 @@ enum Dsp1Stage {
     DSP1_OUTPUT, DSP1_NEXT_OUTPUT, DSP1_FINISH, DSP1_FROZEN, DSP1_UNIMPLEMENTED
 };
 
+#ifdef DSP1_PROJECTION
+// Persist only the original seven words. Rebuild the derived geometry on load.
 typedef struct {
+    int32_t normal[3], origin[3], center[2];
+    int32_t sine, cosine, tiltSin, tiltCos;
+    int32_t offset, height, heightPower, lens, lensPower;
+    uint16_t groundSec[2], rasterSec[2];
+} Dsp1Camera;
+#endif
+
+typedef struct {
+#ifdef DSP1_PROJECTION
+    Dsp1Camera camera;
+    uint16_t parameters[7];
+    bool configured;
+#endif
 #ifdef DSP1_TRANSFORMS
     uint16_t matrix[3][9];
 #endif
@@ -26,6 +41,10 @@ static inline int32_t dsp1_signed(uint16_t word) {
     return word < 0x8000 ? (int32_t)word : (int32_t)word - 65536;
 }
 
+#ifdef DSP1_PROJECTION
+void dsp1_camera_restore(Dsp1 *d);
+void dsp1_projection(Dsp1 *d, unsigned op);
+#endif
 #ifdef DSP1_TRANSFORMS
 bool dsp1_transform(Dsp1 *d, unsigned op);
 #endif

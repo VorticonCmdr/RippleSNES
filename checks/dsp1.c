@@ -109,12 +109,31 @@ static void dispatch(void) {
 
 // Wrap just the native test instance to identify the first data write.
 static const CartDevice *original;
-static unsigned first, polls, idle, frame;
+static unsigned first, firstCommand, polls, idle, frame;
 #ifdef DSP1_PROTOCOL
 static unsigned accepted, early;
 #endif
+#ifdef DSP1_PROJECTION
+static unsigned issued[64], rows, stops, returned, premature, discarded;
+static void trace_data(const Dsp1 *d, bool write, uint8_t byte) {
+    if (write && d->stage == DSP1_IDLE && byte < 64) ++issued[byte];
+    if (d->stage == DSP1_OUTPUT && d->high) {
+        if (d->command == 2 && d->index == 3 && !write) ++returned;
+        if (d->command == 10 && d->index == 3) {
+            if (write && byte == 0x80 && !(d->dr & 255)) ++stops;
+            if (write && byte == 0x80 && (d->dr & 255) == 0x80) ++discarded;
+            if (!write) ++rows;
+        }
+    }
+    if (!(dsp1_status(d) & 0x80)) ++premature;
+}
+#endif
 static uint8_t trace_read(Cart *c, uint8_t bank, uint16_t a) {
     if ((bank & 0x7f) < 0x20 && a >= 0x7000 && a < 0x8000 && !first) ++polls;
+#ifdef DSP1_PROJECTION
+    if ((bank & 0x7f) < 0x20 && a >= 0x6000 && a < 0x7000)
+        trace_data(c->deviceState, false, 0);
+#endif
     return original->read(c, bank, a);
 }
 static void trace_write(Cart *c, uint8_t bank, uint16_t a, uint8_t value) {
@@ -130,8 +149,14 @@ static void trace_write(Cart *c, uint8_t bank, uint16_t a, uint8_t value) {
         unsigned address = ((unsigned)bank << 16) | a;
         if (value == 0x80) {
             if (!idle++) printf("Idle write at $%06X, frame %u\n", address, frame);
-        } else first = address;
+        } else {
+            first = address;
+            firstCommand = value;
+        }
     }
+#ifdef DSP1_PROJECTION
+    if (data) trace_data(c->deviceState, true, value);
+#endif
     original->write(c, bank, a, value);
 }
 
@@ -158,16 +183,34 @@ static void probe(const char *path) {
         snes_runFrame(s);
     }
     const Dsp1 *d = s->cart->deviceState;
-    assert(first == 0x006000 && frame == 87 && polls == 0 && idle == 128);
+    assert(first == 0x006000 && firstCommand == 2 && frame == 87 && polls == 0 && idle == 128);
 #ifdef DSP1_PROTOCOL
     printf("Projection request received %u parameter bytes with %u early writes\n", accepted, early);
     assert(accepted == 14 && !early);
+#ifdef DSP1_PROJECTION
+    assert(issued[2]);
+#else
     assert(d->command == 2 && d->index == 7 && d->stage == DSP1_UNIMPLEMENTED);
+#endif
 #else
     assert(d->pending && d->command == 0x02);
 #endif
     printf("First command $%02X at $%06X, frame %u, %u prior status reads and %u idle writes\n",
-           d->command, first, frame, polls, idle);
+           firstCommand, first, frame, polls, idle);
+#ifdef DSP1_PROJECTION
+    while (frame < 600) {
+        ++frame;
+        snes_runFrame(s);
+        assert(d->stage != DSP1_UNIMPLEMENTED && d->stage != DSP1_FROZEN);
+    }
+    printf("Through frame %u, %u camera results, %u streams, %u complete rows, "
+           "%u stops, %u discarded D words and %u premature accesses\n",
+           frame, returned, issued[10], rows, stops, discarded, premature);
+    assert(returned == 129 && issued[2] == returned && issued[10] == 129);
+    assert(rows == 12400 && stops == 128 && discarded == 1 && !premature);
+    // The last $8080 write differs from the documented $8000 terminator.
+    assert(d->configured && d->stage == DSP1_OUTPUT && d->command == 10 && d->index == 0);
+#endif
     snes_free(s);
 }
 

@@ -109,6 +109,11 @@ static bool execute(Dsp1 *d) {
         }
         case 0x0f: d->output[0] = 0; return true; // memory test passes
         case 0x2f: d->output[0] = 0x0101; return true; // DSP-1B
+#ifdef DSP1_PROJECTION
+        case 0x02: case 0x06: case 0x0a: case 0x0e:
+            dsp1_projection(d, op);
+            return true;
+#endif
 #ifdef DSP1_TRANSFORMS
         case 0x01: case 0x03: case 0x0b: case 0x0d: case 0x14: case 0x1c:
             return dsp1_transform(d, op);
@@ -197,6 +202,11 @@ uint8_t dsp1_transfer(Cart *c, bool write, uint8_t value) {
 
 void dsp1_state(Cart *c, StateHandler *sh) {
     Dsp1 *d = c->deviceState;
+#ifdef DSP1_PROJECTION
+    sh_handleBools(sh, &d->configured, NULL);
+    sh_handleWordArray(sh, d->parameters, 7);
+    if (!sh->saving) dsp1_camera_restore(d);
+#endif
 #ifdef DSP1_TRANSFORMS
     for (unsigned i = 0; i < 3; ++i) sh_handleWordArray(sh, d->matrix[i], 9);
 #endif

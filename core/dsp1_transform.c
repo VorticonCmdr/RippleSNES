@@ -53,24 +53,6 @@ static void rotate(uint16_t *a, uint16_t *b, Angle phase) {
     *b = q15(v, phase.c) - q15(u, phase.s);
 }
 
-// Normalize a signed word to one sign bit, carrying the change of scale
-// into the caller's exponent. Zero is also bounded to fifteen shifts.
-static int32_t normalize(uint16_t word, int32_t *power) {
-    int32_t v = dsp1_signed(word);
-    for (unsigned i = 0; i < 15 && v >= -16384 && v < 16384; ++i) {
-        v *= 2;
-        --*power;
-    }
-    return v;
-}
-
-static int32_t scaled(uint16_t word, int32_t power) {
-    int32_t value = normalize(word, &power);
-    if (!value || power < -15) return 0;
-    if (power > 0) return value < 0 ? -32767 : 32767;
-    return down(value, -power);
-}
-
 static void gyrate(const uint16_t *in, uint16_t *out) {
     // Euler update in Z, X, Y order, with local up, forward and left rates.
     Angle x = angle(in[1]), y = angle(in[2]);
