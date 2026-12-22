@@ -26,9 +26,9 @@ translated game code or assets belong in the core.
 [G24 catalog expansion](g24.md) and
 [G25 community profiles](g25.md) are complete.
 The [input roadmap](#player-input-roadmap) is complete through G25.
-[G26](g26.md) adds the tested cartridge device interface. Next is the
-[G27 Super FX board](#cartridge-expansion-roadmap). G25 remains the
-public player while expansion support is under development.
+[G26](g26.md) adds the cartridge device interface. [G27](g27.md) tests
+the original Super FX board in an isolated development build. G28 will
+add the GSU interpreter. G25 remains the public player.
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -159,7 +159,7 @@ pass. Generated programs exercise the hardware before private game tests.
 | Step | Work | Evidence to advance |
 | --- | --- | --- |
 | [G26 · Cartridge devices](g26.md) | Add per-cartridge state, board selection, bus ownership, timed events, IRQs and serialization. | A test device exercises CPU and DMA accesses, wait states, simultaneous interrupts, reset, hot swaps, rewind and prediction. Compare ordinary cartridges against G25. |
-| G27 · Super FX board | Describe the first board, ROM mirrors, shared work RAM, CPU registers, cache window and access grants. | Check header variants, unmapped reads, reset values, register side effects and ownership changes in both CPU and DMA paths. Keep development builds separate. |
+| [G27 · Super FX board](g27.md) | Describe the first board, ROM mirrors, shared work RAM, CPU registers, cache window and access grants. | Check header variants, unmapped reads, reset values, register side effects and ownership changes in both CPU and DMA paths. Keep development builds separate. |
 | G28 · Instruction interpreter | Implement the GSU registers, flags, prefix modes, arithmetic, branches and memory operations in C. | Compare generated instruction vectors and short programs against independent results. Cover pipeline-visible register changes. |
 | G29 · Pipeline and timing | Model instruction fetch, cache fills, ROM and RAM buffers, stalls, clock ratios, STOP and IRQ delivery. | Compare timestamped traces and hardware speed tests, including the first chip's cache behavior and simultaneous CPU requests. |
 | G30 · Pixel operations | Implement PLOT, RPIX, color modes, screen layout, pixel buffering and flushes. | Compare memory bytes and displayed test patterns after DMA to VRAM. Exercise partial tiles and read-after-write behavior. |

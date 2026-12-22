@@ -1,0 +1,16 @@
+Do not let a tie between an expansion and another header silently fall
+through to the later candidate. G27 board sizes have two candidate slots.
+
+--- a/snes/snes_other.c
++++ b/snes/snes_other.c
+@@ -71,7 +71,9 @@
+     }
+     if(candidate.score > 0 && candidate.score >= selected.score) {
+       ambiguous = candidate.score == selected.score &&
+-                  (candidate.cartType == 4 || selected.cartType == 4);
++                  (candidate.cartType == 4 || selected.cartType == 4 ||
++                   candidate.coprocessor || selected.coprocessor ||
++                   candidate.chips > 2 || selected.chips > 2);
+       selected = candidate;
+       selectedPos = pos;
+     }

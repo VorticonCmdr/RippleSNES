@@ -690,7 +690,8 @@ async function load(file, record = recordingMode, recordPorts) {
     loaded = true
     $('session').textContent = file.name
     $('region').textContent =
-      ['', 'LoROM', 'HiROM', 'ExHiROM', 'ExLoROM'][mapper] + (pal ? ' · PAL' : ' · NTSC')
+      ['', 'LoROM', 'HiROM', 'ExHiROM', 'ExLoROM', 'Super FX · board only'][mapper] +
+      (pal ? ' · PAL' : ' · NTSC')
     await start()
     if (warning) error(warning)
   } catch (err) {

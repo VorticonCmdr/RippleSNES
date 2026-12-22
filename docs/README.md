@@ -6,7 +6,8 @@ supported cartridges. No ROM, per-game build or external service is required
 to build the player. See the [work plan](work-plan.md).
 
 The [cartridge expansion roadmap](work-plan.md#cartridge-expansion-roadmap)
-starts with the [G26 device interface](g26.md). The public player still
+covers the [G26 device interface](g26.md) and [G27 Super FX board](g27.md).
+G27 runs only in a separate development build. The public player still
 rejects cartridges that require a coprocessor.
 
 ## Touch and mouse pointing

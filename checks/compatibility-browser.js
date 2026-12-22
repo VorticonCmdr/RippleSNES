@@ -3,6 +3,9 @@ import { launch } from '../lab/engine.js'
 import { serve } from '../lab/serve.js'
 import { boards, expansion, extended } from './boards.js'
 import { cartridge } from './cartridge.js'
+import { boardRom } from './gsu-rom.js'
+
+const gsu = process.argv.includes('--gsu')
 
 const { server, url } = await serve(process.env.RIPPLE_SITE || 'build/site')
 async function exercise(browser, schedule) {
@@ -49,6 +52,18 @@ async function exercise(browser, schedule) {
     await page.setInputFiles('#rom', file(cartridge(), 'base.sfc'))
     await page.waitForSelector('#region:text("LoROM · NTSC")')
     assert.equal(await page.isVisible('#error'), false)
+    if (gsu) {
+      await page.setInputFiles('#rom', file(boardRom(10, false, 512), 'probe.smc'))
+      await page.waitForSelector('#region:text("Super FX · board only · NTSC")')
+      await page.waitForSelector('#pause:enabled')
+      if (await page.isVisible('#resume')) await page.click('#resume')
+      await page.waitForFunction(() => +document.querySelector('#screen').dataset.frame >= 5)
+      assert.equal(await page.isVisible('#error'), false)
+      await page.setInputFiles('#rom', file(boardRom(11), 'oversized.sfc'))
+      await page.locator('#error').filter({ hasText: 'Super FX' }).waitFor()
+      assert.equal(await page.textContent('#session'), 'probe.smc')
+      assert.equal((await info()).state, 'running')
+    }
     await page.setInputFiles('#rom', file(extended(true), 'renamed.sfc'))
     await page.waitForSelector('#region:text("ExLoROM · PAL")')
     await page.waitForSelector('#pause:enabled')
@@ -61,7 +76,7 @@ async function exercise(browser, schedule) {
       browser.version(),
       start.thread,
       start.module,
-      'PASS ExLoROM, unsupported boards, replacement and state',
+      'PASS ExLoROM, unsupported boards, replacement and state' + (gsu ? ', MARIO board' : ''),
     )
   } finally {
     await page.close()

@@ -1,10 +1,15 @@
 #include <stddef.h>
 #include "snes.h"
+#ifdef GSU_BOARD
+#include "gsu.h"
+#endif
 
 // Only a winning expansion header reaches this registry. Keep unsupported
 // boards rejected until a device has its own admission checks and tests.
 const CartDevice *cart_device(const uint8_t *header, unsigned offset, unsigned length) {
-#ifdef TEST_DEVICE
+#ifdef GSU_BOARD
+    return gsu_board(header, offset, length);
+#elif defined(TEST_DEVICE)
     extern const CartDevice *test_device(const uint8_t *, unsigned, unsigned);
     return test_device(header, offset, length);
 #else
