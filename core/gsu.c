@@ -1,4 +1,4 @@
-// MARIO board shared by the G27 control and G28 interpreter.
+// Original MARIO board, shared by the board and interpreter builds.
 #include "gsu.h"
 #include <stddef.h>
 
@@ -39,6 +39,7 @@ static void reset(Cart *c) {
 #endif
 }
 
+#ifndef GSU_TIMING
 // G26 consumes the scheduled event before calling sync. A pending R14
 // read whose deadline passed without a grant waits for ownership.
 static void gsu_sync(Cart *c, uint64_t now) {
@@ -56,6 +57,7 @@ static void gsu_sync(Cart *c, uint64_t now) {
     (void)now;
 #endif
 }
+#endif
 
 static unsigned cache_index(const Gsu *g, uint16_t address) {
     return (address - 0x3100 + g->cbr) & 511;
@@ -103,17 +105,24 @@ static void write_port(Cart *c, Gsu *g, uint16_t a, uint8_t v) {
         g->r[n] = (g->r[n] & ~(255u << shift)) | (v << shift);
         if (n == 14) {
             g->sfr |= GSU_R;
+#ifndef GSU_TIMING
             cart_schedule(c, c->snes->cycles + 6);
+#endif
         }
         if (a == 0x301f) g->sfr |= GSU_GO;
         return;
     }
     switch (a) {
         case 0x3030:
+#ifdef GSU_TIMING
+            // MARIO retains the cache base across a software stop.
+            if (!(v & GSU_GO)) g->valid = 0;
+#else
             if ((g->sfr & GSU_GO) && !(v & GSU_GO)) {
                 g->cbr = 0;
                 g->valid = 0;
             }
+#endif
             // R belongs to the ROM buffer. A status write cannot start a fetch.
             g->sfr = (g->sfr & 0xff40) | (v & 0x3e);
             break;
@@ -162,8 +171,13 @@ static void cpu_write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
     Gsu *g = c->deviceState;
     bank &= 0x7f;
     if (bank < 0x40 && a >= 0x3000 && a <= 0x32ff) {
+#ifdef GSU_TIMING
+        bool running = g->sfr & GSU_GO;
+#endif
         write_port(c, g, a, v);
-#ifdef GSU_CPU
+#ifdef GSU_TIMING
+        gsu_port_changed(c, a, running);
+#elif defined(GSU_CPU)
         if ((g->sfr & GSU_GO) && c->snes->cartEvent == UINT64_MAX)
             cart_schedule(c, c->snes->cycles + 6);
         if (!(g->sfr & (GSU_GO | GSU_R)) && c->snes->cartEvent != UINT64_MAX)
@@ -185,11 +199,16 @@ static void state(Cart *c, StateHandler *sh) {
 #endif
     sh_handleByteArray(sh, g->cache, sizeof g->cache);
     sh_handleInts(sh, &g->valid, NULL);
+#ifdef GSU_TIMING
+    gsu_timing_state(c, sh);
+#endif
 }
 
 const CartDevice *gsu_board(const uint8_t *h, unsigned offset, unsigned length) {
     static const CartDevice mario = {
-#ifdef GSU_CPU
+#ifdef GSU_TIMING
+        .version = 3,
+#elif defined(GSU_CPU)
         .version = 2,
 #else
         .version = 1,

@@ -6,10 +6,10 @@ supported cartridges. No ROM, per-game build or external service is required
 to build the player. See the [work plan](work-plan.md).
 
 The [cartridge expansion roadmap](work-plan.md#cartridge-expansion-roadmap)
-covers the [G26 device interface](g26.md), [G27 Super FX board](g27.md)
-and [G28 instruction interpreter](g28.md). The development player runs
-Star Fox up to the first pixel instruction. The public player still rejects
-cartridges that require a coprocessor.
+covers the [G26 device interface](g26.md), [G27 Super FX board](g27.md),
+[G28 instruction interpreter](g28.md) and [G29 pipeline and timing](g29.md).
+The development player runs Star Fox up to the first pixel instruction.
+The public player still rejects cartridges that require a coprocessor.
 
 ## Touch and mouse pointing
 
@@ -474,7 +474,7 @@ To serve the isolated comparison build, also set
   paths build on the earlier static recompilation experiments. The interpreter
   does not depend on a lifter, translated regions or a game manifest.
 - [ares](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/component/processor/gsu)
-  provided the GSU behavior reference and optional comparison core for G28.
+  provided the GSU behavior reference and optional comparison core for G28 and G29.
   The development build includes the [ares notice](../core/ares.license.txt).
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their
   [Space Grotesk](../web/space-grotesk.license.txt) and

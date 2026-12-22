@@ -31,7 +31,8 @@ struct SuperFX : GSU {
     struct { bool synchronizing() { abort(); } } scheduler;
     int cpu;
     void synchronize(int) { abort(); }
-    void step(u32) override {}
+    unsigned ticks = 0;
+    void step(u32 n) override { ticks += n; }
     void stop() override { irq = true; }
     void plot(n8, n8) override { abort(); }
     n8 rpix(n8, n8) override { abort(); }
@@ -57,6 +58,9 @@ struct SuperFX : GSU {
 #include "memory.cpp"
 }
 
+static unsigned elapsed;
+extern "C" unsigned reference_ticks() { return elapsed; }
+
 // Translate one input and output explicitly so no compiler layout,
 // bit-field packing or reference Register assignment affects the test.
 extern "C" bool reference(Gsu *g, uint8_t *rom, uint8_t *ram) {
@@ -72,6 +76,7 @@ extern "C" bool reference(Gsu *g, uint8_t *rom, uint8_t *ram) {
     r.sfr = g->sfr;
     r.scmr = g->scmr;
     r.cfgr = g->cfgr;
+    r.clsr = g->clsr;
     r.pipeline = g->pipeline;
     r.sreg = g->src;
     r.dreg = g->dst;
@@ -85,6 +90,7 @@ extern "C" bool reference(Gsu *g, uint8_t *rom, uint8_t *ram) {
     r.colr = g->colr;
 
     fx.instruction(fx.peekpipe());
+    elapsed = fx.ticks;
     if (!r.r[15].modified) ++r.r[15];
     if (r.r[14].modified) r.romdr = fx.read((r.rombr << 16) | r.r[14]);
 

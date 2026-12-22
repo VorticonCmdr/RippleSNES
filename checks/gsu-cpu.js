@@ -40,7 +40,7 @@ for (const file of files) {
 
 test('in-flight loop survives prediction, rewind and cross-module restore', () => {
   const [a, b] = files.map((name) => core(name))
-  const previous = core(files[0], 'build/g28/g27')
+  const previous = core(files[0], process.env.RIPPLE_PREVIOUS || 'build/g28/g27')
   for (const c of [a, b, previous]) assert.equal(load(c, instructionProgram()), 5)
   const old = playback(previous)
   old.run(0, 0)
@@ -62,3 +62,18 @@ test('in-flight loop survives prediction, rewind and cross-module restore', () =
   for (let i = 0; i < 5; i++) t.run(0, 0)
   assert.deepEqual(result(a), expected)
 })
+
+if (process.env.RIPPLE_PREVIOUS) {
+  test('G29 cache hits complete the RAM loop on frame two in both builds', () => {
+    for (const file of files) {
+      for (const [site, frame] of [[process.env.RIPPLE_PREVIOUS, 4], [process.env.RIPPLE_SITE, 2]]) {
+        const c = core(file, site)
+        assert.equal(load(c, instructionProgram()), 5)
+        for (let i = 1; i <= frame; ++i) {
+          assert.ok(c.run_frame(0, 0))
+          assert.deepEqual(result(c), i === frame ? expected : Array(8).fill(0))
+        }
+      }
+    }
+  })
+}

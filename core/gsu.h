@@ -9,6 +9,22 @@ enum {
     GSU_RAN = 0x08, GSU_RON = 0x10,                // SCMR
 };
 
+#ifdef GSU_TIMING
+typedef struct {
+    // Absolute master clocks. Zero means no transfer in flight.
+    uint64_t at, romAt, ramAt, busFree;
+    uint16_t address, data;
+    uint8_t phase, bytes[3], index, fill, external;
+    uint8_t reads, writes;
+} GsuTiming;
+
+void gsu_sync(Cart *c, uint64_t now);
+void gsu_port_changed(Cart *c, uint16_t a, bool running);
+void gsu_rom_request(Cart *c);
+bool gsu_transfer(Cart *c, uint16_t address, bool store, bool byte, uint16_t *value);
+void gsu_timing_state(Cart *c, StateHandler *sh);
+#endif
+
 typedef struct {
     uint16_t r[16], sfr, cbr;
     uint8_t pbr, rombr, rambr, bramr, cfgr, scbr, clsr, scmr;
@@ -19,11 +35,18 @@ typedef struct {
 #endif
     uint8_t cache[512];
     uint32_t valid;
+#ifdef GSU_TIMING
+    GsuTiming timing;
+#endif
 } Gsu;
 
 #ifdef GSU_CPU
-// False leaves the current instruction pending (missing grant or G30 pixel op).
+// False leaves the current instruction pending (bus access or G30 pixel op).
 bool gsu_step(Cart *cart);
+
+static inline unsigned gsu_operands(unsigned op) {
+    return op >= 0xf0 ? 2 : ((op >= 5 && op < 16) || (op >> 4) == 10);
+}
 #endif
 
 const CartDevice *gsu_board(const uint8_t *header, unsigned offset, unsigned length);

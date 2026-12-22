@@ -1,5 +1,5 @@
 // Functional Super FX execution. One prefetched opcode and a visible R15.
-// All bus accesses here are synchronous. G29 owns their individual clocks.
+// G29 provides fetched bytes and can defer RAM instructions until data is ready.
 // Instruction reference: ares GSU (see ares.license.txt and docs/g28.md).
 #include "gsu.h"
 
@@ -37,6 +37,7 @@ static void color(Gsu *g, uint8_t x) {
     g->colr = x;
 }
 
+#ifndef GSU_TIMING
 static bool fetch(Cart *c, Gsu *g, uint16_t pc, uint8_t *byte) {
     unsigned bank = (unsigned)g->pbr << 16;
     uint16_t offset = pc - g->cbr;
@@ -54,19 +55,22 @@ static bool fetch(Cart *c, Gsu *g, uint16_t pc, uint8_t *byte) {
 
 // All three forms of word access use the opposite byte of the same
 // aligned pair, even when the low byte lives at an odd address.
-static uint16_t transfer(Cart *c, Gsu *g, uint16_t address, bool store, bool byte, uint16_t x) {
+static bool gsu_transfer(Cart *c, uint16_t address, bool store, bool byte, uint16_t *value) {
+    Gsu *g = c->deviceState;
     g->ramaddr = address;
     unsigned a = 0x700000 | ((unsigned)g->rambr << 16) | address;
     if (store) {
-        gsu_write(c, a, x);
-        if (!byte) gsu_write(c, a ^ 1, x >> 8);
-        return 0;
+        gsu_write(c, a, *value);
+        if (!byte) gsu_write(c, a ^ 1, *value >> 8);
+        return true;
     }
     uint8_t lo = 0, hi = 0;
     gsu_read(c, a, &lo);
     if (!byte) gsu_read(c, a ^ 1, &hi);
-    return lo | (hi << 8);
+    *value = lo | (hi << 8);
+    return true;
 }
+#endif
 
 bool gsu_step(Cart *c) {
     Gsu *g = c->deviceState;
@@ -75,23 +79,24 @@ bool gsu_step(Cart *c) {
     bool a1 = flags & ALT1, a2 = flags & ALT2, carry = flags & CY;
     if (!(flags & GSU_GO) || op == 0x4c) return false; // PLOT/RPIX in G30
 
-    // Resolve grants before changing PC, prefix registers or data memory.
+    bool relative = op >= 5 && op < 16;
+    unsigned count = gsu_operands(op);
+#ifdef GSU_TIMING
+    const uint8_t *bytes = g->timing.bytes;
+#else
     bool ram = ((group == 3 || group == 4) && n < 12) || op == 0x90 ||
                ((group == 10 || group == 15) && (a1 || a2));
     if (ram && !(g->scmr & GSU_RAN)) return false;
     if ((flags & GSU_R) && (op == 0xef || (op == 0xdf && (!a2 || a1)))) return false;
-
-    // The byte following the operands is fetched even on a taken jump.
-    // It executes once before the target, with R15 pointing at the target.
-    bool relative = op >= 5 && op < 16;
-    unsigned count = group == 15 ? 2 : (relative || group == 10);
     uint8_t bytes[3] = {0};
     for (unsigned i = 0; i <= count; ++i)
         if (!fetch(c, g, g->r[15] + i, &bytes[i])) return false;
-    g->pipeline = bytes[count];
-    g->r[15] += count;
-    uint16_t pc = g->r[15];
-    uint16_t x = g->r[g->src & 15], y = g->r[n];
+#endif
+    // Keep architectural PC and pipeline unchanged until the instruction
+    // can retire. A store of R15 sees the PC after its operands.
+    uint16_t pc = g->r[15] + count;
+    uint16_t x = (g->src & 15) == 15 ? pc : g->r[g->src & 15];
+    uint16_t y = n == 15 ? pc : g->r[n];
     unsigned dest = g->dst & 15;
     uint16_t value = 0;
     bool setSZ = false, keep = false;
@@ -121,7 +126,8 @@ bool gsu_step(Cart *c) {
         keep = true;
         dest = NO_WRITE;
     } else if ((group == 3 || group == 4) && n < 12) {
-        value = transfer(c, g, y, group == 3, a1, x);
+        value = x;
+        if (!gsu_transfer(c, y, group == 3, a1, &value)) return false;
         if (group == 3) dest = NO_WRITE;
     } else if (group == 5 || group == 6) {
         bool sub = group == 6, cmp = sub && a1 && a2;
@@ -152,7 +158,8 @@ bool gsu_step(Cart *c) {
             value = group == 10 ? (int8_t)bytes[0] : imm;
         } else {
             dest = a1 ? n : NO_WRITE;
-            value = transfer(c, g, imm, !a1, false, y);
+            value = y;
+            if (!gsu_transfer(c, imm, !a1, false, &value)) return false;
         }
     } else if ((group == 13 || group == 14) && n < 15) {
         dest = n;
@@ -165,7 +172,6 @@ bool gsu_step(Cart *c) {
                 cart_irq(c, true);
             }
             g->sfr &= ~GSU_GO;
-            g->pipeline = 1;
             dest = NO_WRITE;
             break;
         case 0x01: dest = NO_WRITE; break;
@@ -216,7 +222,7 @@ bool gsu_step(Cart *c) {
             flag(g, Z, value & 0xf0f0);
             break;
         case 0x90:
-            transfer(c, g, g->ramaddr, true, false, x);
+            if (!gsu_transfer(c, g->ramaddr, true, false, &x)) return false;
             dest = NO_WRITE;
             break;
         case 0x91: case 0x92: case 0x93: case 0x94:
@@ -267,9 +273,15 @@ bool gsu_step(Cart *c) {
     if (setSZ) sign_zero(g, value, sign);
     if (dest != NO_WRITE) g->r[dest] = value;
     if (dest == 14) {
+#ifdef GSU_TIMING
+        gsu_rom_request(c);
+#else
         unsigned a = ((unsigned)g->rombr << 16) | value;
         flag(g, GSU_R, !gsu_read(c, a, &g->romData));
+#endif
     }
-    if (dest != 15) g->r[15]++;
+    if (dest != 15) g->r[15] = pc + 1;
+    // The prefetched byte survives a taken branch or jump as its delay slot.
+    g->pipeline = op ? bytes[count] : 1;
     return true;
 }
