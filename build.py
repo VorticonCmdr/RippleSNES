@@ -33,8 +33,8 @@ def wasi_tools():
 def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix=False, options=(),
           video='stock', ppu=(), scanlines=None, simd=None, timing=(),
           interpreter=None, costs=None, tools=False, compat=False, shortcuts=False, bulk=False,
-          blank=False, sprite_groups=False, palette=False, reuse_priorities=False, line_probe=None,
-          symbols=None, trials=(), prepare_sources=None):
+          blank=False, sprite_groups=False, palette=False, reuse_priorities=False, mapped_reads=False,
+          line_probe=None, symbols=None, trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
     config = experiments.MATRIX[variant]
@@ -59,6 +59,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         if not (compat and events and 'bus' in options) or trials:
             raise ValueError('CPU access shortcuts require the G12 event clock and bus map')
         patches.append('g13-access')
+    if mapped_reads:
+        if not shortcuts or not {'guard', 'masks'}.issubset(options):
+            raise ValueError('Mapped CPU reads require G13 shortcuts and the DMA guard and masks')
+        patches.append('g19-mapped-read')
     if bulk:
         if not (shortcuts and tools):
             raise ValueError('Bulk snapshots require the G13 player')
@@ -173,7 +177,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
               line_probe=None, scalar_trial=None):
     config = dict(tools=version >= 11, compat=version >= 12, shortcuts=version >= 13,
                   bulk=version >= 14, blank=version >= 15, sprite_groups=version >= 16,
-                  palette=version >= 17, variant='direct',
+                  palette=version >= 17, mapped_reads=version >= 19, variant='direct',
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -229,6 +233,8 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g19', action='store_true', help='build the G18 player with fast mapped CPU reads')
+    parser.add_argument('--g19-pair', action='store_true', help='build isolated G18 and G19 sites for comparison')
     parser.add_argument('--g18', action='store_true', help='build the G17 player with scanline priority reuse')
     parser.add_argument('--g18-pair', action='store_true', help='build isolated G17 and G18 sites for comparison')
     parser.add_argument('--g17', action='store_true', help='build the G16 player with decoded palette caching')
@@ -258,8 +264,8 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in range(10, 19) if getattr(args, f'g{n}')]
-    pairs = [n for n in range(13, 19) if getattr(args, f'g{n}_pair')]
+    players = [n for n in range(10, 20) if getattr(args, f'g{n}')]
+    pairs = [n for n in range(13, 20) if getattr(args, f'g{n}_pair')]
     selections = len(stages + players + pairs) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')

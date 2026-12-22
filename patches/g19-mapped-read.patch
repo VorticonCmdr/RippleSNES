@@ -1,0 +1,18 @@
+--- a/snes/snes.c
++++ b/snes/snes.c
+@@ -602,12 +602,11 @@
+   snes_cpuCycles(snes, 6);
+ }
+ 
++#include "mapped_read.h"
++
+ uint8_t snes_cpuRead(void* mem, uint32_t adr) {
+   Snes* snes = (Snes*) mem;
+-  int cycles = snes_getAccessTime(snes, adr);
+-  snes_checkDma(snes->dma, cycles);
+-  snes_cpuCycles(snes, cycles);
+-  return snes_readBus(snes, adr);
++  return snes_readMapped(snes, adr);
+ }
+ 
+ void snes_cpuWrite(void* mem, uint32_t adr, uint8_t val) {

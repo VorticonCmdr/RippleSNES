@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RippleSNES · G19 benchmarks</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#15394a;background:#f3f6f7;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(980px,100%);margin:auto;padding:36px 22px}
+header,.controls,.headline{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #ccd9de;padding-bottom:14px}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,30px);letter-spacing:-.04em}h2{font-size:18px}
+small,.note,footer{color:#486273;font-size:13px}
+.controls{margin:18px 0}
+label{font-weight:600;display:flex;align-items:center;gap:10px}
+select{background:white;color:inherit;font:inherit;font-weight:500;max-width:100%;padding:8px 12px;border:1px solid #b6c8cf;border-radius:6px}
+select:focus-visible{outline:3px solid #117567}
+.headline{background:#12384b;color:white;border-radius:12px;padding:24px;gap:16px;justify-content:space-between}
+.metric{display:grid;font-size:14px;color:#c5dce2}
+.metric b{color:#fff;font-size:26px;font-weight:650;line-height:1.3}
+.metric:first-child b{color:#80ead2}
+section{background:white;border:1px solid #dce5e8;border-radius:12px;padding:23px;margin-top:16px}
+.row{display:grid;grid-template-columns:145px 1fr 66px 85px 85px 85px;gap:10px;text-align:right;align-items:center;padding:11px 0;border-bottom:1px solid #e1eaec}
+.row>span:first-child{text-align:left}
+.track{height:13px;background:linear-gradient(to right,#edf2f4 19.8%,#8fa6b1 19.8% 20.2%,#edf2f4 20.2%);border-radius:2px;position:relative}
+.track i{position:absolute;height:100%;background:#167869}
+.row b{color:#116655}
+.head{font-size:13px;font-weight:650;color:#486273}
+.head span:nth-child(2){text-align:left}
+#summary{padding-top:16px}
+footer{padding:16px 3px}
+@media(max-width:760px){
+main{padding:18px 12px}.headline,section{padding:16px}.metric b{font-size:22px}
+.row{grid-template-columns:100px 1fr 58px;gap:6px;font-size:13px}
+.row span:nth-last-child(-n+3){display:none}
+label{width:100%;justify-content:space-between}
+.metric{width:46%;font-size:13px}.headline{gap:15px}
+}
+</style>
+<main>
+<header><h1>RippleSNES <span style="font-weight:400">/ G18 vs G19</span></h1><small>Apple M1 Max &nbsp;·&nbsp; Rewind enabled</small></header>
+<div class="controls">
+<label>Suite <select id="suite"><option value="full">Recorded play</option><option value="mixed">Mixed workloads</option></select></label>
+<label>Module <select id="path"><option value="simd">SIMD</option><option value="scalar">Scalar</option></select></label>
+<label>Engine <select id="engine"><option value="chrome">Chrome 159</option><option value="firefox">Firefox 162</option><option value="webkit">WebKit 27.2</option></select></label>
+</div>
+<div class="headline" aria-live="polite">
+<div class="metric"><b id="gain"></b>Throughput</div>
+<div class="metric"><b id="time"></b>G19 per frame</div>
+<div class="metric"><b id="saved"></b>Saved per frame</div>
+<div class="metric"><b id="wins"></b>Faster blocks</div>
+</div>
+<section><h2>Throughput change by workload</h2>
+<p class="note">Positive values favor G19. The vertical line marks zero on a shared scale.</p>
+<div class="row head"><span>Workload</span><span></span><span>Gain</span><span>G18 ms</span><span>G19 ms</span><span>Wins</span></div>
+<div id="rows"></div>
+<p id="summary"></p></section>
+<footer>Mean times include emulation, framebuffer and audio generation, snapshots and battery checks. Each block contains 100 frames. The p95 is over block means. Display and audio playback are outside the timer. Recorded play covers four NTSC Lemmings recordings in Chrome. The mixed suite includes one excerpt and seven generated programs.</footer>
+</main>
+<script>
+const data={"chrome-full-scalar":[[1.10108974,1.07837179,201,234,1.289,1.258],[1.03252857,1.0113,61,70,1.153,1.138],[1.09014286,1.06835714,22,28,1.171,1.142],[1.061875,1.04183333,20,24,1.174,1.164],[1.15508036,1.130625,98,112,1.293,1.263]],"chrome-full-simd":[[0.71616667,0.69319872,432,468,0.842,0.81],[0.72362857,0.70127143,127,140,0.76,0.743],[0.70142857,0.68226786,48,56,0.773,0.753],[0.64789583,0.62972917,43,48,0.719,0.699],[0.72981696,0.70448661,214,224,0.851,0.819]],"chrome-mixed-scalar":[[0.83296875,0.8241875,45,64,1.525,1.539],[1.11475,1.088625,8,8,1.174,1.145],[0.46425,0.449875,8,8,0.473,0.459],[0.49275,0.47525,8,8,0.499,0.482],[0.481,0.48,5,8,0.493,0.487],[0.95625,0.957875,3,8,0.961,0.966],[1.058875,1.068625,2,8,1.067,1.077],[1.52,1.52275,3,8,1.544,1.557],[0.575875,0.5505,8,8,0.59,0.558]],"chrome-mixed-simd":[[0.61607812,0.60845313,43,64,1.058,1.048],[0.650875,0.63575,8,8,0.663,0.649],[0.463375,0.444625,7,8,0.47,0.455],[0.489625,0.473625,7,8,0.499,0.485],[0.469,0.47025,3,8,0.484,0.481],[0.537125,0.537,4,8,0.547,0.544],[0.69625,0.704875,2,8,0.71,0.727],[1.048875,1.0485,4,8,1.061,1.067],[0.5735,0.553,8,8,0.592,0.561]],"firefox-mixed-scalar":[[0.94921875,0.9259375,43,64,1.64,1.63],[1.27875,1.2325,6,8,1.37,1.31],[0.5625,0.53125,8,8,0.58,0.54],[0.63125,0.5775,8,8,0.64,0.61],[0.5675,0.5675,2,8,0.58,0.58],[1.045,1.0375,4,8,1.08,1.05],[1.16,1.16875,3,8,1.19,1.19],[1.63875,1.63125,4,8,1.67,1.65],[0.71,0.66125,8,8,0.75,0.68]],"firefox-mixed-simd":[[0.71171875,0.6890625,41,64,1.14,1.12],[0.7725,0.73625,7,8,0.81,0.77],[0.56875,0.52375,7,8,0.6,0.56],[0.63875,0.56375,8,8,0.67,0.57],[0.5625,0.565,3,8,0.61,0.58],[0.56875,0.56625,3,8,0.6,0.6],[0.74625,0.7775,1,8,0.78,0.83],[1.12875,1.12,4,8,1.18,1.15],[0.7075,0.66,8,8,0.73,0.68]],"webkit-mixed-scalar":[[0.80109375,0.788125,40,64,1.46,1.46],[1.125,1.09125,8,8,1.2,1.15],[0.4325,0.42,7,8,0.44,0.43],[0.45625,0.43,8,8,0.46,0.44],[0.44125,0.44125,2,8,0.45,0.45],[0.93,0.93375,1,8,0.94,0.95],[1.0025,1.01,2,8,1.02,1.03],[1.46,1.45875,4,8,1.48,1.48],[0.56125,0.52,8,8,0.57,0.53]],"webkit-mixed-simd":[[0.57703125,0.56328125,36,64,1,0.99],[0.665,0.625,8,8,0.68,0.64],[0.42,0.41125,3,8,0.43,0.42],[0.445,0.42375,7,8,0.45,0.44],[0.425,0.4275,2,8,0.43,0.44],[0.47625,0.47625,2,8,0.49,0.49],[0.635,0.64375,1,8,0.65,0.66],[0.99375,0.98375,5,8,1.01,1],[0.55625,0.515,8,8,0.57,0.52]]}
+const names={full:['Level 1 win','Two players','Password','Boot and title'],mixed:['Level 1 excerpt','CPU loop','Memory copy','DMA stream','NTSC tiles','PAL modes','Raster mix','BRR audio']}
+const el=id=>document.getElementById(id)
+const gain=([a,b])=>100*(a/b-1)
+const pct=g=>(g>=0?'+':'')+g.toFixed(2)+'%'
+const all=Object.values(data).flat().map(gain)
+const scale=Math.max(Math.max(...all)/80,-Math.min(...all)/20)
+function update(){
+ const s=el('suite').value, e=el('engine')
+ e.disabled=s==='full'
+ if(e.disabled) e.value='chrome'
+ const [total,...values]=data[e.value+'-'+s+'-'+el('path').value]
+ const [a,b,w,n,p,q]=total
+ el('gain').textContent=pct(gain(total))
+ el('time').textContent=b.toFixed(4)+' ms'
+ el('saved').textContent=((a-b)*1000).toFixed(1)+' µs'
+ el('wins').textContent=w+' / '+n
+ el('summary').textContent=(n*100).toLocaleString('en-US')+' timed frames per build. Mean time went from '+a.toFixed(4)+' to '+b.toFixed(4)+' ms per frame. The p95 went from '+p.toFixed(3)+' to '+q.toFixed(3)+' ms.'
+ el('rows').replaceChildren(...values.map((row,i)=>{
+  const [a,b,w,n]=row,g=gain(row),name=names[s][i]
+  const line=document.createElement('div')
+  line.className='row'
+  line.innerHTML='<span>'+name+'</span><div class="track"><i></i></div><b>'+pct(g)+'</b><span>'+a.toFixed(4)+'</span><span>'+b.toFixed(4)+'</span><span>'+w+'/'+n+'</span>'
+  const bar=line.querySelector('i')
+  bar.style.width=Math.abs(g)/scale+'%'
+  bar.style.left=(20+Math.min(0,g)/scale)+'%'
+  if(g<0) bar.style.background=line.querySelector('b').style.color='#a04b27'
+  return line
+ }))
+}
+for(const id of ['suite','engine','path'])el(id).onchange=update
+update()
+</script>
+</html>

@@ -16,8 +16,9 @@ translated game code or assets belong in the core.
 [G12 compatibility pass](g12.md), [G13 CPU access shortcuts](g13-results.md),
 [G14 bulk snapshots](g14-results.md), [G15 forced blank](g15-results.md),
 [G16 empty sprite groups](g16-results.md),
-[G17 decoded palette](g17-results.md) and
-[G18 scanline setup and priority reuse](g18-results.md) are complete.
+[G17 decoded palette](g17-results.md),
+[G18 scanline setup and priority reuse](g18-results.md) and
+[G19 mapped CPU reads](g19-results.md) are complete.
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -70,7 +71,9 @@ player and a separate build that exposes individual rendering stages.
 The [interactive charts](overall-g18.html) show time by workload.
 The [CPU read profile](read-profile.md) measures where time goes
 inside a timed read and tests page reuse, DMA checks, clock changes
-and a shortcut for mapped accesses. All trials stay in the lab.
+and a shortcut for mapped accesses. [G19](g19-results.md) ships that
+shortcut in both Wasm modules after paired timing, state and browser
+checks. The remaining experiments stay in the lab.
 
 ## Starting evidence and goals
 

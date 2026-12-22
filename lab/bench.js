@@ -31,6 +31,7 @@ const { values } = parseArgs({
     g16: { type: 'boolean' },
     g17: { type: 'boolean' },
     g18: { type: 'boolean' },
+    g19: { type: 'boolean' },
     scalar: { type: 'boolean' },
     blank: { type: 'boolean' },
     original: { type: 'string' },
@@ -38,6 +39,7 @@ const { values } = parseArgs({
     engines: { type: 'string', default: 'chrome' },
     cases: { type: 'string' },
     manifest: { type: 'string' },
+    tag: { type: 'string' },
     repeats: { type: 'string', default: '2' },
     blocks: { type: 'string', default: '4' },
   },
@@ -45,14 +47,16 @@ const { values } = parseArgs({
 const { original, trials, render, reads, scalar, release = 'g12' } = values
 if (values.release !== undefined && (!values.overall || !['g12', 'g18'].includes(release)))
   throw Error('--release requires --overall and takes g12 or g18')
-const pairs = ['g13', 'g14', 'g15', 'g16', 'g17', 'g18'].filter((key) => values[key])
+const pairs = ['g13', 'g14', 'g15', 'g16', 'g17', 'g18', 'g19'].filter((key) => values[key])
 const [pair] = pairs
 const previous = reads ? 'g18' : render ? 'g15' : pair ? 'g' + (Number(pair.slice(1)) - 1) : 'g12'
 const comparePlayback = trials || render || reads || !!pair
 const overall = values.overall || comparePlayback
 if ([trials, render, reads, ...pairs, values.overall].filter(Boolean).length > 1)
   throw Error('Choose one comparison')
-if (scalar && !pair) throw Error('--scalar requires --g13, --g14, --g15, --g16, --g17 or --g18')
+if (scalar && !pair) throw Error('--scalar requires --g13, --g14, --g15, --g16, --g17, --g18 or --g19')
+if (values.tag !== undefined && (!pair || !/^[a-z0-9-]+$/.test(values.tag)))
+  throw Error('--tag requires a paired benchmark and a lowercase filename label')
 if (values.blank && !trials) throw Error('--blank requires --trials')
 if (values.mapped && !reads) throw Error('--mapped requires --reads')
 const trialNames = values.mapped
@@ -281,6 +285,8 @@ for (const engine of values.engines.split(',')) {
         if (comparePlayback) suffix = (full ? '-full' : '-mixed') + (values.blank ? '-blank' : '')
         if (values.mapped) suffix += '-mapped'
         if (pair) suffix += scalar ? '-scalar' : '-simd'
+        // Keep focused repeats separate from the complete comparison.
+        if (values.tag) suffix += '-' + values.tag
         writeFileSync(out + '/' + engine + suffix + '.json', JSON.stringify(report, null, 2) + '\n')
       }
       console.log(

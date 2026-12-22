@@ -10,9 +10,9 @@ import { playback } from '../web/playback.js'
 const site = process.env.RIPPLE_SITE || 'build/g15/site'
 const root = dirname(site)
 const version = basename(root)
-assert.ok(['g15', 'g16', 'g17', 'g18'].includes(version))
+assert.ok(['g15', 'g16', 'g17', 'g18', 'g19'].includes(version))
 const previous = 'g' + (Number(version.slice(1)) - 1)
-const cases = suite(null, { g9: true, [version]: true })
+const cases = suite(null, { g9: true, [version === 'g19' ? 'g18' : version]: true })
 for (const pal of [false, true]) {
   const rom = videoSwitch(true)
   rom[0x7fd9] = pal ? 2 : 1

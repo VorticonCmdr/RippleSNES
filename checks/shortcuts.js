@@ -1,10 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 import { suite } from '../lab/suite.js'
 import { playback } from '../web/playback.js'
 import { extended } from './boards.js'
 
+const site = process.env.RIPPLE_SITE || 'build/g13/site'
+const root = dirname(site)
+const version = basename(root)
+assert.ok(['g13', 'g19'].includes(version))
+const control = version === 'g19' ? 'g18' : 'g12'
 const cases = suite(null, { g9: true })
 for (const pal of [false, true])
   cases.push({
@@ -40,11 +46,11 @@ function compareFrame(a, b, input) {
 }
 
 for (const file of ['player.wasm', 'player-simd.wasm']) {
-  const modules = ['g12', 'site'].map(
-    (folder) => new WebAssembly.Module(readFileSync('build/g13/' + folder + '/' + file)),
+  const modules = [join(root, control), site].map(
+    (folder) => new WebAssembly.Module(readFileSync(join(folder, file))),
   )
   for (const item of cases)
-    test(file + ' G12 parity and state exchange on ' + item.id, () => {
+    test(file + ' ' + control.toUpperCase() + ' parity and state exchange on ' + item.id, () => {
       const [a, b] = modules.map((module) => load(module, item))
       for (const input of item.frames.slice(0, 60)) compareFrame(a, b, input)
       const previous = a.timeline.action('save')

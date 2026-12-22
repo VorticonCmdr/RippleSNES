@@ -69,11 +69,58 @@ static void edges(Snes *s) {
     assert(s->hPos == (s->palTiming ? 2 : 10));
 }
 
+#ifdef MAPPED_TEST
+static void mapped_edges(Snes *s) {
+    for (unsigned fast = 0; fast <= 1; ++fast) {
+        unsigned n = fast ? 6 : 8;
+        // Prime the event cache with a real tick at every even position
+        // on an ordinary scanline. A tick ending at 536 incurs refresh.
+        for (unsigned h = 2; h < 1364; h += 2) {
+            if (h == 536) continue;
+            position(s, 12, h);
+            s->fastMem = fast;
+            s->autoJoyTimer = h % 14;
+            uint64_t before = s->cycles;
+            uint8_t byte = snes_cpuRead(s, 0x808000);
+            unsigned elapsed = n + (h < 536 && h + n >= 536 ? 40 : 0);
+            assert(s->cycles == before + elapsed && byte == s->openBus);
+        }
+    }
+
+    // Test each request byte inside an otherwise quiet span. The first
+    // CPU read arms DMA. The next one must observe the newly written byte.
+    position(s, 12, 80);
+    s->dma->hdmaInitRequested = true;
+    snes_cpuRead(s, 0x808000);
+    assert(!s->dma->hdmaInitRequested);
+    s->dma->hdmaRunRequested = true;
+    snes_cpuRead(s, 0x808000);
+    assert(!s->dma->hdmaRunRequested);
+    s->ramAdr = 0x1234;
+    s->ram[0x1234] = 0xa5;
+    dma_write(s->dma, 0, 0);
+    dma_write(s->dma, 1, 0x80); // WMDATA
+    dma_write(s->dma, 2, 0);
+    dma_write(s->dma, 3, 0x80);
+    dma_write(s->dma, 4, 0);    // $00:8000 in the zero-filled cartridge
+    dma_write(s->dma, 5, 1);
+    dma_write(s->dma, 6, 0);
+    dma_startDma(s->dma, 1, false);
+    assert(snes_cpuRead(s, 0x7e1234) == 0xa5 && s->dma->dmaState == 2);
+    assert(snes_cpuRead(s, 0x7e1234) == 0 && !s->dma->dmaState);
+    assert(!s->openBus && !s->ram[0x1234]);
+}
+#endif
+
 static void pages(Snes *s, unsigned mapper) {
     snes_reset(s, true);
     for (unsigned fast = 0; fast <= 1; ++fast) {
         snes_cpuWrite(s, 0x420d, fast);
         for (unsigned page = 0; page < 2048; ++page) {
+#ifdef MAPPED_TEST
+            const BusPage *p = &s->cart->pages[page];
+            if (p->read) assert(p->cycles[fast] == 6 || p->cycles[fast] == 8);
+#endif
             unsigned base = page << 13;
             for (unsigned edge = 0; edge <= 1; ++edge) {
                 unsigned addr = base + edge * 8191;
@@ -102,6 +149,9 @@ void exercise_access(Snes *s) {
     for (unsigned pal = 0; pal <= 1; ++pal) {
         s->palTiming = pal;
         edges(s);
+#ifdef MAPPED_TEST
+        mapped_edges(s);
+#endif
     }
     s->palTiming = false;
     for (unsigned mapper = 1; mapper <= 4; ++mapper) {

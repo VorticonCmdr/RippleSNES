@@ -3,9 +3,13 @@
 A browser SNES player built on the LakeSnes C interpreter. The name is a
 nod to the lake that started the ripples. One local Wasm module runs
 supported cartridges. No ROM, per-game build or external service is required
-to build the player. See the [G0–G18 work plan](docs/work-plan.md).
+to build the player. See the [G0–G19 work plan](docs/work-plan.md).
 
 ## Overall performance
+
+[G19 mapped reads](docs/g19-results.md) improved throughput over G18
+by **3.31% with SIMD** and **2.11% with scalar** on four recordings
+in Chrome with rewind enabled. [Compare the two releases by workload](docs/g19-data/comparison.html).
 
 In Chrome on Apple M1 Max, G18 reached **6.58× the throughput of the
 original LakeSnes Wasm**, or **6.50× with rewind history**, on four
@@ -378,6 +382,23 @@ stress test that changes the priority order on every line. The release
 keeps G17's scalar fallback. Use `npm run g18:bench -- --scalar` to
 measure the experimental scalar renderer separately.
 
+## G19 Mapped CPU reads
+
+```sh
+npm run g19:build
+npm run start:isolated
+```
+
+Both Wasm modules now take a shorter path for mapped CPU reads when
+the clock can advance without a hardware event, refresh or pending DMA.
+The scalar player retains the G18 fallback renderer. The state format,
+cartridge support and playback speed are unchanged.
+
+Run `npm run g19:pair`, `npm run g19:check` and `npm run g19:bench`
+to compare with G18 in isolation. Add `-- --scalar` to benchmark the
+scalar fallback. The [G19 results](docs/g19-results.md) include CPU
+timing tests, cross-browser measurements and PAL mode repeats.
+
 ### Local network playback
 
 The default server listens on loopback. For LAN play, use an HTTPS
@@ -395,7 +416,7 @@ accept the certificate for audio and storage to work. Anyone who can
 reach the server can fetch the player. ROMs are selected on each device.
 Browser saves stay with the device and origin, including the port.
 To serve the isolated comparison build, also set
-`RIPPLE_SITE=build/g18/site` after running `npm run g18:pair`.
+`RIPPLE_SITE=build/g19/site` after running `npm run g19:pair`.
 
 ## Sources and licenses
 
