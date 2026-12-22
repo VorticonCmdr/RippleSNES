@@ -1,0 +1,197 @@
+{
+  "clang": "clang version 21.1.8",
+  "native": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+  "binaryen": "wasm-opt version 132 (version_132)",
+  "variants": {
+    "stock": {
+      "sha256": "a2b849afb5c540f23d0feebc7ab0e448af3b00cda17cf1e89b13aad1be74b66f",
+      "bytes": 98351,
+      "probeSha256": "5b6ecb0ba41a82159a5a1f73dba66cfc00180b8f8476edd7f5531b4083cf789c",
+      "indirect": 695,
+      "opt": "-O3",
+      "lto": "",
+      "patches": [],
+      "train": false,
+      "optimize": false,
+      "training": [],
+      "brotli": 22631
+    },
+    "os": {
+      "sha256": "ac33e8471e7457bd015bba443e5e1ac9ed27ffdbcba66e8206adc6d767af2ce3",
+      "bytes": 87115,
+      "probeSha256": "00f17613489d6b788de79e01dfccbd34746dd6629c49d71a03692481d5864e91",
+      "indirect": 642,
+      "opt": "-Os",
+      "lto": "",
+      "patches": [],
+      "train": false,
+      "optimize": false,
+      "training": [],
+      "brotli": 21001
+    },
+    "oz": {
+      "sha256": "ca99f013d6db107d0bbba140b9e0262bde57e391f384ba08faca18c847f9f6ff",
+      "bytes": 71724,
+      "probeSha256": "f3a147371cf67088f3c3dad903e10c01c232f9bdab25826740ebaddc1db3484f",
+      "indirect": 343,
+      "opt": "-Oz",
+      "lto": "",
+      "patches": [],
+      "train": false,
+      "optimize": false,
+      "training": [],
+      "brotli": 20399
+    },
+    "lto": {
+      "sha256": "aee8f80ad3c36deb0514259e6dc507d30269ad7210d96a8e48116f39218dc5bc",
+      "bytes": 97455,
+      "probeSha256": "c0bd96bec607c0af1aebd2a5862e7ed3cbcddaa311e1abb1645d28dff7d513a1",
+      "indirect": 695,
+      "opt": "-O3",
+      "lto": "full",
+      "patches": [],
+      "train": false,
+      "optimize": false,
+      "training": [],
+      "brotli": 22514
+    },
+    "thin": {
+      "sha256": "8618826ead7ede8c28655ead800505ac906dfcc8c91c729c2b0419c31e7db524",
+      "bytes": 98417,
+      "probeSha256": "d63924d66f68e58e71d7ecdc6ab59bfb93a1c7a4e4cc57b9fac626d846df7b5f",
+      "indirect": 695,
+      "opt": "-O3",
+      "lto": "thin",
+      "patches": [],
+      "train": false,
+      "optimize": false,
+      "training": [],
+      "brotli": 22567
+    },
+    "cpu": {
+      "sha256": "8d88c71a48b867092820bf97a28beb74a07e41057d9e3da0ce52f92de5b7c864",
+      "bytes": 93840,
+      "probeSha256": "c1ab976f3d9e09dc133a86947fd5b261f13138fffaabdc8d572f38b8324c05d2",
+      "indirect": 420,
+      "opt": "-O3",
+      "lto": "",
+      "patches": [
+        "direct-cpu"
+      ],
+      "train": false,
+      "optimize": false,
+      "training": [],
+      "brotli": 22534
+    },
+    "spc": {
+      "sha256": "cc001d256890798274d724fd4efbcf42b8ee3845bc627e399311fe5a3bd4e5c1",
+      "bytes": 90304,
+      "probeSha256": "383eb1d022fc45a3e13b406ce4f6084e70b98933c705ec6f913936271c751bf3",
+      "indirect": 275,
+      "opt": "-O3",
+      "lto": "",
+      "patches": [
+        "direct-spc"
+      ],
+      "train": false,
+      "optimize": false,
+      "training": [],
+      "brotli": 22398
+    },
+    "direct": {
+      "sha256": "7b4de121fe62fe4c933430a8ccdeb0e64996f0eef4e76e041c3359fc9b5f2763",
+      "bytes": 85793,
+      "probeSha256": "b286e0f87ea6a04ebba9242b6903916f73f6b5310d0ff97d7a5eb2ffa77a7c80",
+      "indirect": 0,
+      "opt": "-O3",
+      "lto": "",
+      "patches": [
+        "direct-cpu",
+        "direct-spc"
+      ],
+      "train": false,
+      "optimize": false,
+      "training": [],
+      "brotli": 22313
+    },
+    "layout": {
+      "sha256": "92040d5ba8016011ee3fa86c00dc17970c13589009f9d899d8e6cf69d250ac2d",
+      "bytes": 97864,
+      "probeSha256": "563c3e2347b58386402be4312b2cdf5ded368e8ddf2a95969c63b3d1be9f7cc8",
+      "indirect": 695,
+      "opt": "-O3",
+      "lto": "",
+      "patches": [
+        "hot-layout"
+      ],
+      "train": false,
+      "optimize": false,
+      "training": [],
+      "brotli": 22561
+    },
+    "direct-lto": {
+      "sha256": "b294a09fc2816a2b3c1ff195615fa5b388b8198b6c415700a606bd922f82af01",
+      "bytes": 115039,
+      "probeSha256": "f514610401e8011ad919c5d88a3463628cac779ab77eabda9026730986e82a2c",
+      "indirect": 0,
+      "opt": "-O3",
+      "lto": "full",
+      "patches": [
+        "direct-cpu",
+        "direct-spc"
+      ],
+      "train": false,
+      "optimize": false,
+      "training": [],
+      "brotli": 24109
+    },
+    "pgo": {
+      "sha256": "cb4ec3ab474acd09073e00a0387a1be3b8c61da7e6b917132391edf164df2418",
+      "bytes": 103302,
+      "probeSha256": "29898e7f917d9ae339c92a34d5f2b5676d49b09764609b87ee51e29430e7bb4a",
+      "indirect": 690,
+      "opt": "-O3",
+      "lto": "",
+      "patches": [],
+      "train": true,
+      "optimize": false,
+      "training": [
+        "3f1d4197b0b39d15f560b9fdbd32c5acaae6e71435cc56d01e18ec913092e1b5",
+        "4d5ca9e6d997afb97a95cd838e903e48bfed331f0f7f0231bc410dce49b67158"
+      ],
+      "brotli": 23573
+    },
+    "wasm-opt": {
+      "sha256": "abb40f8ed1f8157a10836e324322c55d93143e90d02375d63660c859ce93b875",
+      "bytes": 85983,
+      "probeSha256": "bc347408fd513fe33603b68fb87dfbc8c2eb6ccc48f0b8819462c20429716fe7",
+      "indirect": 692,
+      "opt": "-O3",
+      "lto": "",
+      "patches": [],
+      "train": false,
+      "optimize": true,
+      "training": [],
+      "brotli": 21790
+    },
+    "direct-pgo": {
+      "sha256": "ca42843f0b170a755f6c4259c793aa1d7812238ee3eb4324384004ca2e929b04",
+      "bytes": 89796,
+      "probeSha256": "1ba5b254e31437aab9ce387fc4ec563f1c5bc1e693c3ae0b90e97d31ddda53d0",
+      "indirect": 0,
+      "opt": "-O3",
+      "lto": "",
+      "patches": [
+        "direct-cpu",
+        "direct-spc"
+      ],
+      "train": true,
+      "optimize": false,
+      "training": [
+        "3f1d4197b0b39d15f560b9fdbd32c5acaae6e71435cc56d01e18ec913092e1b5",
+        "4d5ca9e6d997afb97a95cd838e903e48bfed331f0f7f0231bc410dce49b67158"
+      ],
+      "brotli": 23076
+    }
+  }
+}

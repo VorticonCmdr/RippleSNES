@@ -81,6 +81,22 @@ recording. See the [verification guide](docs/g1.md) for private manifests,
 failure traces and additional browser engines. The [G1 results](docs/g1-results.md)
 include profiles and raw measurements.
 
+## G2 compiler and callback experiments
+
+The [G2 guide](docs/g2.md) describes the LLVM tools, optional Binaryen
+installation and PGO training set. [Measurements](docs/g2-results.md)
+include startup, sizes, indirect calls and uncapped frame times.
+
+```sh
+npm run g2:build
+npm run g2:check -- --self-test
+npm run g2:bench
+```
+
+This leaves the site alone. To try the direct CPU and SPC700 bindings in
+the player, run `python3 build.py --variant direct`. Restore the original
+callback build with `python3 build.py`.
+
 ## Sources and licenses
 
 - [LakeSnes](https://github.com/angelo-wf/LakeSnes/tree/9db90b86e46a377609305e298dd92d71cd1d4c8a)

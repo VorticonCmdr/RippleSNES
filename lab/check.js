@@ -3,10 +3,13 @@ import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { padText, parsePads, select, sha, variants } from './suite.js'
+import { padText, parsePads, select, sha } from './suite.js'
+import { matrix } from './matrix.js'
 
 const { values } = parseArgs({
   options: {
+    g2: { type: 'boolean' },
+    variants: { type: 'string' },
     manifest: { type: 'string' },
     cases: { type: 'string' },
     pads: { type: 'string' },
@@ -14,10 +17,22 @@ const { values } = parseArgs({
     'self-test': { type: 'boolean' },
   },
 })
-const root = 'build/lab'
+const { root, variants } = matrix(values)
+const faultTarget = variants.at(-1)
 const modules = Object.fromEntries(
   variants.map((v) => [v, new WebAssembly.Module(readFileSync(root + '/' + v + '/probe.wasm'))]),
 )
+const releases = values.g2
+  ? Object.fromEntries(
+      variants.map((v) => [
+        v,
+        new WebAssembly.Module(readFileSync(root + '/' + v + '/player.wasm')),
+      ]),
+    )
+  : null
+// 69 bytes of scalar fields precede WRAM in pinned snes_handleState.
+const wramOffset = 69
+const wramSize = 131072
 const rgbaLength = 512 * 480 * 4
 const traceFields = [
   'size',
@@ -74,12 +89,18 @@ async function* reference(rom, frames) {
           limit = end + rgbaLength + 4 * count
           assert.ok(count > 0 && count <= 960 && limit <= buf.length)
         } else {
+          const state = buf.subarray(68, end)
+          const rgba = buf.subarray(end, end + rgbaLength)
+          const pcm = buf.subarray(end + rgbaLength, limit)
           yield {
             count,
             header: buf.subarray(4, 68),
-            state: buf.subarray(68, end),
-            rgba: buf.subarray(end, end + rgbaLength),
-            pcm: buf.subarray(end + rgbaLength, limit),
+            state,
+            rgba,
+            pcm,
+            releaseRam: state.subarray(wramOffset, wramOffset + wramSize),
+            releasePixels: rgba,
+            releasePcm: pcm,
           }
           pos = 0
           limit = 68
@@ -94,8 +115,8 @@ async function* reference(rom, frames) {
   }
 }
 
-function boot(name, { rom, mapper, pal }) {
-  const c = new WebAssembly.Instance(modules[name]).exports
+function boot(name, { rom, mapper, pal }, source = modules) {
+  const c = new WebAssembly.Instance(source[name]).exports
   new Uint8Array(c.memory.buffer, c.rom_buffer(), rom.length).set(rom)
   assert.equal(c.load_rom(rom.length), mapper)
   assert.equal(!!c.is_pal(), pal)
@@ -104,23 +125,39 @@ function boot(name, { rom, mapper, pal }) {
 
 function player(name, item) {
   const c = boot(name, item)
+  // LTO, profile use and Binaryen can change the code they emit when probes
+  // are linked in. Also compare the exact timed module on its public ABI.
+  const release = releases && boot(name, item, releases)
   return (pads) => {
     const count = c.run_frame(...pads)
     const ptr = c.snapshot()
     const view = (addr, n) => Buffer.from(c.memory.buffer, addr, n)
     const header = view(ptr, 64)
-    return {
+    const result = {
       count,
       header,
       state: view(c.snapshot_data(), header.readUInt32LE(0)),
       rgba: view(c.framebuffer(), rgbaLength),
       pcm: view(c.audio_buffer(), count * 4),
     }
+    if (release) {
+      result.releaseCount = release.run_frame(...pads)
+      const mem = release.memory.buffer
+      result.releaseRam = Buffer.from(mem, release.wram(), wramSize)
+      result.releasePixels = Buffer.from(mem, release.framebuffer(), rgbaLength)
+      result.releasePcm = Buffer.from(mem, release.audio_buffer(), result.releaseCount * 4)
+    }
+    return result
   }
 }
+const fields = ['header', 'state', 'rgba', 'pcm']
+if (releases) fields.push('releaseRam', 'releasePixels', 'releasePcm')
+
 function difference(a, b) {
   if (a.count !== b.count) return { field: 'count', expected: a.count, actual: b.count }
-  for (const field of ['header', 'state', 'rgba', 'pcm']) {
+  if (releases && a.count !== b.releaseCount)
+    return { field: 'releaseCount', expected: a.count, actual: b.releaseCount }
+  for (const field of fields) {
     const x = a[field],
       y = b[field]
     if (x.equals(y)) continue
@@ -134,8 +171,7 @@ function evidence(item, ref, modes, i) {
   const h = words(ref.header)
   assert.equal(h.mapper, item.mapper)
   assert.equal(!!h.pal, item.pal)
-  // 69 bytes of scalar fields precede WRAM in pinned snes_handleState.
-  const ram = ref.state.subarray(69, 69 + 131072)
+  const ram = ref.releaseRam
   if (item.kind === 'pads')
     assert.deepEqual(
       [...ram.subarray(0, 2)],
@@ -174,7 +210,8 @@ async function replay(item, frames, names, verify, inject = false) {
     if (!audible) audible = ref.pcm.some((x) => x !== 0)
     for (const [name, step] of players) {
       const actual = step(pads)
-      if (inject && name === 'both' && pads[1] & 1) actual.rgba[11] ^= 1
+      if (inject && name === faultTarget && pads[1] & 1)
+        actual[releases ? 'releasePixels' : 'rgba'][11] ^= 1
       const diff = difference(ref, actual)
       if (diff) return { name, frame: i + 1, ...diff, trail, actualState: words(actual.header) }
     }
@@ -309,6 +346,7 @@ if (values['self-test']) {
     [0, 0],
   ]
   const failure = await replay(item, frames, variants, false, true)
+  assert.equal(failure.field, releases ? 'releasePixels' : 'rgba')
   assert.equal(failure.frame, 4)
   assert.equal(failure.offset, 11)
   const { pads } = await minimize(item, frames, failure, true)
@@ -318,7 +356,7 @@ if (values['self-test']) {
     [0, 0],
     [0, 1],
   ])
-  assert.equal(stepTrace(item, pads, 'both').firstMismatch, null)
-  assert.ok(stepTrace(item, pads, 'both', true).firstMismatch > 0)
+  assert.equal(stepTrace(item, pads, faultTarget).firstMismatch, null)
+  assert.ok(stepTrace(item, pads, faultTarget, true).firstMismatch > 0)
   console.log('PASS deliberate pixel mismatch, reduced to frame 4 with one nonzero input')
 }

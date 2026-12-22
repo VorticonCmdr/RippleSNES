@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { holdout, matrix } from '../lab/matrix.js'
+import { trainingRoms } from '../lab/train.js'
 import { cartridge } from './cartridge.js'
 import { padText, parsePads, sha, select } from '../lab/suite.js'
 
@@ -34,4 +36,16 @@ test('replays resolve relative to their manifest and bind to the exact input', (
   assert.throws(() => get({ pads: 'input.txt', inputs: '000 000' }))
   assert.throws(() => get({ id: 'pads', inputs: '000 000' }))
   assert.throws(() => get({ sha256: 'bad', inputs: '000 000' }), /digest mismatch/)
+})
+
+test('G2 holds out training inputs even with a copier header', () => {
+  const hashes = trainingRoms().map((rom) => sha(rom))
+  const headered = Buffer.concat([Buffer.alloc(512), cartridge()])
+  assert.throws(() => holdout([{ id: 'renamed', rom: headered }], hashes), /training/)
+  assert.throws(() => holdout(select(null, 'pads'), hashes), /training/)
+  holdout(select(null, 'lo-tiles-ntsc,hi-modes-pal,noise'), hashes)
+  assert.throws(() => holdout([], []), /Missing/)
+  assert.equal(new Set(hashes).size, 2)
+  assert.deepEqual(matrix({}).variants, ['stock', 'mode1', 'events', 'both'])
+  assert.throws(() => matrix({ variants: 'os' }), /requires/)
 })

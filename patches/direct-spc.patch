@@ -1,0 +1,36 @@
+Bind spc callbacks directly in the console build.
+
+--- a/snes/spc.c
++++ b/snes/spc.c
+@@ -6,6 +6,7 @@
+ #include <stdbool.h>
+ 
+ #include "spc.h"
++#include "apu.h"
+ #include "statehandler.h"
+ 
+ static uint8_t spc_read(Spc* spc, uint16_t adr);
+@@ -93,19 +94,19 @@
+ }
+ 
+ static uint8_t spc_read(Spc* spc, uint16_t adr) {
+-  return spc->read(spc->mem, adr);
++  return apu_spcRead(spc->mem, adr);
+ }
+ 
+ static void spc_write(Spc* spc, uint16_t adr, uint8_t val) {
+-  spc->write(spc->mem, adr, val);
++  apu_spcWrite(spc->mem, adr, val);
+ }
+ 
+ static void spc_idle(Spc* spc) {
+-  spc->idle(spc->mem, false);
++  apu_spcIdle(spc->mem, false);
+ }
+ 
+ static void spc_idleWait(Spc* spc) {
+-  spc->idle(spc->mem, true);
++  apu_spcIdle(spc->mem, true);
+ }
+ 
+ static uint8_t spc_readOpcode(Spc* spc) {

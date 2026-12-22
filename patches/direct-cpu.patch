@@ -1,0 +1,36 @@
+Bind cpu callbacks directly in the console build.
+
+--- a/snes/cpu.c
++++ b/snes/cpu.c
+@@ -6,6 +6,7 @@
+ #include <stdbool.h>
+ 
+ #include "cpu.h"
++#include "snes.h"
+ #include "statehandler.h"
+ 
+ static uint8_t cpu_read(Cpu* cpu, uint32_t adr);
+@@ -133,19 +134,19 @@
+ }
+ 
+ static uint8_t cpu_read(Cpu* cpu, uint32_t adr) {
+-  return cpu->read(cpu->mem, adr);
++  return snes_cpuRead(cpu->mem, adr);
+ }
+ 
+ static void cpu_write(Cpu* cpu, uint32_t adr, uint8_t val) {
+-  cpu->write(cpu->mem, adr, val);
++  snes_cpuWrite(cpu->mem, adr, val);
+ }
+ 
+ static void cpu_idle(Cpu* cpu) {
+-  cpu->idle(cpu->mem, false);
++  snes_cpuIdle(cpu->mem, false);
+ }
+ 
+ static void cpu_idleWait(Cpu* cpu) {
+-  cpu->idle(cpu->mem, true);
++  snes_cpuIdle(cpu->mem, true);
+ }
+ 
+ static void cpu_checkInt(Cpu* cpu) {

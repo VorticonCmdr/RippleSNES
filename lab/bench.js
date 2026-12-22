@@ -4,7 +4,8 @@ import { resolve } from 'node:path'
 import { cpus } from 'node:os'
 import { parseArgs } from 'node:util'
 import { brotliCompressSync } from 'node:zlib'
-import { padText, select, sha, variants } from './suite.js'
+import { padText, select, sha } from './suite.js'
+import { matrix, holdout } from './matrix.js'
 
 // Runs on a blank page. No web server or file URLs for private inputs.
 async function measure({ images, rom, frames, warmup, span, round, mapper, pal, profile }) {
@@ -57,8 +58,9 @@ async function measure({ images, rom, frames, warmup, span, round, mapper, pal, 
       if (start >= warmup) p.stats.times.push(ms / span)
       p.count = count
     }
-    const a = players[0]
-    for (const b of players.slice(1)) {
+    const a = players.find((p) => p.name === 'stock') ?? players[0]
+    for (const b of players) {
+      if (b === a) continue
       if (!a.count || b.count !== a.count) throw Error('PCM count mismatch')
       for (const field of ['ram', 'pixels', 'pcm']) {
         const n = field === 'pcm' ? a.count : a[field].length
@@ -81,6 +83,8 @@ async function measure({ images, rom, frames, warmup, span, round, mapper, pal, 
 
 const { values } = parseArgs({
   options: {
+    g2: { type: 'boolean' },
+    variants: { type: 'string' },
     engines: { type: 'string', default: 'chrome' },
     cases: { type: 'string' },
     manifest: { type: 'string' },
@@ -96,9 +100,15 @@ const warmup = 600,
   span = 100,
   end = warmup + span * blocks
 const workloads = select(values.manifest, values.cases, ['lo-tiles-ntsc', 'hi-modes-pal', 'noise'])
-const out = 'build/lab'
+const { root: out, variants, toolchain } = matrix(values)
+if (toolchain)
+  for (const name of variants) {
+    const variant = toolchain.variants[name]
+    if (variant.train) holdout(workloads, variant.training)
+  }
+const profiles = !values.g2
 const modules = Object.fromEntries(
-  [...variants, 'profile'].map((name) => {
+  variants.concat(profiles ? ['profile'] : []).map((name) => {
     const file = name === 'profile' ? 'stock/profile' : name + '/player'
     const bytes = readFileSync(out + '/' + file + '.wasm')
     return [
@@ -158,17 +168,20 @@ for (const engine of values.engines.split(',')) {
       span,
       repeats,
       modules: meta,
+      toolchain,
       workloads: [],
     }
-    console.log(engine, report.version, report.cpu)
+    console.log(engine, report.version, report.cpu, variants.join(','))
     for (const item of workloads) {
       const { id, mapper, pal, rom } = item
       const frames = item.frames.slice(0, end)
       if (frames.length < end) throw Error(id + ' needs ' + end + ' frames')
       const row = { id, rom: sha(rom), pads: sha(padText(frames)), runs: [] }
-      for (let round = 0; round <= repeats; round++) {
+      for (let round = 0; round < repeats + Number(profiles); round++) {
         const profile = round === repeats
         const names = profile ? ['profile'] : [...variants]
+        // Rotate module initialization as well as interleaved timing order.
+        if (values.g2 && round % 2) names.reverse()
         const images = names.map((name) => [name, modules[name].data])
         const page = await browser.newPage()
         const result = await page.evaluate(measure, {
@@ -192,11 +205,14 @@ for (const engine of values.engines.split(',')) {
       report.equalTitle = Object.fromEntries(
         variants.map((name) => [name, mean(report.workloads.map((r) => r.summary[name].mean))]),
       )
-      writeFileSync(out + '/' + engine + '.json', JSON.stringify(report, null, 2) + '\n')
+      writeFileSync(
+        out + '/' + engine + (values.variants ? '-subset' : '') + '.json',
+        JSON.stringify(report, null, 2) + '\n',
+      )
       console.log(
         id,
         variants.map((k) => row.summary[k].mean.toFixed(3)),
-        row.profile.breakdown,
+        row.profile?.breakdown ?? '',
       )
     }
   } finally {

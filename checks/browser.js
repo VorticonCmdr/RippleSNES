@@ -13,6 +13,10 @@ try {
       hasTouch: mobile,
       isMobile: mobile,
     })
+    if (process.env.RIPPLE_WASM)
+      await page.route(url + 'player.wasm', (route) =>
+        route.fulfill({ path: process.env.RIPPLE_WASM, contentType: 'application/wasm' }),
+      )
     page.setDefaultTimeout(6000)
     page.on('pageerror', (err) => errors.push(err.message))
     page.on('request', (req) => {

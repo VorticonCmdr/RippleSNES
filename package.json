@@ -9,7 +9,10 @@
     "test:browser": "node checks/browser.js",
     "lab:build": "python3 build.py --lab",
     "lab:check": "node lab/check.js",
-    "lab:bench": "node lab/bench.js"
+    "lab:bench": "node lab/bench.js",
+    "g2:build": "python3 build.py --g2",
+    "g2:check": "node lab/check.js --g2",
+    "g2:bench": "node lab/bench.js --g2"
   },
   "devDependencies": {
     "playwright": "1.66.0"

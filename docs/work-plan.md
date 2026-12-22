@@ -7,8 +7,11 @@ dependency. The compiler experiment that motivated this project remains
 separate. No address lists, per-title patches, ROM checksums for admission,
 translated game code or assets belong in the core.
 
-[G0 player](g0.md) and [G1 verification](g1.md) are complete. The
-[G1 baseline measurements](g1-results.md) provide the comparison for G2.
+[G0 player](g0.md), [G1 verification](g1.md) and [G2 compiler experiments](g2.md)
+are complete. The [G1 measurements](g1-results.md) cover rendering and timing.
+The [G2 results](g2-results.md) favor direct CPU and SPC700 bindings across
+browsers. Keep the original callback build as the reference for G3. Compare
+bus changes with and without direct bindings to isolate their effects.
 
 ## Starting evidence and goals
 
