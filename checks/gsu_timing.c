@@ -4,13 +4,18 @@
 #include <stdlib.h>
 #include <string.h>
 
-static unsigned steps, stops;
+static unsigned steps, stops, plots, reads;
 static uint64_t edges[64];
 
 bool observe(Cart *c) {
     Gsu *g = c->deviceState;
     uint64_t time = g->timing.at;
+    bool pixel = g->pipeline == 0x4c, read = g->sfr & 0x100;
     if (!gsu_step(c)) return false;
+    if (pixel) {
+        if (read) reads++;
+        else plots++;
+    }
     if (steps < 64) edges[steps] = time;
     steps++;
     if (!(g->sfr & GSU_GO)) stops++;
@@ -66,7 +71,7 @@ static void trace(unsigned count, const uint64_t *expected) {
 
 // Save at a specific bus edge, compare the complete console after running
 // forward, then repeat one host tick at a time from the saved state.
-static void replay(Snes *s, unsigned clocks) {
+void replay(Snes *s, unsigned clocks) {
     unsigned size = snes_saveState(s, NULL);
     uint8_t *start = malloc(size), *end = malloc(size), *again = malloc(size);
     assert(snes_saveState(s, start) == size);
@@ -306,6 +311,11 @@ static void compare_ares(Snes *s) {
 #endif
 
 static void probe(Snes *s) {
+#ifdef GSU_PIXELS
+    for (unsigned i = 0; i < 600; i++) snes_runFrame(s);
+    printf("Local probe: 600 frames, %u steps including priming, %u STOPs, %u PLOT, %u RPIX\n",
+           steps, stops, plots, reads);
+#else
     Gsu *g = s->cart->deviceState;
     unsigned frames = 0;
     while (frames < 600 && g->pipeline != 0x4c) {
@@ -314,18 +324,21 @@ static void probe(Snes *s) {
     }
     printf("Local probe: %u frames, %u steps including priming, %u STOPs, pixel reached: %s\n",
            frames, steps, stops, g->pipeline == 0x4c ? "yes" : "no");
+#endif
 }
 
-static void speed(Snes *s) {
+static void speed(Snes *s, bool pixels) {
     // Let the original CPU program run its polling loop and print the
     // results. Read the ASCII tile map only after display is enabled.
     for (unsigned i = 0; i < 30; i++) snes_runFrame(s);
-    unsigned buttons[] = {8, 1, 2, 4, 2, 1, 6};
+    unsigned buttons[] = {8, 128, 1, 2, 4, 2, 1, 6, 4};
     for (unsigned k = 0; k < sizeof buttons / sizeof buttons[0]; k++) {
+        if (!pixels && (k == 1 || k == 8)) continue;
         s->input1->currentState = buttons[k];
         for (unsigned i = 0; i < 4; i++) snes_runFrame(s);
         s->input1->currentState = 0;
-        for (unsigned i = 0; i < 120; i++) snes_runFrame(s);
+        for (unsigned i = 0; i < (pixels ? 240 : 120); i++) snes_runFrame(s);
+        if (pixels && !k) continue;
         for (int line = 0; line < 28; line++) {
             for (int x = 0; x < 32; x++) {
                 unsigned ch = s->ppu->vram[0x1000 + 32 * line + x] & 255;
@@ -339,12 +352,16 @@ static void speed(Snes *s) {
 
 int main(int argc, char **argv) {
     Snes *s = board(argc > 1 ? argv[1] : NULL);
-    if (argc == 3) speed(s);
+    if (argc == 3) speed(s, !strcmp(argv[2], "pixels"));
     else if (argc == 2) probe(s);
     else {
         clocks(s);
         arbitration(s);
         buffers(s);
+#ifdef GSU_PIXELS
+        extern void pixel_tests(Snes *);
+        pixel_tests(s);
+#endif
 #ifdef REFERENCE
         compare_ares(s);
 #endif

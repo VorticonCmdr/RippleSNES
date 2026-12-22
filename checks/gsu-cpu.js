@@ -64,9 +64,10 @@ test('in-flight loop survives prediction, rewind and cross-module restore', () =
 })
 
 if (process.env.RIPPLE_PREVIOUS) {
+  const previousFrame = process.env.RIPPLE_PREVIOUS.endsWith('/g28') ? 4 : 2
   test('G29 cache hits complete the RAM loop on frame two in both builds', () => {
     for (const file of files) {
-      for (const [site, frame] of [[process.env.RIPPLE_PREVIOUS, 4], [process.env.RIPPLE_SITE, 2]]) {
+      for (const [site, frame] of [[process.env.RIPPLE_PREVIOUS, previousFrame], [process.env.RIPPLE_SITE, 2]]) {
         const c = core(file, site)
         assert.equal(load(c, instructionProgram()), 5)
         for (let i = 1; i <= frame; ++i) {

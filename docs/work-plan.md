@@ -29,7 +29,9 @@ The [input roadmap](#player-input-roadmap) is complete through G25.
 [G26](g26.md) adds the cartridge device interface. [G27](g27.md) tests
 the original Super FX board. [G28](g28.md) runs its non-pixel instructions
 in an isolated development player. [G29](g29.md) adds timed instruction
-fetches, buffering, stalls and interrupts. G30 will implement PLOT and RPIX.
+fetches, buffering, stalls and interrupts. [G30](g30.md) implements
+PLOT and RPIX. Both Wasm builds agree across 600 Star Fox frames.
+G31 will check the game against an independent emulator.
 G25 remains the public player.
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -164,7 +166,7 @@ pass. Generated programs exercise the hardware before private game tests.
 | [G27 · Super FX board](g27.md) | Describe the first board, ROM mirrors, shared work RAM, CPU registers, cache window and access grants. | Check header variants, unmapped reads, reset values, register side effects and ownership changes in both CPU and DMA paths. Keep development builds separate. |
 | [G28 · Instruction interpreter](g28.md) | Implement the GSU registers, flags, prefix modes, arithmetic, branches and memory operations in C. | Compare generated instruction vectors and short programs against independent results. Cover pipeline-visible register changes. |
 | [G29 · Pipeline and timing](g29.md) | Model instruction fetch, cache fills, ROM and RAM buffers, stalls, clock ratios, STOP and IRQ delivery. | Compare timestamped traces and hardware speed tests, including the first chip's cache behavior and simultaneous CPU requests. |
-| G30 · Pixel operations | Implement PLOT, RPIX, color modes, screen layout, pixel buffering and flushes. | Compare memory bytes and displayed test patterns after DMA to VRAM. Exercise partial tiles and read-after-write behavior. |
+| [G30 · Pixel operations](g30.md) | Implement PLOT, RPIX, color modes, screen layout, pixel buffering and flushes. | Compare memory bytes and displayed test patterns after DMA to VRAM. Exercise partial tiles and read-after-write behavior. |
 | G31 · System integration | Run a local Star Fox cartridge through boot, menus and gameplay. | Record the tested revision, repeat a flight with deterministic inputs and compare video, audio and timing checkpoints against an independent emulator. |
 | G32 · Persistence and compatibility | Validate region timing, input, sound, save states, rewind, prediction and cartridge changes. | Restore in-flight work across scalar and SIMD builds. Publish only verified board support and document remaining limits. |
 | G33 · Super FX variants | Add later board layouts and Super FX 2 timing, RAM and clock options. | Test each variant independently and report per-revision results for additional locally supplied games. |

@@ -3,9 +3,10 @@ import { launch } from '../lab/engine.js'
 import { serve } from '../lab/serve.js'
 import { boards, expansion, extended } from './boards.js'
 import { cartridge } from './cartridge.js'
-import { boardRom, instructionProgram } from './gsu-rom.js'
+import { boardRom, instructionProgram, pixelProgram } from './gsu-rom.js'
 
-const interpreter = process.argv.includes('--gsu-cpu')
+const pixels = process.argv.includes('--gsu-pixels')
+const interpreter = pixels || process.argv.includes('--gsu-cpu')
 const gsu = interpreter || process.argv.includes('--gsu')
 
 const { server, url } = await serve(process.env.RIPPLE_SITE || 'build/site')
@@ -54,14 +55,25 @@ async function exercise(browser, schedule) {
     await page.waitForSelector('#region:text("LoROM · NTSC")')
     assert.equal(await page.isVisible('#error'), false)
     if (gsu) {
-      const probe = interpreter ? instructionProgram(512) : boardRom(10, false, 512)
+      const probe = pixels ? pixelProgram(4, 512) : interpreter ? instructionProgram(512) : boardRom(10, false, 512)
       await page.setInputFiles('#rom', file(probe, 'probe.smc'))
       const label = interpreter ? 'experimental' : 'board only'
       await page.waitForSelector('#region:text("Super FX · ' + label + ' · NTSC")')
       await page.waitForSelector('#pause:enabled')
       if (await page.isVisible('#resume')) await page.click('#resume')
       await page.waitForFunction(() => +document.querySelector('#screen').dataset.frame >= 5)
-      if (interpreter) {
+      if (pixels) {
+        await page.waitForFunction(() => {
+          const ctx = document.createElement('canvas').getContext('2d')
+          ctx.imageSmoothingEnabled = false
+          ctx.drawImage(document.querySelector('#screen'), 0, 0, 256, 240)
+          const block = ctx.getImageData(120, 120, 8, 8).data
+          const counts = [0, 0, 0]
+          for (let i = 0; i < block.length; i += 4)
+            for (let c = 0; c < 3; c++) if (block[i + c] === 255) counts[c]++
+          return counts[0] === 32 && counts[1] === 31 && counts[2] === 1
+        })
+      } else if (interpreter) {
         await page.waitForFunction(() => {
           const ctx = document.createElement('canvas').getContext('2d')
           ctx.drawImage(document.querySelector('#screen'), 0, 0, 1, 1)

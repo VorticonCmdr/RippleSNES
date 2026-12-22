@@ -206,7 +206,9 @@ static void state(Cart *c, StateHandler *sh) {
 
 const CartDevice *gsu_board(const uint8_t *h, unsigned offset, unsigned length) {
     static const CartDevice mario = {
-#ifdef GSU_TIMING
+#ifdef GSU_PIXELS
+        .version = 4,
+#elif defined(GSU_TIMING)
         .version = 3,
 #elif defined(GSU_CPU)
         .version = 2,

@@ -17,6 +17,9 @@ static uint64_t next_event(const GsuTiming *t) {
     uint64_t next = t->at ? t->at : UINT64_MAX;
     if (t->romAt && t->romAt < next) next = t->romAt;
     if (t->ramAt && t->ramAt < next) next = t->ramAt;
+#ifdef GSU_PIXELS
+    if (t->pixelAt && t->pixelAt < next) next = t->pixelAt;
+#endif
     return next;
 }
 
@@ -69,6 +72,12 @@ bool gsu_transfer(Cart *c, uint16_t address, bool store, bool byte, uint16_t *va
         g->ramaddr = address;
         return true;
     }
+#ifdef GSU_PIXELS
+    if (gsu_pixel_busy(g)) {
+        t->at = 0;
+        return false;
+    }
+#endif
     if (t->writes || !(g->scmr & GSU_RAN)) {
         t->at = 0;
         return false;
@@ -117,6 +126,9 @@ static void fetch(Gsu *g, uint64_t now) {
     }
     unsigned owner = grant(g->pbr);
     if (owner && !(g->scmr & owner)) return;
+#ifdef GSU_PIXELS
+    if (owner == GSU_RAN && gsu_pixel_busy(g)) return;
+#endif
     // A code read can start in the last write slot if its sampling
     // edge is at or after the write. A parked store still owns the bus.
     if (owner == GSU_RAN && t->writes &&
@@ -134,7 +146,13 @@ static void fetch(Gsu *g, uint64_t now) {
 static void issue(Cart *c, Gsu *g, uint64_t now) {
     GsuTiming *t = &g->timing;
     unsigned op = g->pipeline, alt = (g->sfr >> 8) & 3;
+#ifdef GSU_PIXELS
+    if (!op && gsu_pixel_busy(g)) return;
+    if (op == 0x4c && t->writes) return;
+    if ((g->sfr & GSU_R) && uses_rom(op, alt)) return;
+#else
     if (op == 0x4c || ((g->sfr & GSU_R) && uses_rom(op, alt))) return;
+#endif
     if (t->writes && (!op || (op == 0xdf && alt == 2))) return;
     if (t->phase == ISSUE && ((op >> 4) == 8 || op == 0x9f)) {
         // MARIO's MS bit does not shorten the measured multiplier loops.
@@ -162,8 +180,12 @@ static void resume(Cart *c, Gsu *g, uint64_t now) {
     GsuTiming *t = &g->timing;
     if (t->at || !(g->sfr & GSU_GO)) return;
     if (t->phase == ISSUE || t->phase == RETIRE) issue(c, g, now);
+#ifdef GSU_PIXELS
+    if (t->phase == FETCH && (g->sfr & GSU_GO)) fetch(g, now);
+#else
     if (t->phase == FETCH && (g->sfr & GSU_GO) && g->pipeline != 0x4c)
         fetch(g, now);
+#endif
 }
 
 static void advance(Cart *c, Gsu *g, uint64_t now) {
@@ -226,6 +248,9 @@ void gsu_sync(Cart *c, uint64_t now) {
         // Complete data transfers before a coincident core or host access.
         if (t->romAt == edge) read_rom(c, g);
         if (t->ramAt == edge) write_ram(c, g, edge);
+#ifdef GSU_PIXELS
+        if (t->pixelAt == edge) gsu_pixel_edge(c, g, edge);
+#endif
         if (t->at == edge) advance(c, g, edge);
         resume(c, g, edge);
     }
@@ -239,6 +264,9 @@ void gsu_port_changed(Cart *c, uint16_t a, bool running) {
     if (!running && (a == 0x301c || a == 0x301d)) t->romAt = now + bus(g);
     if (running && !(g->sfr & GSU_GO)) {
         *t = (GsuTiming){0};
+#ifdef GSU_PIXELS
+        g->pixels = (GsuPixels){0};
+#endif
         g->pipeline = 1;
         g->src = g->dst = 0;
         g->sfr &= ~(GSU_R | 0x1300);
@@ -247,6 +275,9 @@ void gsu_port_changed(Cart *c, uint16_t a, bool running) {
         if ((g->sfr & GSU_R) && !t->romAt) read_rom(c, g);
         if (t->writes && !t->ramAt && (g->scmr & GSU_RAN)) t->ramAt = now + bus(g);
         if (t->reads && !t->at && (g->scmr & GSU_RAN)) t->at = now + bus(g);
+#ifdef GSU_PIXELS
+        gsu_pixel_resume(g, now);
+#endif
         resume(c, g, now);
     }
     schedule(c);
@@ -258,6 +289,9 @@ void gsu_timing_state(Cart *c, StateHandler *sh) {
     sh_handleWords(sh, &t->address, &t->data, NULL);
     sh_handleBytes(sh, &t->phase, &t->index, &t->fill, &t->external, &t->reads, &t->writes, NULL);
     sh_handleByteArray(sh, t->bytes, 3);
+#ifdef GSU_PIXELS
+    gsu_pixel_state(c->deviceState, sh);
+#endif
     if (!sh->saving) {
         // A state file must never let a corrupt fetch index write past
         // the instruction, or replay an arbitrary number of old deadlines.

@@ -29,18 +29,18 @@ struct SuperFX : GSU {
     unsigned romMask, ramMask;
     bool irq = false;
     struct { bool synchronizing() { abort(); } } scheduler;
-    int cpu;
-    void synchronize(int) { abort(); }
+    struct CPU {
+        bool &line;
+        void irq(int value) { line = value; }
+    } cpu{irq};
+    void synchronize(CPU&) { abort(); }
     unsigned ticks = 0;
     void step(u32 n) override { ticks += n; }
-    void stop() override { irq = true; }
-    void plot(n8, n8) override { abort(); }
-    n8 rpix(n8, n8) override { abort(); }
-    n8 color(n8 x) override {
-        if (regs.por.highnibble) return (regs.colr & 240) + (x >> 4);
-        if (regs.por.freezehigh) return (regs.colr & 240) + (x & 15);
-        return x;
-    }
+    void stop() override;
+    void plot(n8, n8) override;
+    n8 rpix(n8, n8) override;
+    n8 color(n8) override;
+    void flushPixelCache(PixelCache&);
     void syncROMBuffer() override {}
     void syncRAMBuffer() override {}
     n8 readROMBuffer() override { return regs.romdr; }
@@ -56,6 +56,7 @@ struct SuperFX : GSU {
     n8 pipe() override;
 };
 #include "memory.cpp"
+#include "core.cpp"
 }
 
 static unsigned elapsed;
@@ -112,3 +113,25 @@ extern "C" bool reference(Gsu *g, uint8_t *rom, uint8_t *ram) {
     g->colr = r.colr;
     return fx.irq;
 }
+
+#ifdef GSU_PIXELS
+// Run a complete cached program so that the reference keeps both pixel
+// buffers between instructions. Only the last RPIX and final RAM are read.
+extern "C" uint8_t reference_pixels(Gsu *g, uint8_t *ram) {
+    ares::SuperFX fx{};
+    fx.ram.bytes = ram;
+    fx.ramMask = 0x7fff;
+    auto& r = fx.regs;
+    r.scmr = g->scmr;
+    r.scbr = g->scbr;
+    r.pipeline = 1;
+    for (int i = 0; i < 512; ++i) fx.cache.buffer[i] = g->cache[i];
+    for (int i = 0; i < 32; ++i) fx.cache.valid[i] = (g->valid >> i) & 1;
+    for (int i = 0; i < 512 && !fx.irq; ++i) {
+        fx.instruction(fx.peekpipe());
+        ++r.r[15];
+    }
+    if (!fx.irq) abort();
+    return r.r[3];
+}
+#endif

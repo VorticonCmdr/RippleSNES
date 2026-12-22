@@ -99,3 +99,54 @@ export function instructionProgram(prefix = 0, pal = false) {
   rom.set(code, prefix)
   return rom
 }
+
+// Draw a tile in cartridge RAM, replace just one pixel, then let the
+// 65C816 send the result to the PPU. No precomputed tile data in the ROM.
+export function pixelProgram(depth = 4, prefix = 0) {
+  const rom = boardRom(10, false, prefix)
+  const code = [0x78]
+  const write = (a, v) => code.push(0xa9, v, 0x8f, a & 255, (a >> 8) & 255, a >> 16)
+  const read = (a, slot) => code.push(0xaf, a & 255, (a >> 8) & 255, a >> 16, 0x85, slot)
+  const mode = { 2: 0, 4: 1, 8: 3 }[depth]
+  const first = depth === 8 ? 0x81 : 1
+  const second = depth === 8 ? 0x42 : depth === 4 ? 10 : 2
+  // CMODE opaque + dither. In 8 bpp dither has no effect, so draw
+  // alternating colors explicitly. PLOT advances R1.
+  const gsu = [0xa0, 3, 0x3d, 0x4e, 0xa0, (second << 4) | 1, 0x4e]
+  for (let y = 0; y < 8; ++y) {
+    gsu.push(0xa1, 0, 0xa2, y)
+    for (let x = 0; x < 8; ++x) {
+      if (depth === 8) gsu.push(0xa0, (x ^ y) & 1 ? second : first, 0x4e)
+      gsu.push(0x4c)
+    }
+  }
+  gsu.push(0xa1, 2, 0xa2, 3, 0xa0, depth === 8 ? 3 : 0x33, 0x4e, 0x4c, 0xa1, 2, 0x13, 0x3d, 0x4c, 0, 1)
+  write(0x2100, 128)
+  gsu.forEach((v, i) => write(0x700000 + i, v))
+  write(0x3034, 0x70)
+  write(0x3038, 4)
+  write(0x303a, 8 | mode)
+  write(0x301f, 0)
+  code.push(0xad, 0x30, 0x30, 0x29, 0x20, 0xd0, 0xf9)
+  read(0x3006, 0)
+  for (let i = 0; i < depth * 8; i++) read(0x701000 + i, i + 1)
+  write(0x2115, 128)
+  write(0x2116, 0)
+  write(0x2117, 0)
+  const dma = [1, 0x18, 0, 0x10, 0x70, depth * 8, 0]
+  dma.forEach((v, i) => write(0x4300 + i, v))
+  write(0x420b, 1)
+  write(0x2105, mode)
+  write(0x2107, 0x10)
+  write(0x210b, 0)
+  write(0x212c, 1)
+  for (const [index, color] of [[first, 31], [second, 0x3e0], [3, 0x7c00]]) {
+    write(0x2121, index)
+    write(0x2122, color & 255)
+    write(0x2122, color >> 8)
+  }
+  write(0x2100, 15)
+  code.push(0xdb)
+  rom.set(code, prefix)
+  return rom
+}

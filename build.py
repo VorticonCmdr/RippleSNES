@@ -38,7 +38,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           interpreter=None, costs=None, tools=False, compat=False, shortcuts=False, bulk=False,
           blank=False, sprite_groups=False, palette=False, reuse_priorities=False, mapped_reads=False,
           pointing=False, mouse=False, devices=False, test_device=False, gsu=False, gsu_cpu=False,
-          gsu_timing=False, line_probe=None, symbols=None,
+          gsu_timing=False, gsu_pixels=False, line_probe=None, symbols=None,
           trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
@@ -86,6 +86,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         patches.append('forced-blank')
     if palette:
         patches.append('g17-palette')
+    if gsu_pixels and not gsu_timing:
+        raise ValueError('GSU pixels require timed execution')
     if gsu_timing and not gsu_cpu:
         raise ValueError('GSU timing requires the interpreter')
     if gsu_cpu and not gsu:
@@ -164,6 +166,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.extend(['-DGSU_CPU', ROOT / 'core/gsu_cpu.c'])
         if gsu_timing:
             sources.extend(['-DGSU_TIMING', ROOT / 'core/gsu_timing.c'])
+        if gsu_pixels:
+            sources.extend(['-DGSU_PIXELS', ROOT / 'core/gsu_pixels.c'])
         if test_device:
             sources.extend(['-DTEST_DEVICE', ROOT / 'checks/device.c'])
         flags, training = experiments.flags(config, Path(tmp), compiler, sources)
@@ -225,7 +229,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   palette=version >= 17, mapped_reads=version >= 19,
                   pointing=version >= 20, mouse=version >= 22, variant='direct',
                   devices=version >= 26, test_device=test_device, gsu=version >= 27,
-                  gsu_cpu=version >= 28, gsu_timing=version >= 29,
+                  gsu_cpu=version >= 28, gsu_timing=version >= 29, gsu_pixels=version >= 30,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -326,6 +330,8 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g30', action='store_true', help='build the isolated MARIO pixel interpreter')
+    parser.add_argument('--g30-pair', action='store_true', help='build G29 and G30 pixel players')
     parser.add_argument('--g29', action='store_true', help='build the isolated timed MARIO interpreter')
     parser.add_argument('--g29-pair', action='store_true', help='build the G28 control and G29 timed interpreter')
     parser.add_argument('--g28', action='store_true', help='build the isolated GSU interpreter')
@@ -368,8 +374,8 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in (*range(10, 23), 26, 27, 28, 29) if getattr(args, f'g{n}')]
-    pairs = [n for n in (*range(13, 20), 26, 27, 28, 29) if getattr(args, f'g{n}_pair')]
+    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30) if getattr(args, f'g{n}')]
+    pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30) if getattr(args, f'g{n}_pair')]
     selections = len(stages + players + pairs) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')

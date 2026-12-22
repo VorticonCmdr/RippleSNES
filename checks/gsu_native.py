@@ -7,7 +7,7 @@ from compatibility import ROOT, prepare
 REV = '99a40a48677075c4b6b120ef69c656fe48fbed98'
 
 
-def build_probe(work, ares, *, timed):
+def build_probe(work, ares, *, timed, pixels=False):
     core, flags = prepare(work, True, True, shortcuts=True, mapped_reads=True,
                           extra_patches=['g20-pointing', 'g22-mouse', 'g14-snapshots',
                                          'g26-devices', 'g27-board'])
@@ -18,6 +18,9 @@ def build_probe(work, ares, *, timed):
     probe = 'gsu_timing.c' if timed else 'gsu_cpu.c'
     sources = [ROOT / 'checks' / probe, ROOT / 'core/expansion.c',
                ROOT / 'core/gsu_cpu.c', *sorted(core.glob('*.c'))]
+    if pixels:
+        flags.append('-DGSU_PIXELS')
+        sources += [ROOT / 'core/gsu_pixels.c', ROOT / 'checks/gsu_pixels.c']
     # Count completed instructions in native probes without adding player hooks.
     observed = ROOT / 'core/gsu.c'
     if timed:

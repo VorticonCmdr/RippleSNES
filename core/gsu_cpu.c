@@ -77,7 +77,10 @@ bool gsu_step(Cart *c) {
     unsigned op = g->pipeline, group = op >> 4, n = op & 15;
     unsigned flags = g->sfr;
     bool a1 = flags & ALT1, a2 = flags & ALT2, carry = flags & CY;
-    if (!(flags & GSU_GO) || op == 0x4c) return false; // PLOT/RPIX in G30
+    if (!(flags & GSU_GO)) return false;
+#ifndef GSU_PIXELS
+    if (op == 0x4c) return false;
+#endif
 
     bool relative = op >= 5 && op < 16;
     unsigned count = gsu_operands(op);
@@ -207,6 +210,19 @@ bool gsu_step(Cart *c) {
             keep = true;
             dest = NO_WRITE;
             break;
+#ifdef GSU_PIXELS
+        case 0x4c:
+            if (!gsu_pixel(g, a1, &value)) {
+                g->timing.at = 0;
+                return false;
+            }
+            if (a1) setSZ = true;
+            else {
+                g->r[1]++;
+                dest = NO_WRITE;
+            }
+            break;
+#endif
         case 0x4d: value = (x >> 8) | (x << 8); setSZ = true; break;
         case 0x4e:
             if (a1) g->por = x & 31;
