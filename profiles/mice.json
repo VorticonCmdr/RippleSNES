@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "name": "Mario Paint (Europe)",
+      "sha256": "c34bc93b4223fb7ac1f8002b99c0c931e9741a639e6d2beb6aeed02f2840b7b4",
+      "port": 1
+    },
+    {
+      "name": "Cannon Fodder (Europe)",
+      "sha256": "3545306505c463c627bc4ced91ff4413481c945a658860ddc1f6e8e7b4cc6144",
+      "port": 2
+    }
+  ]
+}

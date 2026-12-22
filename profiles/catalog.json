@@ -12,6 +12,66 @@
       "display": { "offsetX": 10, "offsetY": 26, "scaleX": 2, "scaleY": 2 },
       "button": "A",
       "clickFrames": 4
+    },
+    {
+      "name": "Lemmings (USA 1.0)",
+      "mode": "Single-player levels",
+      "sha256": "4b28d2ddab405976bb56e41a40ec1ea11d7362a8f398d5f8c117d715a15719ca",
+      "trigger": { "pc": "00:B6C6", "directPage": 0 },
+      "guard": { "address": "0050", "equals": "B6C6" },
+      "x": { "address": "0070", "type": "fixed8.8", "max": { "address": "0038", "subtract": 2 } },
+      "y": { "address": "0072", "type": "fixed8.8", "max": 214 },
+      "display": { "offsetX": 10, "offsetY": 26, "scaleX": 2, "scaleY": 2 },
+      "button": "A",
+      "clickFrames": 4
+    },
+    {
+      "name": "Lemmings (Europe)",
+      "mode": "Single-player levels",
+      "sha256": "939bbf88acc84a53f660f7e13a453c587e9d22460e0d3102670ca03945ec49d7",
+      "trigger": { "pc": "00:B6C6", "directPage": 0 },
+      "guard": { "address": "0050", "equals": "B6C6" },
+      "x": { "address": "0070", "type": "fixed8.8", "max": { "address": "0038", "subtract": 2 } },
+      "y": { "address": "0072", "type": "fixed8.8", "max": 214 },
+      "display": { "offsetX": 10, "offsetY": 26, "scaleX": 2, "scaleY": 2 },
+      "button": "A",
+      "clickFrames": 4
+    },
+    {
+      "name": "Lemmings (Japan)",
+      "mode": "Single-player levels",
+      "sha256": "ac0f9b44a446a785d3b530f66e07aca7ebf55eceacf420d7c0b9c407b8e939b1",
+      "trigger": { "pc": "00:B6C6", "directPage": 0 },
+      "guard": { "address": "0050", "equals": "B6C6" },
+      "x": { "address": "0070", "type": "fixed8.8", "max": { "address": "0038", "subtract": 2 } },
+      "y": { "address": "0072", "type": "fixed8.8", "max": 214 },
+      "display": { "offsetX": 10, "offsetY": 26, "scaleX": 2, "scaleY": 2 },
+      "button": "A",
+      "clickFrames": 4
+    },
+    {
+      "name": "Lemmings (Europe [b1])",
+      "mode": "Single-player levels",
+      "sha256": "20a893321627bd18578a7d4f3c24d5639ff8a83ad25d342d76ab00c453e2861a",
+      "trigger": { "pc": "00:B6C6", "directPage": 0 },
+      "guard": { "address": "0050", "equals": "B6C6" },
+      "x": { "address": "0070", "type": "fixed8.8", "max": { "address": "0038", "subtract": 2 } },
+      "y": { "address": "0072", "type": "fixed8.8", "max": 214 },
+      "display": { "offsetX": 10, "offsetY": 26, "scaleX": 2, "scaleY": 2 },
+      "button": "A",
+      "clickFrames": 4
+    },
+    {
+      "name": "Lemmings (Japan [h1C])",
+      "mode": "Single-player levels",
+      "sha256": "fd63ce0d5097ba817069bab69d6c3647577f235de4cfe9cb903d538899144137",
+      "trigger": { "pc": "00:B6C6", "directPage": 0 },
+      "guard": { "address": "0050", "equals": "B6C6" },
+      "x": { "address": "0070", "type": "fixed8.8", "max": { "address": "0038", "subtract": 2 } },
+      "y": { "address": "0072", "type": "fixed8.8", "max": 214 },
+      "display": { "offsetX": 10, "offsetY": 26, "scaleX": 2, "scaleY": 2 },
+      "button": "A",
+      "clickFrames": 4
     }
   ]
 }

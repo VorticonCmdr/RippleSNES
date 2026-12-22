@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -218,10 +219,10 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
             build(site / name, simd=simd, trials=name.split('-'), **config)
 
 
-def verified_catalog(root):
+def verified_catalog(root, filename='catalog.json'):
     # Evidence is tied to the exact reviewed record, including guards and
     # mappings. Neither the review index nor the reports ship to the browser.
-    catalog = json.loads((root / 'profiles/catalog.json').read_text())
+    catalog = json.loads((root / 'profiles' / filename).read_text())
     reports = json.loads((root / 'profiles/verified.json').read_text())
     if (set(catalog) != {'version', 'profiles'} or catalog['version'] != 1
             or not isinstance(catalog['profiles'], list)):
@@ -229,8 +230,8 @@ def verified_catalog(root):
     seen = set()
     for profile in catalog['profiles']:
         digest = profile.get('sha256')
-        if not digest or digest in seen:
-            raise ValueError('Missing or duplicate pointing profile digest')
+        if not isinstance(digest, str) or not re.fullmatch('[a-f0-9]{64}', digest) or digest in seen:
+            raise ValueError('Invalid or duplicate pointing profile digest')
         seen.add(digest)
         record = json.dumps(profile, sort_keys=True, separators=(',', ':'), allow_nan=False)
         key = hashlib.sha256(record.encode()).hexdigest()
@@ -239,8 +240,20 @@ def verified_catalog(root):
     return catalog
 
 
+def mouse_ports(root):
+    # The player needs only the tested port. Names stay in the review files.
+    ports = {}
+    for entry in verified_catalog(root, 'mice.json')['profiles']:
+        if (set(entry) != {'name', 'sha256', 'port'} or type(entry['port']) is not int
+                or entry['port'] not in (1, 2)):
+            raise ValueError('Invalid SNES mouse recommendation')
+        ports[entry['sha256']] = entry['port']
+    return ports
+
+
 def worker_site(site, version, *, profile=False, line_probe=None, scalar_trial=None):
     catalog = verified_catalog(ROOT) if version >= 20 else None
+    ports = mouse_ports(ROOT) if version >= 22 else None
     simd_site(site, 'full', bus.FAST, 'batch', version=version, profile=profile,
               line_probe=line_probe, scalar_trial=scalar_trial)
     index = site / 'index.html'
@@ -251,6 +264,9 @@ def worker_site(site, version, *, profile=False, line_probe=None, scalar_trial=N
         # Keep the flat site self-contained. No per-ROM network requests.
         data = json.dumps(catalog, separators=(',', ':'), allow_nan=False).replace('<', r'\u003c')
         html = html.replace('</head>', f'<script id="pointing" type="application/json">{data}</script>\n  </head>')
+    if ports:
+        data = json.dumps(ports, separators=(',', ':'))
+        html = html.replace('</head>', f'<script id="mousePorts" type="application/json">{data}</script>\n  </head>')
     index.write_text(html)
 
 

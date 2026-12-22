@@ -1,15 +1,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { localFiles, mice } from './revision-files.js'
 import { load } from './pointing-fixture.js'
 import { playback } from '../web/playback.js'
 
 // Optional local European releases. Drive the same relative events as the
 // player. Inspect the compact display without modifying game memory.
 const folder = process.env.RIPPLE_MOUSE_ROMS
+const files = folder && localFiles(folder)
 function game(name, file, port) {
-  const c = load(readFileSync(join(folder, name)), file)
+  const entry = mice.find((p) => p.name === name)
+  const path = files.get(entry.sha256)
+  assert.ok(path, 'Missing verified ROM for ' + name)
+  const c = load(readFileSync(path), file)
   assert.equal(c.is_pal(), 1)
   const t = playback(c, false, null, 1 << port)
   function run(frames, x = 0, y = 0, buttons = 0) {
@@ -28,7 +32,7 @@ function game(name, file, port) {
 if (folder)
   for (const file of ['player.wasm', 'player-simd.wasm']) {
     test(file + ' Mario Paint PAL port 1 opens the canvas and paints a red stroke', () => {
-      const { run, frame } = game('Mario Paint (E) [!].smc', file, 0)
+      const { run, frame } = game('Mario Paint (Europe)', file, 0)
       run(500)
       run(10, -6, 2)
       run(1)
@@ -53,7 +57,7 @@ if (folder)
           (port + 1) +
           ' starts mission 1, moves, orders and targets',
         () => {
-          const { run, frame, save, restore } = game('Cannon Fodder (E).smc', file, port)
+          const { run, frame, save, restore } = game('Cannon Fodder (Europe)', file, port)
           run(500)
           for (let i = 0; i < 4; i++) {
             run(5, 0, 0, 1)

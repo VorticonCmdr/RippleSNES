@@ -52,6 +52,8 @@ export function mousePreferences(digest) {
 export function mouseControls(screen, live, send, error) {
   const $ = (id) => document.getElementById(id)
   const selectors = [$('port1'), $('port2')]
+  const defaultHint = $('portHint').textContent
+  let suggested
   let ports = 0,
     target = 0,
     key,
@@ -143,7 +145,9 @@ export function mouseControls(screen, live, send, error) {
     $('deviceStatus').textContent = ['Two pads', 'Mouse 1', 'Mouse 2', 'Two mice'][mask]
     $('controllerSetup').textContent = ports
       ? 'Mouse on port ' + (target + 1)
-      : 'Controller ports'
+      : suggested
+        ? 'Controller ports · Try mouse on P' + suggested
+        : 'Controller ports'
     screen.classList.toggle('nativeMouse', !!ports)
   }
   return {
@@ -153,6 +157,18 @@ export function mouseControls(screen, live, send, error) {
     },
     open(digest, prefs) {
       key = 'ripple:mouse:v1:' + digest
+      // An exact release match offers guidance only. Preserve both the
+      // two-pad default and any explicit choice made in this browser.
+      suggested = undefined
+      try {
+        const port = JSON.parse($('mousePorts')?.textContent ?? '{}')[digest]
+        if (port === 1 || port === 2) suggested = port
+      } catch {
+        // Port selection works without the optional recommendations.
+      }
+      $('portHint').textContent = suggested
+        ? `Try SNES mouse on port ${suggested}. Ports are saved per ROM. Restart if needed.`
+        : defaultHint
       $('deviceWarning').hidden = true
       sync(prefs.ports, prefs.target)
     },
