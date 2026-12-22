@@ -37,7 +37,7 @@ static unsigned extra_state(uint8_t *dst, bool loading) {
     return size;
 }
 
-unsigned state_size(void) {
+static unsigned base_size(void) {
     if (!console) return 0;
 #ifdef BULK_SNAPSHOTS
     if (!lake_size) lake_size = snes_writeState(console, NULL, sizeof input);
@@ -48,6 +48,41 @@ unsigned state_size(void) {
     return lake_size + extra_state(NULL, false);
 }
 
+#ifdef SNES_MOUSE
+// Retain the exact version 3 pad-only layout. Insert a tagged block
+// before the sample phase so truncation cannot mimic a pad save. LakeSnes
+// serializes device type, buttons and latch level in the base state.
+enum { MOUSE_BLOCK = 24 };
+static void mouse_record(Mouse *m, uint8_t *p, bool loading) {
+    if (loading) {
+        memcpy(&m->report, p, 4);
+        memcpy(&m->dx, p + 4, 2);
+        memcpy(&m->dy, p + 6, 2);
+        m->speed = p[8];
+        m->signs = p[9];
+    } else {
+        memcpy(p, &m->report, 4);
+        memcpy(p + 4, &m->dx, 2);
+        memcpy(p + 6, &m->dy, 2);
+        p[8] = m->speed;
+        p[9] = m->signs;
+    }
+}
+
+int valid_state_size(unsigned length) {
+    unsigned base = base_size();
+    return base && (length == base || length == base + MOUSE_BLOCK);
+}
+#endif
+
+unsigned state_size(void) {
+    unsigned base = base_size();
+#ifdef SNES_MOUSE
+    if (base && mouse_ports()) return base + MOUSE_BLOCK;
+#endif
+    return base;
+}
+
 unsigned save_state(void) {
     unsigned size = state_size();
     if (!size || size > sizeof input) return 0;
@@ -56,17 +91,47 @@ unsigned save_state(void) {
 #else
     if (snes_saveState(console, input) != lake_size) return 0;
 #endif
-    extra_state(input + lake_size, false);
+    uint8_t *extra = input + lake_size;
+#ifdef SNES_MOUSE
+    if (mouse_ports()) {
+        memcpy(extra, "MSE1", 4);
+        mouse_record(&console->input1->mouse, extra + 4, false);
+        mouse_record(&console->input2->mouse, extra + 14, false);
+        extra += MOUSE_BLOCK;
+    }
+#endif
+    extra_state(extra, false);
     return size;
 }
 
 static bool restore(unsigned length) {
-    if (!length || length != state_size()) return false;
+    unsigned base = base_size();
+    if (!base) return false;
+    uint8_t *extra = input + lake_size;
+#ifdef SNES_MOUSE
+    bool extended = length != base;
+    if (extended) {
+        if (length != base + MOUSE_BLOCK || memcmp(extra, "MSE1", 4) ||
+            extra[12] > 2 || extra[13] > 3 || extra[22] > 2 || extra[23] > 3) return false;
+        extra += MOUSE_BLOCK;
+    }
+#else
+    if (length != base) return false;
+#endif
     unsigned phase;
-    memcpy(&phase, input + lake_size, sizeof phase);
+    memcpy(&phase, extra, sizeof phase);
     if (phase >= (is_pal() ? 500 : 601)) return false;
     if (!snes_loadState(console, input, lake_size)) return false;
-    extra_state(input + lake_size, true);
+    extra_state(extra, true);
+#ifdef SNES_MOUSE
+    if (extended) {
+        mouse_record(&console->input1->mouse, input + lake_size + 4, true);
+        mouse_record(&console->input2->mouse, input + lake_size + 14, true);
+    } else {
+        console->input1->mouse = console->input2->mouse = (Mouse){0};
+        connect_mice(0);
+    }
+#endif
     return true;
 }
 
@@ -82,6 +147,11 @@ int load_state(unsigned length) {
 int ahead_frame(unsigned p1, unsigned p2) {
     unsigned size = save_state();
     if (!size) return 0;
+#ifdef SNES_MOUSE
+    // Predict held buttons, never submit the same displacement twice.
+    if (p1 >> 31) p1 &= 0x80000003u;
+    if (p2 >> 31) p2 &= 0x80000003u;
+#endif
     run_frame(p1, p2);
     if (compact) {
         memcpy(pixels, compact, 256 * 240 * sizeof *pixels);

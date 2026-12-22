@@ -35,7 +35,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           video='stock', ppu=(), scanlines=None, simd=None, timing=(),
           interpreter=None, costs=None, tools=False, compat=False, shortcuts=False, bulk=False,
           blank=False, sprite_groups=False, palette=False, reuse_priorities=False, mapped_reads=False,
-          pointing=False, line_probe=None, symbols=None, trials=(), prepare_sources=None):
+          pointing=False, mouse=False, line_probe=None, symbols=None, trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
     config = experiments.MATRIX[variant]
@@ -68,6 +68,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         if not mapped_reads or interpreter != 'batch' or not tools:
             raise ValueError('Direct pointing requires the G19 player')
         patches.append('g20-pointing')
+    if mouse:
+        if not pointing:
+            raise ValueError('Mouse support requires the G20 player')
+        patches.append('g22-mouse')
     if bulk:
         if not (shortcuts and tools):
             raise ValueError('Bulk snapshots require the G13 player')
@@ -113,6 +117,9 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             defines.append('-msimd128')
             defines.extend('-DSIMD_' + feature for feature in bus.INTRINSICS[simd])
         exports = EXPORTS
+        if mouse:
+            defines.append('-DSNES_MOUSE')
+            exports += ('mouse_ports', 'connect_mice', 'valid_state_size')
         if pointing:
             defines.append('-DDIRECT_POINTING')
             exports += ('run_point_frame',)
@@ -186,7 +193,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
     config = dict(tools=version >= 11, compat=version >= 12, shortcuts=version >= 13,
                   bulk=version >= 14, blank=version >= 15, sprite_groups=version >= 16,
                   palette=version >= 17, mapped_reads=version >= 19,
-                  pointing=version >= 20, variant='direct',
+                  pointing=version >= 20, mouse=version >= 22, variant='direct',
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -250,6 +257,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g22', action='store_true', help='build the player with native SNES mouse ports')
     parser.add_argument('--g21', action='store_true', help='build the player with touch pointing and button mappings')
     parser.add_argument('--g20', action='store_true', help='build the player with direct mouse pointing')
     parser.add_argument('--g19', action='store_true', help='build the G18 player with fast mapped CPU reads')
@@ -283,7 +291,7 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in range(10, 22) if getattr(args, f'g{n}')]
+    players = [n for n in range(10, 23) if getattr(args, f'g{n}')]
     pairs = [n for n in range(13, 20) if getattr(args, f'g{n}_pair')]
     selections = len(stages + players + pairs) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:

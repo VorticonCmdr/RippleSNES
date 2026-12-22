@@ -123,30 +123,43 @@ export function playerTools(api) {
   }
   async function move(action, value) {
     const result = await api.call(action, value)
+    if (action === 'restore' || action === 'rewind') api.devices?.sync(result.ports)
     finished = result.ended
     changed(result.battery)
     await api.show(result.position)
+    return result
   }
   function jump(action) {
     if (!session || api.running() || (action === 'rewind' && (recording || movie)) || finished)
       return
     const input = api.pads()
     task(async () => {
-      await move(action, input)
-      if (recording) api.recordFrame(...input)
+      const result = await move(action, input)
+      if (recording) api.recordFrame(...result.inputs)
     })
   }
   $('rewind').onclick = () => jump('rewind')
   $('step').onclick = () => jump('step')
-  function settings(pointing) {
+  function settings(pointing, devices = false) {
     return task(async () => {
       update()
       $('pointBindings').open = pointing
+      $('devices').open = devices
       dialog.showModal()
       dialog.scrollTop = 0
       if (pointing) $('pointEnabled').focus()
+      if (devices) $('port1').focus()
     })
   }
+  $('controllerSetup').onclick = () => settings(false, true)
+  for (const id of ['port1', 'port2', 'mouseTarget'])
+    $(id).onchange = () =>
+      task(async () => {
+        const mask = api.devices.selected
+        await api.call('ports', mask)
+        api.devices.save(mask)
+        api.showMouse()
+      })
   $('tools').onclick = () => settings(false)
   $('configurePoint').onclick = () => settings(true)
   $('closeTools').onclick = () => {
@@ -197,10 +210,14 @@ export function playerTools(api) {
     }
   }
   picker('importRam', 'ramFile', async (file) => {
-    if (file.size !== ram.length) throw Error('Expected ' + ram.length + ' bytes of battery RAM.')
+    if (file.size !== ram.length)
+      throw Error('Expected ' + ram.length + ' bytes of battery RAM.')
     const bytes = new Uint8Array(await file.arrayBuffer())
     if (
-      !(await ask('Replace the current battery save and restart this cartridge?', 'Replace save'))
+      !(await ask(
+        'Replace the current battery save and restart this cartridge?',
+        'Replace save',
+      ))
     )
       return
     await move('battery', bytes)
@@ -243,6 +260,9 @@ export function playerTools(api) {
       finished = true
       api.pause()
       update()
+    },
+    get movie() {
+      return !!movie
     },
     get isolated() {
       return !!(recording || movie)

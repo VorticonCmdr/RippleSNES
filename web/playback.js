@@ -1,8 +1,22 @@
+import { mouseInput } from './mouse.js'
 import { pointing } from './pointing.js'
 
 // One timeline per console. This code runs on the thread that owns Wasm.
-export function playback(core, recording = false, profile = null) {
+export function playback(core, recording = false, profile = null, ports = 0) {
+  const mouse = core.connect_mice ? mouseInput() : null
+  const lastInputs = [0, 0]
+  function connect(mask) {
+    if (!mouse || !Number.isInteger(mask) || mask < 0 || mask > 3)
+      throw Error('Invalid mouse ports.')
+    pointer?.clear()
+    mouse.clear()
+    // A movie records the final selection at each frame boundary. Do
+    // not reset a device from a temporary change while paused.
+    if (!recording) core.connect_mice(mask)
+    ports = mask
+  }
   const pointer = profile && !recording ? pointing(core, profile) : null
+  if (ports) connect(ports)
   const size = core.battery_size()
   const battery = () => new Uint8Array(core.memory.buffer, core.battery_buffer(), size)
   const interval = core.is_pal() ? 25 : 30
@@ -24,7 +38,9 @@ export function playback(core, recording = false, profile = null) {
   function restore(state) {
     if (
       !(state?.bytes instanceof Uint8Array) ||
-      state.bytes.length !== core.state_size() ||
+      !(mouse
+        ? core.valid_state_size(state.bytes.length)
+        : state.bytes.length === core.state_size()) ||
       !Number.isSafeInteger(state.position) ||
       state.position < 1
     )
@@ -32,11 +48,14 @@ export function playback(core, recording = false, profile = null) {
     new Uint8Array(core.memory.buffer, core.rom_buffer(), state.bytes.length).set(state.bytes)
     if (!core.load_state(state.bytes.length)) throw Error('Incompatible console state.')
     pointer?.clear()
+    mouse?.clear()
+    ports = core.mouse_ports?.() ?? 0
     position = state.position
     skip = 0
   }
   function restart() {
     pointer?.clear()
+    mouse?.clear()
     if (movie) core.power_on()
     else core.reset()
     history.length = position = skip = 0
@@ -56,8 +75,14 @@ export function playback(core, recording = false, profile = null) {
     if (movie) {
       p1 = movie[2 * position]
       p2 = movie[2 * position + 1]
+    } else {
+      if (ports & 1) p1 = mouse.frame(0, p1)
+      if (ports & 2) p2 = mouse.frame(1, p2)
     }
-    const count = pointer && !movie && !step ? pointer.run(p1, p2) : core.run_frame(p1, p2)
+    lastInputs[0] = p1
+    lastInputs[1] = p2
+    const count =
+      pointer && !ports && !movie && !step ? pointer.run(p1, p2) : core.run_frame(p1, p2)
     if (!count) throw Error('No sound returned by the console.')
     position++
     if (!isolated() && (position === 1 || position % interval === 0)) {
@@ -84,6 +109,10 @@ export function playback(core, recording = false, profile = null) {
     if (isolated() && ['battery', 'save', 'restore', 'rewind', 'movie'].includes(type))
       throw Error('Open the ROM again to leave replay mode.')
     switch (type) {
+      case 'ports':
+        if (movie) throw Error('Replay controls the ports.')
+        connect(value)
+        break
       case 'battery':
         if (!(value instanceof Uint8Array) || size !== value.length || !size)
           throw Error('Battery size does not match this cartridge.')
@@ -105,7 +134,11 @@ export function playback(core, recording = false, profile = null) {
         break
       }
       case 'movie':
-        if (!(value instanceof Uint16Array) || !value.length || value.length % 2)
+        if (
+          !(value instanceof Uint16Array || (mouse && value instanceof Uint32Array)) ||
+          !value.length ||
+          value.length % 2
+        )
           throw Error('Invalid replay.')
         movie = value
         ahead = false
@@ -128,11 +161,15 @@ export function playback(core, recording = false, profile = null) {
       default:
         throw Error('Unknown playback command.')
     }
-    return { position, battery: changed(), ended: ended() }
+    return { position, battery: changed(), ended: ended(), ports, inputs: lastInputs }
   }
   return {
+    lastInputs,
+    mouse(event) {
+      if (!movie && (!event || ports & (1 << event.port))) mouse?.input(event)
+    },
     point(value) {
-      if (!isolated()) pointer?.input(value)
+      if (!ports && !isolated()) pointer?.input(value)
     },
     action,
     run,
@@ -157,11 +194,17 @@ export function replay(text, identity) {
     throw Error('This replay needs a different ROM.')
   if (typeof record.inputs !== 'string' || !record.inputs) throw Error('Empty replay.')
   const lines = record.inputs.replace(/\r?\n$/, '').split(/\r?\n/)
-  const masks = new Uint16Array(lines.length * 2)
+  const masks = identity.nativeMouse
+    ? new Uint32Array(lines.length * 2)
+    : new Uint16Array(lines.length * 2)
+  const pattern = identity.nativeMouse
+    ? /^(?:[a-f0-9]{3}|[89ab][a-f0-9]{7}) (?:[a-f0-9]{3}|[89ab][a-f0-9]{7})$/i
+    : /^[a-f0-9]{3} [a-f0-9]{3}$/i
   for (const [i, line] of lines.entries()) {
-    if (!/^[a-f0-9]{3} [a-f0-9]{3}$/i.test(line)) throw Error('Invalid input on frame ' + (i + 1))
-    masks[2 * i] = parseInt(line.slice(0, 3), 16)
-    masks[2 * i + 1] = parseInt(line.slice(4), 16)
+    if (!pattern.test(line)) throw Error('Invalid input on frame ' + (i + 1))
+    const [first, second] = line.split(' ')
+    masks[2 * i] = parseInt(first, 16)
+    masks[2 * i + 1] = parseInt(second, 16)
   }
   return masks
 }

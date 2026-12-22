@@ -951,13 +951,18 @@ body:has(#player.expanded) {
   -webkit-touch-callout: none;
 }
 [data-gestures] #mouseOption,
-#configurePoint {
+#configurePoint,
+#controllerSetup,
+#lockMouse {
   min-height: 44px;
 }
-#configurePoint {
+#configurePoint,
+#controllerSetup,
+#lockMouse {
   color: var(--accent);
   font-size: 13px;
 }
+#devices,
 #pointBindings {
   margin: 14px 0;
   border: 1px solid var(--border);
@@ -967,17 +972,20 @@ body:has(#player.expanded) {
 #pointBindings[open] {
   padding-bottom: 12px;
 }
+#devices summary,
 #pointBindings summary {
   font-size: 15px;
   font-weight: 600;
   padding: 14px;
   cursor: pointer;
 }
+#deviceStatus,
 #pointStatus {
   float: right;
   font: 13px Mono;
   color: var(--accent);
 }
+#playback #devices label,
 #playback #pointBindings label {
   margin: 0;
   min-height: 44px;
@@ -992,6 +1000,7 @@ body:has(#player.expanded) {
   margin: 0;
   accent-color: var(--accent);
 }
+#playback #devices p,
 #playback #pointBindings p {
   margin: 4px 14px 14px;
 }
@@ -1027,18 +1036,40 @@ body:has(#player.expanded) {
   font-size: 13px;
   border: none;
 }
+#devices .bindings {
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  margin-bottom: 14px;
+}
+#targetRow {
+  grid-column: 1 / -1;
+}
 /* Give the expanded editor its own space above Resume. Collapse its
    summary to return to the ordinary save and playback controls. */
+#devices[open] ~ *,
+#toolOptions:has(#devices[open]) #pointBindings,
+#playback:has(#devices[open]) #toolMessage:empty,
 #pointBindings[open] ~ *,
 #playback:has(#pointBindings[open]) #toolMessage:empty {
   display: none;
 }
 @media (min-width: 520px) and (max-height: 480px) {
+  #playback:has(#devices[open]),
   #playback:has(#pointBindings[open]) {
     width: min(96vw, 680px);
     padding: 8px 14px;
     max-height: 98dvh;
   }
+  #devices .bindings {
+    margin-bottom: 5px;
+  }
+  #targetRow {
+    grid-column: auto;
+  }
+  #playback #devices p {
+    font-size: 12px;
+    margin: 2px 14px 5px;
+  }
+  #devices[open],
   #pointBindings[open] {
     position: relative;
     margin: 0 0 6px;
@@ -1055,6 +1086,7 @@ body:has(#player.expanded) {
   #pointBindings[open] summary {
     width: fit-content;
   }
+  #playback:has(#devices[open]) #returnGame,
   #playback:has(#pointBindings[open]) #returnGame {
     padding: 8px;
     min-height: 44px;
@@ -1068,4 +1100,10 @@ body:has(#player.expanded) {
   #resetPoint {
     margin-top: 0;
   }
+}
+
+#screen.nativeMouse {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
 }

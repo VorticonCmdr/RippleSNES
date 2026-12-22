@@ -7,14 +7,23 @@ to build the player. See the [G0–G25 work plan](docs/work-plan.md).
 
 ## Touch and mouse pointing
 
-Build the current player with `npm run g21:build` and start it with
-`npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/),
-load **Lemmings USA 1.1** and check **Direct pointing** below the screen.
+Build the current player with `npm run g22:build` and start it with
+`npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
+
+For games with **native SNES mouse support**, open **Controller ports**,
+choose **SNES mouse** and press **Resume**. Use port 1 for Mario Paint.
+Cannon Fodder accepts either port and moves more slowly on port 2 in
+Mission 1. These results cover the European releases. Move the mouse or
+slide a finger to steer. [G22 controls and tests](docs/g22.md) cover
+buttons, pointer lock, saves and recording.
+
+For **Lemmings USA 1.1**, leave both ports set to **Gamepad** and
+check **Direct pointing** below the screen.
 Use the pad to enter a single-player level. Drag or hold to aim, then tap
 to press A. A mouse can aim and left-click. Choose **Configure pointer**
 to change the tap, left, right and middle button mappings for this ROM.
 
-Pointing is hidden for unmatched revisions and during recording or replay.
+Direct pointing is hidden for unmatched revisions and during recording or replay.
 See the [G21 controls](docs/g21.md), [G20 profile guide](docs/g20.md) and
 [profile catalog](profiles/catalog.json). The plain build below still
 produces the original reference player.

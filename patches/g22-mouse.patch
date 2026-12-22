@@ -1,0 +1,62 @@
+--- a/snes/input.h
++++ b/snes/input.h
+@@ -10,6 +10,8 @@
+ #include "snes.h"
+ #include "statehandler.h"
+ 
++#include "mouse.h"
++
+ struct Input {
+   Snes* snes;
+   uint8_t type;
+@@ -18,6 +20,7 @@
+   // for controller
+   uint16_t currentState; // actual state
+   uint16_t latchedState;
++  Mouse mouse;
+ };
+ 
+ Input* input_init(Snes* snes);
+--- a/snes/input.c
++++ b/snes/input.c
+@@ -12,8 +12,7 @@
+ Input* input_init(Snes* snes) {
+   Input* input = malloc(sizeof(Input));
+   input->snes = snes;
+-  // TODO: handle (where?)
+-  input->type = 1;
++  input->type = PAD_DEVICE;
+   input->currentState = 0;
+   // TODO: handle I/O line (and latching of PPU)
+   return input;
+@@ -24,23 +23,28 @@
+ }
+ 
+ void input_reset(Input* input) {
++  input->mouse = (Mouse){0};
+   input->latchLine = false;
+   input->latchedState = 0;
+ }
+ 
+ void input_handleState(Input* input, StateHandler* sh) {
+-  // TODO: handle types (switch type on state load?)
++  // The host appends mouse fields only when a mouse is connected.
+   sh_handleBytes(sh, &input->type, NULL);
+   sh_handleBools(sh, &input->latchLine, NULL);
+   sh_handleWords(sh, &input->currentState, &input->latchedState, NULL);
+ }
+ 
+ void input_latch(Input* input, bool value) {
+-  if(input->latchLine && !value) input->latchedState = input->currentState;
++  if(input->latchLine && !value) {
++    if(input->type == MOUSE_DEVICE) mouse_latch(&input->mouse, input->currentState);
++    else input->latchedState = input->currentState;
++  }
+   input->latchLine = value;
+ }
+ 
+ uint8_t input_read(Input* input) {
++  if(input->type == MOUSE_DEVICE) return mouse_read(&input->mouse, input->latchLine);
+   if(input->latchLine) return input->currentState & 1;
+   uint8_t ret = input->latchedState & 1;
+   input->latchedState >>= 1;

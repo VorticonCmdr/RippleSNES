@@ -24,6 +24,7 @@ const touch = touchState()
 function pause() {
   running = false
   timeline?.point(null)
+  timeline?.mouse(null)
   clearTimeout(timer)
   audio?.postMessage({ paused: true })
   pads = [0, 0]
@@ -190,7 +191,7 @@ function pump() {
       if (!n) throw Error('No sound returned by the console.')
       enqueue(new Int16Array(core.memory.buffer, core.audio_buffer(), n * 2))
     }
-    if (config.record) masks.push([p1, p2])
+    if (config.record) masks.push(timeline ? timeline.lastInputs.slice() : [p1, p2])
     frame++
     if (timeline?.ended()) {
       // Prime even a one-frame movie. Drain its last real sample before pausing.
@@ -222,6 +223,7 @@ async function command(data) {
         capacity: core.rom_capacity(),
         tools: !!core.save_state,
         pointing: !!core.run_point_frame,
+        nativeMouse: !!core.connect_mice,
         compat: !!core.cartridge_board,
         module: loadedModule,
         offscreen:
@@ -242,7 +244,7 @@ async function command(data) {
       if (mapper) {
         pause()
         config.record = data.record ?? config.record
-        if (core.save_state) timeline = playback(core, config.record, data.profile)
+        if (core.save_state) timeline = playback(core, config.record, data.profile, data.ports)
       }
       return {
         mapper,
@@ -275,11 +277,15 @@ async function command(data) {
     case 'touch':
       touch.update(data.action)
       break
+    case 'mouse':
+      if (running && data.generation === generation) timeline?.mouse(data.event)
+      break
     case 'point':
       if (running && data.generation === generation) timeline?.point(data.point)
       break
     case 'release':
       timeline?.point(null)
+      timeline?.mouse(null)
       pads = [0, 0]
       tapped = [0, 0]
       touch.reset()

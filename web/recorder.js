@@ -1,5 +1,5 @@
 // Opt in with ?record. Record what the core consumes, including frames run
-// between paints. Only a digest, filename, mapping and pad masks are exported.
+// between paints. Only a digest, filename, mapping and port samples are exported.
 export function recorder(button) {
   let header, bytes, masks
   button.hidden = false

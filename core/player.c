@@ -114,10 +114,47 @@ static unsigned finish_frame(void) {
     return count;
 }
 
+#ifdef SNES_MOUSE
+unsigned mouse_ports(void) {
+    if (!console) return 0;
+    return (console->input1->type == MOUSE_DEVICE) |
+           ((console->input2->type == MOUSE_DEVICE) << 1);
+}
+
+static void connect_port(Input *port, bool mouse) {
+    unsigned type = mouse ? MOUSE_DEVICE : PAD_DEVICE;
+    if (port->type == type) return;
+    port->type = type;
+    port->currentState = port->latchedState = 0;
+    port->mouse = (Mouse){0};
+}
+
+void connect_mice(unsigned mask) {
+    if (!console) return;
+    connect_port(console->input1, mask & 1);
+    connect_port(console->input2, mask & 2);
+}
+
+// Bit 31 identifies relative input. Bits 2..15 and 16..29 carry X and Y.
+static void sample_port(Input *port, unsigned word) {
+    connect_port(port, word >> 31);
+    if (port->type == MOUSE_DEVICE) {
+        port->currentState = word & 3;
+        port->mouse.dx = mouse_accumulate(port->mouse.dx, word >> 2);
+        port->mouse.dy = mouse_accumulate(port->mouse.dy, word >> 16);
+    } else port->currentState = word & 0xfff;
+}
+#endif
+
 unsigned run_frame(unsigned pad1, unsigned pad2) {
     if (!console) return 0;
+#ifdef SNES_MOUSE
+    sample_port(console->input1, pad1);
+    sample_port(console->input2, pad2);
+#else
     console->input1->currentState = pad1 & 0xfff;
     console->input2->currentState = pad2 & 0xfff;
+#endif
     snes_runFrame(console);
     return finish_frame();
 }
@@ -132,6 +169,9 @@ int run_point_frame(unsigned pad1, unsigned pad2, unsigned pc, unsigned dp,
                     unsigned xa, unsigned xb, unsigned xf, unsigned x, unsigned xl, int xs,
                     unsigned ya, unsigned yb, unsigned yf, unsigned y, unsigned yl, int ys) {
     if (!console) return 0;
+#ifdef SNES_MOUSE
+    if (mouse_ports()) return -(int)run_frame(pad1, pad2);
+#endif
     Point point = {pc, dp, guard, equals, {xa, xb, xf, x, xl, xs},
                    {ya, yb, yf, y, yl, ys}, move, false};
     console->input1->currentState = pad1 & 0xfff;

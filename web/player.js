@@ -1,3 +1,4 @@
+import { mouseControls, mousePreferences } from './mouse.js'
 import { pointerSettings } from './gestures.js'
 import { lookupProfile, mousePoint } from './pointing.js'
 import { playback } from './playback.js'
@@ -59,7 +60,7 @@ let screen = $('screen'),
   worker,
   capacity
 let tools, timeline, endAt, compat
-let canPoint, profile, pointerControls
+let canPoint, profile, pointerControls, nativeMouse
 const mouse = $('directMouse')
 function sendPoint(point) {
   if (worker) worker.send('point', { point, generation })
@@ -74,10 +75,11 @@ function aim(event) {
   if (point) sendPoint(point)
 }
 function showMouse() {
-  const available = !!profile && !tools.isolated
+  const available = !!profile && !tools.isolated && !nativeMouse?.ports
   $('mouseOption').hidden = !available
   if (!available) mouse.checked = false
   pointerControls?.show(available)
+  nativeMouse?.show(loaded, tools.movie)
   screen.classList.toggle('aim', available && mouse.checked)
 }
 mouse.onchange = () => {
@@ -200,6 +202,8 @@ window.addEventListener('keyup', (e) => {
   if (pressed.delete(e.code)) lateInput()
 })
 function release() {
+  nativeMouse?.reset()
+  timeline?.mouse(null)
   pointerControls?.reset()
   lastSent = -1
   worker?.send('release')
@@ -272,6 +276,7 @@ function workerFrame(data) {
 
 async function prepare() {
   const simd = document.documentElement.hasAttribute('data-simd')
+  let supportsMouse = false
   if (config.worker) {
     let candidate,
       transferred = false
@@ -287,6 +292,7 @@ async function prepare() {
         config: { ...config, record: !!capture },
       })
       capacity = ready.capacity
+      supportsMouse = ready.nativeMouse
       canPoint = ready.pointing
       compat = ready.compat
       if (ready.tools) enableTools()
@@ -312,6 +318,7 @@ async function prepare() {
   if (!worker) {
     core = await loadCore(simd)
     capacity = core.rom_capacity()
+    supportsMouse = !!core.connect_mice
     canPoint = !!core.run_point_frame
     compat = !!core.cartridge_board
     if (core.save_state) enableTools()
@@ -329,11 +336,22 @@ async function prepare() {
     screen.addEventListener('pointermove', aim)
     screen.addEventListener('pointerdown', aim)
   }
+  if (supportsMouse) {
+    nativeMouse = mouseControls(
+      screen,
+      () => running && !tools.movie,
+      (event) => {
+        if (worker) worker.send('mouse', { event, generation })
+        else timeline?.mouse(event)
+      },
+      error,
+    )
+  }
   $('choose').disabled = false
 }
 function enableTools() {
   $('saveHint').textContent =
-    'Battery saves and one state per cartridge stay in this browser. Use Saves and playback for exports and replays.'
+    'Battery saves and one state per cartridge stay in this browser. Use the sliders icon for exports and replays.'
   tools = playerTools({
     call: (action, value) =>
       worker ? worker.call('tool', { action, value }) : timeline.action(action, value),
@@ -342,6 +360,10 @@ function enableTools() {
       if (worker) await worker.call('pause')
     },
     show: (position) => start(position, false),
+    get devices() {
+      return nativeMouse
+    },
+    showMouse,
     running: () => running,
     frame: () => frame,
     busy: () => busy,
@@ -349,7 +371,7 @@ function enableTools() {
       readPads()
       return pads.slice()
     },
-    record: (file) => load(file, true),
+    record: (file) => load(file, true, nativeMouse?.ports),
     recordFrame: (p1, p2) => capture.frame(p1, p2),
     error,
     play,
@@ -509,8 +531,8 @@ $('restart').onclick = async () => {
     tools?.restart()
     if (capture) {
       const bytes = capture.restart(core)
-      if (worker) await worker.call('load', { bytes, record: true })
-      else if (tools) timeline = playback(core, true)
+      if (worker) await worker.call('load', { bytes, record: true, ports: nativeMouse?.ports })
+      else if (tools) timeline = playback(core, true, null, nativeMouse?.ports)
     } else if (worker) await worker.call('restart')
     else if (timeline) timeline.action('restart')
     else core.reset()
@@ -541,7 +563,7 @@ function pump() {
         if (!n) throw Error('No sound returned by the console.')
         pushAudio(new Int16Array(core.memory.buffer, core.audio_buffer(), 2 * n).slice())
       }
-      capture?.frame(p1, p2)
+      if (capture) capture.frame(...(timeline?.lastInputs ?? [p1, p2]))
       frame++
       dirty = true
       if (timeline?.ended()) {
@@ -578,14 +600,15 @@ function paint(now) {
     dirty = false
   }
   if (running && now - mark >= 1000) {
-    $('metrics').textContent = (((frame - startFrame) * 1000) / (now - mark)).toFixed(1) + ' fps'
+    $('metrics').textContent =
+      (((frame - startFrame) * 1000) / (now - mark)).toFixed(1) + ' fps'
     mark = now
     startFrame = frame
   }
   requestAnimationFrame(paint)
 }
 
-async function load(file, record = recordingMode) {
+async function load(file, record = recordingMode, recordPorts) {
   if (!file || busy || !capacity || tools?.working || $('playback').open) return
   busy = true
   try {
@@ -596,12 +619,14 @@ async function load(file, record = recordingMode) {
     const bytes = new Uint8Array(await file.arrayBuffer())
     const id = tools ? await identify(bytes) : null
     const digest = id?.sha256 ?? (await capture?.identify(bytes))
+    const prefs = nativeMouse ? mousePreferences(id.key) : null
+    if (prefs && recordPorts !== undefined) prefs.ports = recordPorts
     const match = canPoint && !record ? lookupProfile(id.key) : null
     let mapper, pal, batterySize, board
     if (worker) {
       const info = await worker.call(
         'load',
-        { bytes, record, profile: match },
+        { bytes, record, profile: match, ports: prefs?.ports },
         record ? [] : [bytes.buffer],
       )
       board = info.board
@@ -625,6 +650,7 @@ async function load(file, record = recordingMode) {
           '.',
       )
     }
+    nativeMouse?.open(id?.key, prefs)
     profile = match
     mouse.checked = false
     pointerControls?.open(profile, id?.key)
@@ -632,7 +658,7 @@ async function load(file, record = recordingMode) {
       $('mouseHint').textContent = profile.mode + ' · Click for ' + profile.button
     let warning
     if (tools) {
-      if (!worker) timeline = playback(core, record, profile)
+      if (!worker) timeline = playback(core, record, profile, prefs?.ports)
       if (record && !capture) capture = recorder($('saveReplay'))
       if (!record && capture) {
         capture = null
@@ -647,6 +673,7 @@ async function load(file, record = recordingMode) {
         batterySize,
         file,
         recording: record,
+        nativeMouse: !!nativeMouse,
       })
     }
     capture?.begin(file.name, digest, mapper, pal, bytes)
