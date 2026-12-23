@@ -14,6 +14,7 @@ export async function measure({
   overall,
   comparePlayback,
   frameTimes,
+  resets,
 }) {
   const decode = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0))
   const cart = decode(rom)
@@ -52,7 +53,9 @@ export async function measure({
       }
     } else if (comparePlayback || (overall && name === 'rewind')) {
       const timeline = window.playback(c)
+      let frame = 0
       run = (p1, p2) => {
+        if (resets?.includes(++frame)) timeline.action('restart')
         const samples = timeline.run(p1, p2)
         timeline.changed()
         return samples.length / 2

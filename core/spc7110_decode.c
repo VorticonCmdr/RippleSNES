@@ -30,11 +30,23 @@ static const Transition model[53] = {
 };
 
 static uint64_t front(uint64_t list, unsigned color) {
+#ifdef SPC_PACKED_COLORS
+    // Find the lowest matching nibble in the color permutation. Borrow
+    // can set extra bits above it, which do not affect the first match.
+    const uint64_t ones = UINT64_C(0x1111111111111111);
+    uint64_t x = list ^ (ones*color);
+    uint64_t match = (x-ones) & ~x & (ones<<3);
+    if (!match) return list;
+    unsigned shift = __builtin_ctzll(match)-3;
+    uint64_t hi = (UINT64_MAX-15)<<shift;
+    return (list&hi) | ((list<<4)&~hi) | color;
+#else
     for (unsigned i=0;i<64;i+=4) if (((list>>i)&15)==color) {
         uint64_t hi = (UINT64_MAX-15)<<i;
         return (list&hi) | ((list<<4)&~hi) | color;
     }
     return list;
+#endif
 }
 
 static bool decode(SpcStream *s, SpcFetch fetch, void *src) {

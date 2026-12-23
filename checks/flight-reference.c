@@ -2,6 +2,9 @@
 // stdin: a 512 KiB to 5 MiB image followed by one or two little-endian pad masks per frame.
 // fd 3: optional KartTrace, sample count, cropped RGB565 picture and interleaved stereo PCM.
 #include <libretro.h>
+#ifdef SPC
+#include "league-trace.h"
+#endif
 #ifdef ALPHA
 #include "alpha-trace.h"
 #endif
@@ -93,6 +96,13 @@ int main(int argc, char **argv) {
     const struct retro_game_info game = { "local.sfc", rom, size, NULL };
     require(retro_load_game(&game), "load");
     retro_set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
+#ifdef SPC
+    bool baseball = argc==3 && !strcmp(argv[2],"league");
+    if (baseball) {
+        require(retro_get_memory_size(RETRO_MEMORY_SAVE_RAM)==8192, "SPC7110 battery");
+        memset(retro_get_memory_data(RETRO_MEMORY_SAVE_RAM),0,8192);
+    }
+#endif
     bool dual = argc == 3 && !strcmp(argv[2], "dual");
     if (dual) retro_set_controller_port_device(1, RETRO_DEVICE_JOYPAD);
 #ifdef KART
@@ -138,12 +148,21 @@ int main(int argc, char **argv) {
             require(lo != EOF && hi != EOF, "second pad input");
             pad[1] = lo | (hi << 8);
         }
+#ifdef SPC
+        if (baseball && (pad[0]&0x8000)) retro_reset();
+#endif
         samples = pictures = 0;
         retro_run();
         require(pictures == 1, "expected one callback per frame");
 #ifdef SPC
-        uint8_t *ram = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
-        require(ram && fwrite(ram + 0x10000, 1, 1040, out) == 1040, "SPC report");
+        LeagueTrace *t = retro_get_memory_data(0x7110);
+        if (baseball) {
+            require(t && !t->overflow && fwrite(t,32+t->size,1,out)==1,"SPC stream");
+        } else {
+            uint8_t *ram = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+            require(ram && fwrite(ram + 0x10000, 1, 1040, out) == 1040, "SPC report");
+        }
+        t->size=t->overflow=0;
 #endif
 #ifdef ALPHA
         AlphaTrace *trace = retro_get_memory_data(0x534444);

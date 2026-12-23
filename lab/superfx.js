@@ -1,3 +1,5 @@
+import * as league from '../checks/league-input.js'
+import { scene } from '../checks/spc7110-scene.js'
 // Local ROMs travel to an isolated blank browser page in memory only.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -27,6 +29,10 @@ const { values, positionals } = parseArgs({
     g42: { type: 'boolean' },
     alpha: { type: 'boolean' },
     sdd1: { type: 'boolean' },
+    spc: { type: 'boolean' },
+    league: { type: 'boolean' },
+    component: { type: 'string' },
+    g76: { type: 'boolean' },
     g67: { type: 'boolean' },
     g60: { type: 'boolean' },
     x2: { type: 'boolean' },
@@ -40,14 +46,20 @@ const { values, positionals } = parseArgs({
     scalar: { type: 'boolean' },
   },
 })
-const { race, sa1, conversion, g52 } = values
+const { race, sa1, conversion, g52, component } = values
+if (component && (!values.spc || values.profile || !['colors','both'].includes(component)))
+  throw Error('Use --spc --component both or --spc --component colors for an isolated pair')
+if ([values.league, values.spc, values.g76, values.g67, values.g60, values.g52, values.g42].filter(Boolean).length > 1)
+  throw Error('Choose a single benchmark generation')
 const sdd1Workload = values.alpha || values.sdd1
 const cx4Workload = values.x2 || values.cx4
 const sa1Workload = sa1 || conversion
-if ([values.alpha, values.sdd1, race, sa1, conversion, values.x2, values.cx4, values.g42].filter(Boolean).length > 1 ||
+if ([values.league, values.spc, values.alpha, values.sdd1, race, sa1, conversion, values.x2, values.cx4, values.g42].filter(Boolean).length > 1 ||
     [values.g60, g52, values.g42, sdd1Workload, values.g67 || cx4Workload].filter(Boolean).length > 1)
   throw Error('Choose one expansion workload')
-const [before, after] = sdd1Workload ? [66,67]
+const [before, after] = values.league || values.spc ? [75,76]
+  : values.g76 ? [67,76]
+  : sdd1Workload ? [66,67]
   : values.g67 ? [60,67]
   : cx4Workload ? [59, 60]
   : values.g60 ? [52, 60]
@@ -56,7 +68,7 @@ const [before, after] = sdd1Workload ? [66,67]
   : race ? [41, 42]
   : values.g42 ? [34, 42]
   : [33, 34]
-const root = 'build/g' + after
+const root = (after === 76 && process.env.RIPPLE_G76_ROOT) || 'build/g' + after
 const names = ['g' + before, 'g' + after]
 if (values.profile) {
   assert.ok(names.includes(values.profile))
@@ -65,6 +77,25 @@ if (values.profile) {
 }
 function workloadsToRun() {
   const generated = (each) => ({ cartridge: each, route: () => new Uint16Array(1200) })
+  if (values.league) {
+    assert.equal(positionals.length, 1)
+    return [['stadium', league, 1800, positionals[0]], ['batting', league, 2500, positionals[0]]]
+  }
+  if (values.spc) {
+    assert.equal(positionals.length, 0)
+    const ids = component ? ['play', 'decode'] : ['load', 'play', 'rom', 'ports', 'decode', 'dma']
+    return ids.map(id => {
+      // Short profiles isolate startup from the active scene. Unprofiled
+      // pairs always warm and measure six complete blocks each.
+      const start = values.profile ? (id === 'load' ? 0 : 100) : 600
+      const length = values.profile ? (id === 'load' ? 100 : 400) : 1200
+      const game = {
+        cartridge: () => scene(4, id),
+        route: () => Uint16Array.from({ length }, (_, i) => (i >> 4) & 1),
+      }
+      return [id, game, start]
+    })
+  }
   if (values.alpha) {
     assert.equal(positionals.length,1)
     return [['load',alpha,2600,positionals[0]], ['fight',alpha,3800,positionals[0]]]
@@ -91,7 +122,7 @@ const games = workloadsToRun()
 const suffix = values.scalar ? '.wasm' : '-simd.wasm'
 const mode = values.scalar ? 'scalar' : 'simd'
 function bytes(build, name = 'player') {
-  return readFileSync(root + '/' + (build === names[0] ? build : 'site') + '/' + name + suffix)
+  return readFileSync(root + '/' + (build === names[0] ? build : component || 'site') + '/' + name + suffix)
 }
 const setup = [mouseWord, mouseInput, playback, normalizedPixels].join('\n')
 async function sample(page, build, data) {
@@ -101,7 +132,7 @@ async function sample(page, build, data) {
   await cdp.send('Profiler.enable')
   await cdp.send('Profiler.setSamplingInterval', { interval: 250 })
   await page.evaluate(
-    async ({ wasm, rom, frames, start, mapper }) => {
+    async ({ wasm, rom, frames, start, mapper, resets }) => {
       const decode = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0))
       const {
         instance: { exports: c },
@@ -114,6 +145,7 @@ async function sample(page, build, data) {
       window.run = (end) => {
         const begin = performance.now()
         while (i < end) {
+          if (resets?.includes(i + 1)) t.action('restart')
           t.run(...frames[i++])
           t.changed()
         }
@@ -152,7 +184,8 @@ async function compare(page, data) {
             rom: data.rom,
             frames: data.frames,
             warmup: data.start,
-            frameTimes: sdd1Workload,
+            frameTimes: values.spc || values.league || sdd1Workload,
+            resets: data.resets,
             span: 100,
             round: 0,
             mapper: data.mapper,
@@ -197,10 +230,11 @@ for (const engine of values.webview ? ['android'] : values.engines.split(',')) {
       const rom = game.cartridge(path).toString('base64')
       const frames = values.alpha ? alpha.route() : race ? game.race(players) : Array.from(game.route(), (p) => [p, 0])
       // Keep profile and paired windows identical, with complete 100-frame blocks.
+      if (values.league) frames.length = start + 600
       if (values.alpha) frames.length = start + 600
       if (sa1) frames.length = 2100
       if (values.x2) frames.length = 3300
-      const data = { rom, frames, start, mapper: sdd1Workload ? 9 : cx4Workload ? 8 : sa1Workload ? 7 : race ? 6 : 5 }
+      const data = { rom, frames, start, resets: values.league ? league.resets : undefined, mapper: values.spc || values.league ? 10 : sdd1Workload ? 9 : cx4Workload ? 8 : sa1Workload ? 7 : race ? 6 : 5 }
       const page = await browser.newPage()
       await page.addScriptTag({ content: setup })
       const result = values.profile
@@ -215,7 +249,8 @@ for (const engine of values.webview ? ['android'] : values.engines.split(',')) {
         console.log(engine, id, result.summary, result.speedup, result.wins, result.pairs)
         rows.push(result)
       }
-      const filename = [engine, values.profile || 'pair', mode, id].join('-')
+      const window = values.g76 && values.alpha ? 'alpha-' + id : id
+      const filename = [engine, values.profile || component || 'pair', mode, window].join('-')
       writeFileSync(
         root + '/' + filename + '.json',
         JSON.stringify(

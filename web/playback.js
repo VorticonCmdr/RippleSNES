@@ -22,8 +22,9 @@ export function playback(core, recording = false, profile = null, ports = 0) {
   const interval = core.is_pal() ? 25 : 30
   const history = []
   let previous = battery().slice()
-  const clock = core.rtc_buffer?.()
-  const calendar = () => new Uint8Array(core.memory.buffer, clock, 16)
+  // rtc_buffer refreshes a staging copy. Reuse only the presence flag.
+  const clock = !!core.rtc_buffer?.()
+  const calendar = () => new Uint8Array(core.memory.buffer, core.rtc_buffer(), 16)
   let lastClock
   let movie,
     position = 0,

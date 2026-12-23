@@ -126,7 +126,17 @@ The SPC7110 adds another twist. Some cartridges also track the date
 and time. Rewinding a minute of play should take the clock back a minute
 too. [The experimental player](docs/g75.md) keeps the clock in the saved
 timeline and accounts for time away when you reopen the cartridge.
-So far I’ve checked this board with generated cartridges only.
+I’ve also played through the first pitches in *Super Power League 4*.
+The [replay](docs/g74.md) compares what RippleSNES and Snes9x read
+from the cartridge, even when they reach the stadium at different times.
+
+### First start in Super Power League 4
+
+The game runs two built-in checks. With a new save, press SNES **A**
+(keyboard **X**). Wait for **ALL OK** and
+**POWER OFF PLEASE**, then click **Restart**. Press SNES **B** (keyboard
+**Z**) at the next prompt. Wait for the same completion message and
+click **Restart** again. The game remembers both checks in battery RAM.
 
 ## Build and play
 
@@ -137,7 +147,7 @@ The [toolchain guide](docs/README.md#build-and-play) also covers separate
 
 ```sh
 export WASI_SDK_PATH=/absolute/path/to/wasi-sdk
-npm run g75:build
+npm run g76:build
 npm run start:isolated
 ```
 
@@ -159,7 +169,7 @@ links to the results from each milestone.
   paths build on the earlier static recompilation experiments. The interpreter
   does not depend on a lifter, translated regions or a game manifest.
 - [ares](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/component/processor/gsu)
-  served as a reference for Super FX, CX4 [S-DD1](docs/g62.md) and [SPC7110](docs/g71.md). The player includes the
+  served as a reference for Super FX, CX4, [S-DD1](docs/g62.md) and [SPC7110](docs/g71.md). The player includes the
   [ares license notice](core/ares.license.txt).
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their
   [Space Grotesk](web/space-grotesk.license.txt) and

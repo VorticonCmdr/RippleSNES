@@ -109,11 +109,34 @@ async function exercise(browser, pal, model = 0, layout) {
     await click('saveState')
     await message('Saved frame 1')
     if (battery) await imported(Buffer.alloc(battery, 0x64))
+    if (spc) {
+      // The raw export remains 8 KiB. Only the RTC layout carries a
+      // private clock trailer. Age that battery by exactly one leap day.
+      const length = await page.evaluate((rtc) => {
+        const key = Object.keys(localStorage).find(k=>k.startsWith('ripple:srm:'))
+        const bytes = Uint8Array.from(atob(localStorage.getItem(key)), c=>c.charCodeAt(0))
+        if (rtc) {
+          bytes.set([0,0,0,0,2,1,8,2,2,0,4,2,3,2,0,4],8192)
+          new DataView(bytes.buffer).setFloat64(8208,Date.now()-86400000,true)
+          localStorage.setItem(key,btoa(String.fromCharCode(...bytes)))
+        }
+        return bytes.length
+      },spc===4)
+      assert.equal(length,spc===4 ? 8216 : 8192)
+    }
     // The other region has the same header layout and filename.
     await load(pal, cartridge(!pal), !pal)
     await click('loadState')
     await message('No saved state')
     await load(!pal, Buffer.concat([Buffer.alloc(512), rom]), pal)
+    if (spc===4) {
+      await page.waitForFunction(()=>Object.keys(localStorage).some(k=>{
+        if (!k.startsWith('ripple:srm:')) return false
+        const data = atob(localStorage.getItem(k))
+        return data.charCodeAt(0)===90 && data.charCodeAt(1)===100 &&
+          data.charCodeAt(8198)===9 && data.charCodeAt(8199)===2 && data.charCodeAt(8200)===2
+      }))
+    }
     if (battery) {
       const expected = Buffer.alloc(battery, 0x64)
       expected[0] = 0x5a

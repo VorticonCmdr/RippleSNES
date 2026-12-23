@@ -67,11 +67,14 @@ remain untested.
 The [SPC7110 roadmap](work-plan.md#spc7110-roadmap) covers two
 clock-free layouts and one with an Epson clock. [G74](g74.md) compares
 generated interactive scenes with Snes9x. [G75](g75.md) adds validated
-states and battery-backed time. No retail titles have been verified.
+states and battery-backed time. [G76](g76.md) profiles ROM mapping,
+decompression and DMA. Super Power League 4 Japan revision 0 passed
+its diagnostics and reached batting. The 3 and 5 MiB layouts have
+generated coverage only. See the [first-start instructions](../README.md#first-start-in-super-power-league-4).
 
 ## Touch and mouse pointing
 
-Build the current player with `npm run g75:build` and start it with
+Build the current player with `npm run g76:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,
@@ -538,7 +541,7 @@ To serve the isolated comparison build, also set
   register behavior and Epson clock also draw on this revision.
   Super FX builds include the [ares notice](../core/ares.license.txt).
 - [Snes9x](https://github.com/snes9xgit/snes9x/tree/e466fef5b122825090097eb78370638d554fd492)
-  is the optional external reference for G31–G34, G36–G50, G53, G58 and G65. It has its own
+  is the optional external reference for G31–G34, G36–G50, G53, G58, G65 and G74. It has its own
   [license](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/LICENSE)
   and is built separately for local tests. No Snes9x code ships in the player.
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their

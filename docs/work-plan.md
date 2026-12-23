@@ -105,8 +105,7 @@ with identical inputs.
 [G66](g66.md) enables both S-DD1 layouts experimentally with validated
 saves. The 6 MiB board has generated coverage only.
 [G67](g67.md) maps S-DD1 ROM pages directly. Fight throughput rose
-37–49% over G66 on desktop and 82% in an Android emulator. The
-local player is on G75. GitHub Pages remains on G25.
+37–49% over G66 on desktop and 82% in an Android emulator.
 [G68](g68.md) starts the [SPC7110 roadmap](#spc7110-roadmap) with
 three generated cartridge sizes, two board types and gated SRAM.
 [G69](g69.md) matches 20,608 register reads per build against ares.
@@ -116,7 +115,12 @@ three generated cartridge sizes, two board types and gated SRAM.
 [G73](g73.md) adds an explicit, replayable calendar for the 5 MiB layout.
 [G74](g74.md) matches 390 generated NTSC frames per build against Snes9x.
 [G75](g75.md) enables the generated layouts in the local player with validated
-saves and a battery-backed calendar. Retail games are unverified.
+saves and a battery-backed calendar. The [retail replay](g74.md#super-power-league-4)
+also checks the two diagnostic restarts and the first pitches.
+[G76](g76.md) maps SPC7110 ROM pages directly. Super Power League 4
+batting throughput rose 51% on Chrome, 42% on WebKit and 40% on the
+Android emulator. Firefox gained 10% and 32% across two runs.
+The local player is on G76. GitHub Pages remains on G25.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -424,6 +428,12 @@ Publication requires a separate decision.
 
 ## SPC7110 roadmap
 
+**G68–G76 are complete locally.** [The player](g75.md) supports three
+experimental layouts. [Generated scenes](g74.md) cover each one.
+Super Power League 4 Japan revision 0 passed both diagnostics and
+reached batting. The stadium appears 64 frames earlier than in Snes9x.
+The other two games and physical hardware timing remain unverified.
+
 The [loader](../web/loader.js) identifies both headers. The
 [cartridge registry](../core/expansion.c) gates each layout by build.
 Use the winning HiROM header, original payload length and verified
@@ -432,7 +442,7 @@ and digests in the replay harness.
 
 | Mode / type | Hardware | Retail replay targets when available |
 | --- | --- | --- |
-| `$3A / $F5` | SPC7110 without a clock | Super Power League 4 first, then Momotaro Dentetsu Happy |
+| `$3A / $F5` | SPC7110 without a clock | Super Power League 4 through batting, Momotaro Dentetsu Happy pending |
 | `$3A / $F9` | SPC7110 with Epson RTC-4513 | Far East of Eden Zero (Tengai Makyou Zero) |
 
 Reuse the [cartridge bus](g26.md), [DMA timing tests](g64.md) and
@@ -461,7 +471,7 @@ side effects, invalid modes and timing pending hardware traces.
 | [G73 · Real-time clock](g73.md) | Implement the optional Epson clock at `$4840–42`. Separate calendar state and serial access from the host time source. | Check initialization, read and write sequences, status, stop and resume, leap days, year rollover and power cycles. Verify the clock-free board exposes no RTC state. |
 | [G74 · System integration](g74.md) | Replay startup, scene loading and interactive gameplay on both variants as local cartridges become available. Exercise calendar setup and a timed event on the RTC board. | Compare requests, decoded bytes, pictures, PCM, timing and input response with pinned references. Trace first differences and record coverage by revision and region. |
 | [G75 · Persistence and compatibility](g75.md) | Version and validate mapper, arithmetic, decoder and optional clock state. Enable verified layouts experimentally in the local player with diagnostics and battery controls. | Restore mid-command, mid-tile and mid-calendar access across scalar and SIMD. Reject corrupt and mismatched saves. Check prediction, rewind, SRAM and RTC isolation, replacement and other boards in Chrome, Firefox and WebKit. |
-| G76 · Profiling and optimization | Measure loading and steady gameplay separately. Profile ROM mapping, data ports, decompression and DMA on desktop and mobile. Optimize measured bottlenecks. | Repeat byte and frame comparisons. Report latency, worst frames, mean, p95, presentation, audio, size and memory against G75. Use G67 controls for existing boards and retain G25 for ordinary cartridges. |
+| [G76 · Profiling and optimization](g76.md) | Measure loading and steady gameplay separately. Profile ROM mapping, data ports, decompression and DMA on desktop and mobile. Optimize measured bottlenecks. | Repeat byte and frame comparisons. Report latency, worst frames, mean, p95, presentation, audio, size and memory against G75. Use G67 controls for existing boards and retain G25 for ordinary cartridges. |
 
 For G73, supply an explicit initial time and advance the calendar
 from emulated time during play. Apply elapsed wall time once when
@@ -470,9 +480,8 @@ a frame or replaying recorded input must reproduce the saved timeline.
 Test with a fixed clock and keep host time outside the Wasm core.
 
 G68–G74 used isolated scalar and SIMD probes. G75 enabled the three
-generated layouts in the local player. Report generated coverage separately from
-retail replays. Leave unverified layouts disabled and the vendor
-snapshot unchanged. Publication requires a separate decision.
+generated layouts in the local player. Other layouts remain disabled.
+The vendor snapshot is unchanged. Publication requires a separate decision.
 
 After SPC7110, revisit the [remaining expansion families](g12.md#expansion-board-decisions).
 Revisit dynamic compilation only if profiles justify it.

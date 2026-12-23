@@ -3,6 +3,34 @@
 #include <stddef.h>
 #include <string.h>
 
+#if SPC7110 >= 76 && !defined(SPC_SLOW_ROM)
+// One selector covers 128 complete 8 KiB pages. The low-bank aliases
+// expose only their upper halves. Mixed MMIO, $50, $58 and SRAM stay
+// on the byte path. A disconnected data line returns zero via rom_read.
+static void map_slot(Cart *c, unsigned slot) {
+    Spc7110 *d = c->deviceState;
+    uint8_t *base = c->rom;
+    if (slot && !(slot==1 && (d->map[4]&4))) {
+        unsigned page = d->map[slot], width = d->map[4]&3;
+        unsigned mask = ((1u<<width)-1) & (c->device->model-1);
+        base = (page>=4 && width<3) ? NULL : c->rom+((1+(page&mask))<<20);
+    }
+    for (unsigned i=0;i<128;i++) {
+        unsigned index = 128*slot+i;
+        uint8_t *ptr = base ? base+(i<<13) : NULL;
+        c->pages[0x600+index].read = ptr;
+        if (i&4) {
+            c->pages[index].read = ptr;
+            c->pages[0x400+index].read = ptr;
+        }
+    }
+}
+
+static void map_all(Cart *c) {
+    for (unsigned slot=0;slot<4;slot++) map_slot(c,slot);
+}
+#endif
+
 static void reset(Cart *c) {
     Spc7110 *d = c->deviceState;
     Spc7110 fresh = {.map = {0,0,1,2,0}};
@@ -21,6 +49,9 @@ static void reset(Cart *c) {
     }
 #endif
     *d = fresh;
+#if SPC7110 >= 76 && !defined(SPC_SLOW_ROM)
+    map_all(c);
+#endif
 }
 
 #if SPC7110 >= 70
@@ -58,6 +89,9 @@ static void sync_board(Cart *c, uint64_t now) {
 
 static void state(Cart *c, StateHandler *sh) {
     spc_fields(c->deviceState,sh,c->device->model==4);
+#if SPC7110 >= 76 && !defined(SPC_SLOW_ROM)
+    if (!sh->saving) map_all(c);
+#endif
 }
 
 void spc_fields(Spc7110 *d, StateHandler *sh, bool clock) {
@@ -138,7 +172,19 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
 #if SPC7110 >= 73
     if (c->device->model==4 && a>=0x4840 && a<=0x4842) spc_rtc_write(c,a&3,v);
 #endif
+#if SPC7110 >= 76 && !defined(SPC_SLOW_ROM)
+    if (a >= 0x4830 && a <= 0x4834) {
+        unsigned index = a-0x4830;
+        v &= index ? 7 : 0x87;
+        if (d->map[index]==v) return;
+        d->map[index] = v;
+        if (index==4) {
+            for (unsigned slot=1;slot<4;slot++) map_slot(c,slot);
+        } else if (index) map_slot(c,index);
+    }
+#else
     if (a >= 0x4830 && a <= 0x4834) d->map[a-0x4830] = v & (a == 0x4830 ? 0x87 : 7);
+#endif
 }
 
 const CartDevice *spc7110_board(const uint8_t *h, unsigned offset, unsigned length) {

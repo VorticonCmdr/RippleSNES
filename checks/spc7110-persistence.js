@@ -67,8 +67,12 @@ test('offline seconds enter once, isolated movie starts with fixed time',()=>{
     assert.equal(batteryClock(meta,at-1000).elapsed,0)
     p.t.action('battery',ram)
     p.t.action('calendar',batteryClock(meta,at+1000))
+    assert.deepEqual([...p.t.changed().rtc.slice(0,8)],[0,0,0,0,0,0,9,2])
+    assert.equal(p.t.changed(),undefined)
+    for (let i=0;i<61;i++) p.t.run(0,0)
+    assert.equal(p.t.changed().rtc[0],1)
     const digits=()=>[...new Uint8Array(p.c.memory.buffer,p.c.rtc_buffer(),16)]
-    assert.deepEqual(digits().slice(0,8),[0,0,0,0,0,0,9,2])
+    assert.deepEqual(digits().slice(0,8),[1,0,0,0,0,0,9,2])
     p.t.run(0,0)
     const before=p.save()
     assert.throws(()=>p.t.action('calendar',batteryClock(meta,at+1000)))

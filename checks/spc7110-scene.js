@@ -1,3 +1,4 @@
+import { sound } from '../lab/suite.js'
 import { host } from './spc7110-rom.js'
 import { randomStream } from './sdd1-vectors.js'
 
@@ -10,6 +11,10 @@ export function scene(size,stress='') {
     rom.set(randomStream(7110,65536),base)
     rom.set([2,0,0,4],base)
     for (let i=0;i<1024;i++) rom.writeUInt16LE(i%32,0x1000+i*2)
+    if (stress==='audio') {
+      const upload=sound(true)
+      code.push(...upload.subarray(0,upload.indexOf(Buffer.from([0x80,0xfe]))))
+    }
     write(0x2100,128)
     write(0x2105,1)
     write(0x2107,0x10)
@@ -63,6 +68,7 @@ export function scene(size,stress='') {
       code.push(0x8d,14,33)
       write(0x210e,0)
     }
+    if (stress==='load') { request(); dma(0x4800,1024,0x10000) }
     if (stress==='decode') { request(); dma(0x500000,8192,0x12000) }
     if (stress==='ports') { write(0x4811,4,3); dma(0x4810,8192,0x12000) }
     if (stress==='rom') dma(0xd00000,8192,0x12000,0)

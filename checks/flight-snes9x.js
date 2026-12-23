@@ -39,13 +39,14 @@ export function referencePorts(rom, pal) {
 export async function replay(rom, pads, onFrame, mode = false) {
   const kart = mode === true, traceMode = mode === 'kirby' || mode === 'x2'
   const spc = mode === 'spc'
-  const alpha = mode === 'alpha'
-  const head = spc ? 1040 : alpha ? 32 : kart ? 72 * 4 : traceMode ? 16 * 4 : 0
-  const library = spc ? resolve('build/g74') : alpha ? resolve('build/g65') : traceMode ? resolve(mode === 'kirby' ? 'build/g50' : 'build/g58') : lib
-  const binary = spc || alpha || traceMode ? resolve(library, mode + '-reference') : frontend(kart)
-  const dual = alpha || mode === 'dual'
+  const league = mode === 'league'
+  const variable = mode === 'alpha' || league
+  const head = spc ? 1040 : variable ? 32 : kart ? 72 * 4 : traceMode ? 16 * 4 : 0
+  const library = spc || league ? resolve('build/g74') : mode === 'alpha' ? resolve('build/g65') : traceMode ? resolve(mode === 'kirby' ? 'build/g50' : 'build/g58') : lib
+  const binary = spc || variable || traceMode ? resolve(library, (league ? 'spc' : mode) + '-reference') : frontend(kart)
+  const dual = mode === 'alpha' || mode === 'dual'
   if (dual) pads = Uint16Array.from(pads.flat())
-  const child = spawn(binary, [String(rom.length), ...(dual ? ['dual'] : [])], {
+  const child = spawn(binary, [String(rom.length), ...(league ? ['league'] : dual ? ['dual'] : [])], {
     stdio: ['pipe', 'ignore', 'inherit', 'pipe'],
     env: { ...process.env, DYLD_LIBRARY_PATH: library, LD_LIBRARY_PATH: library },
   })
@@ -58,7 +59,7 @@ export async function replay(rom, pads, onFrame, mode = false) {
   for await (const chunk of child.stdio[3]) {
     buffer = Buffer.concat([buffer, chunk])
     while (buffer.length >= head + 2) {
-      const prefix = head + (alpha ? buffer.readUInt32LE(0) : 0)
+      const prefix = head + (variable ? buffer.readUInt32LE(0) : 0)
       if (buffer.length < prefix + 2) break
       const n = buffer.readUInt16LE(prefix)
       const size = prefix + 2 + area * 2 + n * 4
@@ -73,7 +74,7 @@ export async function replay(rom, pads, onFrame, mode = false) {
       const start = buffer.byteOffset + prefix + 2
       const pixels = new Uint16Array(buffer.buffer, start, area)
       const pcm = new Int16Array(buffer.buffer, start + area * 2, n * 2)
-      const trace = spc || alpha ? buffer.subarray(0,prefix) : prefix ? new Uint32Array(buffer.buffer.slice(buffer.byteOffset, start - 2)) : null
+      const trace = spc || variable ? buffer.subarray(0,prefix) : prefix ? new Uint32Array(buffer.buffer.slice(buffer.byteOffset, start - 2)) : null
       onFrame(++index, pixels, pcm, trace)
       buffer = buffer.subarray(size)
     }

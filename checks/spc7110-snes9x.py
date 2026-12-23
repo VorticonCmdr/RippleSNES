@@ -29,15 +29,29 @@ with TemporaryDirectory() as tmp:
     archive = work / 'source.tar'
     subprocess.run(['git', 'archive', '-o', archive, revision], check=True, cwd=src)
     subprocess.run(['tar', '-xf', archive], check=True, cwd=work)
-    # Generated cartridges only. Give the external clock deterministic seconds.
+    # Keep both the generated and local retail paths in this private adapter.
     lib = work / 'libretro'
+    shutil.copyfile(ROOT / 'checks/league-trace.h', work / 'league-trace.h')
+    for file in ('spc7110.cpp', 'dma.cpp', 'libretro/libretro.cpp'):
+        path = work / file
+        header = '../league-trace.h' if file.startswith('libretro') else 'league-trace.h'
+        path.write_bytes(f'#include "{header}"\n'.encode() + path.read_bytes())
+    with (work / 'spc7110.cpp').open('a') as f:
+        f.write('\nLeagueTrace league;\n')
+    insert(work / 'spc7110.cpp', 'void S9xSetSPC7110 (uint8 byte, uint16 address)\n{',
+           '    if (address>0x4800 && address<=0x480b) league_sample(address&15,byte);')
+    dma = work / 'dma.cpp'
+    dma.write_bytes(dma.read_bytes().replace(b'= s7emu.decomp.read();', b'= league_sample(0,s7emu.decomp.read());'))
     rtc = work / 'spc7110emu.cpp'
     text = rtc.read_text()
     assert text.count('time(0)') == 1
+    text = text.replace('return decomp.read();','return league_sample(0,decomp.read());')
     rtc.write_text('extern unsigned ripple_frame;\n'+text.replace('time(0)', '(100+(ripple_frame ? (ripple_frame-1)*1000/60099 : 0))'))
     frontend = lib / 'libretro.cpp'
     frontend.write_bytes(b'unsigned ripple_frame = 0;\n'+frontend.read_bytes())
     insert(frontend, 'void retro_run()\n{', '    ++ripple_frame;')
+    insert(frontend, 'void* retro_get_memory_data(unsigned type)\n{',
+           '    if (type == 0x7110) return &league;')
     mac = sys.platform == 'darwin'
     args = ['platform=osx', 'arch=' + ('arm64' if platform.machine() == 'arm64' else 'intel')] if mac else ['platform=unix']
     subprocess.run(['make', '-j6', *args, 'LTO='], check=True, cwd=lib)
