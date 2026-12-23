@@ -4,11 +4,15 @@
 // The low and high byte share one register, even when direction
 // changes between accesses. A complete transfer advances the command.
 enum { READY=128, BYTE_MODE=4, HIGH=16, NEED_INPUT=64, DELAY=8 };
-enum Phase { IDLE, RESULT, TEST, DIMENSIONS, DIRECTION, ADJACENT, OFFSET, VERSION, DUMP, ABSORB, ZERO_PAIR, COORD };
+enum Phase { IDLE, RESULT, TEST, DIMENSIONS, DIRECTION, ADJACENT, OFFSET, VERSION, DUMP, ABSORB, ZERO_PAIR, COORD, GROUPS, PIXELS, PLANES, NEXT_GROUP };
 typedef struct {
     uint16_t data, status, phase, opcode;
 #if DSP3_STAGE >= 117
     uint16_t index,x,y,width,height;
+#endif
+#if DSP3_STAGE >= 118
+    uint16_t remaining;
+    uint8_t planes[8];
 #endif
 } Dsp3;
 
@@ -41,6 +45,9 @@ static void advance(Dsp3 *d) {
                 case 0x1f: d->phase=DUMP; break;
                 case 0x2f: d->phase=VERSION; break;
 #endif
+#if DSP3_STAGE >= 118
+                case 0x18: d->phase=GROUPS; break;
+#endif
                 case 0x0f: d->phase=TEST; break;
                 default:
                     d->opcode=0;
@@ -52,6 +59,33 @@ static void advance(Dsp3 *d) {
         case DIMENSIONS: case DIRECTION: case ADJACENT: case OFFSET:
         case VERSION: case DUMP: case ABSORB: case ZERO_PAIR: case COORD:
             grid_step(d);
+            break;
+#endif
+#if DSP3_STAGE >= 118
+        case GROUPS:
+            // As on a 16-bit down counter, zero encodes 65536.
+            d->remaining=d->data;
+            d->phase=PIXELS;
+            break;
+        case NEXT_GROUP: d->phase=PIXELS; break;
+        case PIXELS:
+            if (!d->index) memset(d->planes,0,8);
+            for (unsigned j=0;j<8;j++) {
+                unsigned pair=((d->data>>j)&1)*2+((d->data>>(j+8))&1);
+                d->planes[j]|=pair<<(6-2*d->index);
+            }
+            if (++d->index<4) break;
+            --d->remaining;
+            d->phase=PLANES;
+            d->index=0;
+            // fall through
+        case PLANES:
+            d->data=d->planes[d->index] | (d->planes[d->index+1]<<8);
+            d->index+=2;
+            if (d->index==8) {
+                d->index=0;
+                d->phase=d->remaining ? NEXT_GROUP : RESULT;
+            }
             break;
 #endif
         case TEST:
