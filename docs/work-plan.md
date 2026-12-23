@@ -758,7 +758,7 @@ Publication remains a separate decision.
 
 ## DSP-4 roadmap
 
-**G106–G112 are complete. G113–G114 are planned.** Target **Top Gear 3000** (USA) first.
+**G106–G113 are complete. G114 is planned.** Target **Top Gear 3000** (USA) first.
 Track Europe and [The Planet's Champ TG 3000](https://snes.nesdev.org/wiki/DSP_Expansion)
 (Japan) separately. Implement the host-visible commands in C behind
 the [G26 cartridge interface](g26.md). The player should need no
@@ -820,7 +820,7 @@ validated traces for hardware accuracy claims.
 | [G110 · Polygons and sprites](g110.md) | Implement polygon edges `$0008` and sprite projection `$0009` using the G108 object state. | Compare both polygon shapes, clipped windows, vehicle and terrain records, negative coordinates, size changes, occlusion and sprite limits. Feed the resulting tables through HDMA and OAM DMA and check pixels. |
 | [G111 · Split-screen roads and lighting](g111.md) | Add multiplayer projection `$000D`, lit road `$000F` and lit turnoff `$0010`. | Alternate viewports and row limits. Compare color exchanges, channel rounding, segment boundaries and scanline tables, including empty spans. Verify that one viewport cannot corrupt the next. |
 | [G112 · System integration](g112.md) | Combine steering, road and window HDMA, sprites and audio in a generated race. Replay available retail cartridges from reset through race selection, the start, turns, overtaking and a lap. Include two-player split screen. | Compare command traffic, WRAM, PPU transfers, pictures, PCM, sample counts and input response with pinned references. Locate the first divergence. Report region, revision, modes and observed commands separately. Four-controller input requires separate multitap work. |
-| G113 · Persistence and compatibility | Enable verified layouts experimentally. Version and validate partial words, buffered output, suspended projections, sprite state and scheduled work. Add player diagnostics. | Restore across scalar and SIMD at every pause, including mid-word and mid-result. Reject corrupt states atomically. Check reset, rewind, prediction, movies, older saves and swaps in Chrome, Firefox and WebKit. Confirm the player offers no cartridge battery file. |
+| [G113 · Persistence and compatibility](g113.md) | Enable verified layouts experimentally. Version and validate partial words, buffered output, suspended projections, sprite state and scheduled work. Add player diagnostics. | Restore across scalar and SIMD at every pause, including mid-word and mid-result. Reject corrupt states atomically. Check reset, rewind, prediction, movies, older saves and swaps in Chrome, Firefox and WebKit. Confirm the player offers no cartridge battery file. |
 | G114 · Profiling and optimization | Measure startup, port traffic, projection, sprite processing and one- and two-player races separately. Profile before optimizing. Keep port side effects and deadlines observable. | Compare against G113, G105 for existing boards and input paths, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile coverage, latency, throughput, presentation, size and memory under the [measurement policy](#measurement-policy). |
 
 Use generated fixtures throughout. The [USA revision 0 replay](g112.md) covers

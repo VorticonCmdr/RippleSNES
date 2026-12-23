@@ -340,8 +340,10 @@ async function prepare() {
       'Mega Man X3 and Star Ocean are untested. <a href="ares.license.txt">ares license</a>.'
     if (document.documentElement.hasAttribute('data-scope'))
       $('expansions').append(' Experimental OBC-1 and Super Scope support has generated tests only. Select Super Scope on port 2.')
+    if (document.documentElement.hasAttribute('data-dsp4'))
+      $('expansions').append(' Experimental DSP-4 support was tested with Top Gear 3000 (USA). Timing is approximate. Use save states for this board.')
     if (document.documentElement.hasAttribute('data-st010'))
-      $('expansions').append(' Experimental ST010 support has generated tests only. Command timing is approximate. Battery files contain 4 KiB of shared RAM.')
+      $('expansions').append(' Experimental ST010 support was tested with F1 ROC II (USA). Command timing is approximate. Battery files contain 4 KiB of shared RAM.')
     if (document.documentElement.hasAttribute('data-dsp2'))
       $('expansions').append(' Experimental DSP-2 support covers the opening of Dungeon Master USA. Command timing is approximate.')
     if (document.documentElement.hasAttribute('data-srtc'))
@@ -714,6 +716,8 @@ async function load(file, record = recordingMode, recordPorts) {
         throw Error('Unsupported SA-1 layout. Check the ROM size, mapping mode and BW-RAM header.')
       if (chip === 'OBC1' && document.documentElement.hasAttribute('data-scope'))
         throw Error('Unsupported OBC-1 layout. Expected 2 MiB LoROM and 8 KiB of battery RAM.')
+      if (chip === 'DSP-4' && document.documentElement.hasAttribute('data-dsp4'))
+        throw Error('Unsupported DSP-4 layout. Expected 1 MiB FastROM LoROM without SRAM.')
       if (chip === 'ST010' && document.documentElement.hasAttribute('data-st010'))
         throw Error('Unsupported ST010 layout. Expected 1 MiB FastROM LoROM with no external SRAM.')
       if (chip === 'DSP-2' && document.documentElement.hasAttribute('data-dsp2'))
@@ -766,7 +770,7 @@ async function load(file, record = recordingMode, recordPorts) {
         ? 'Super FX · experimental'
         : 'Super FX · board only'
     const dsp1 = 'DSP-1 · ' + ['', 'Small LoROM', 'Large LoROM', 'HiROM'][model]
-    const map = ['', 'LoROM', 'HiROM', 'ExHiROM', 'ExLoROM', superFX, dsp1, 'SA-1', 'CX4', 'S-DD1', model === 4 ? 'SPC7110 with RTC' : 'SPC7110', 'S-RTC', 'DSP-2', 'OBC-1', 'ST010'][mapper]
+    const map = ['', 'LoROM', 'HiROM', 'ExHiROM', 'ExLoROM', superFX, dsp1, 'SA-1', 'CX4', 'S-DD1', model === 4 ? 'SPC7110 with RTC' : 'SPC7110', 'S-RTC', 'DSP-2', 'OBC-1', 'ST010', 'DSP-4'][mapper]
     $('region').textContent = map + (pal ? ' · PAL' : ' · NTSC')
     await start()
     if (warning) error(warning)

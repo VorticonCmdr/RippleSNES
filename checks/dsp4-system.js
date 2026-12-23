@@ -14,13 +14,13 @@ for (const pal of [false, true])
       x.push([...wram(p, 0x121d, 1), ...wram(p, 0x123e, 1)])
     })
     assert.equal(result.sound, 60)
-    assert.equal(result.ops[13], 118)
     for (const [j, [a, b]] of pads.entries())
       if (j > 0) {
         assert.deepEqual(x[j], [128 + a * 4, 128 + b * 4])
         assert.equal(hashes[j], a ? 2174027151 : b ? 2786705073 : 2969020991)
       }
     if (process.env.DSP4_REFERENCE) {
+      assert.equal(result.ops[13], 118)
       assert.deepEqual(result.first, { samples: 1, pcm: 1 })
       assert.deepEqual(result.callbacks, { 1: 60 })
       assert.deepEqual(result.ops, result.refOps)

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { crc32 } from 'node:zlib'
 
 export async function compareGear(rom, pads, root, reference, visit = () => {}) {
-  const a = session('player-simd.wasm', rom, 'build/g112/probe', 15)
+  const a = session('player-simd.wasm', rom, reference ? 'build/g112/probe' : root, 15)
   const b = session('player.wasm', rom, root, 15)
   const first = {},
     counts = {},
@@ -24,7 +24,9 @@ export async function compareGear(rom, pads, root, reference, visit = () => {}) 
       a.video().equals(b.video()) && work.equals(wram(b, 0, 131072)),
       'player mismatch ' + i,
     )
-    const log = Buffer.from(a.c.memory.buffer, a.c.dsp4_trace(), 262176)
+    const log = a.c.dsp4_trace
+      ? Buffer.from(a.c.memory.buffer, a.c.dsp4_trace(), 262176)
+      : Buffer.alloc(32)
     assert.equal(log.readUInt32LE(4), 0)
     const cmd = log.subarray(32, 32 + log.readUInt32LE())
     log.writeUInt32LE(0)

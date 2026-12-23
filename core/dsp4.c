@@ -26,6 +26,9 @@ static void put(Cart *c, uint8_t value) {
 }
 #else
 #include "dsp4_protocol.h"
+#if DSP4_STAGE >= 113
+#include "dsp4_state.h"
+#endif
 #endif
 
 static void reset(Cart *c) {

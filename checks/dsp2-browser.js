@@ -24,14 +24,14 @@ export async function swaps(browser, url, fixture = storageRom(), mapper = 12, s
       }
       const ram = () => new Uint8Array(c.memory.buffer, c.battery_buffer(), size)
       const t = await load(0)
-      t.action('battery', new Uint8Array(size).fill(17))
+      if (size) t.action('battery', new Uint8Array(size).fill(17))
       t.run(0, 0)
       const saved = t.action('save')
       t.action('movie', new Uint32Array([1, 0, 0, 0]))
       if (ram().some(Boolean)) throw Error('movie inherited SRAM')
       t.run(0, 0)
       t.run(0, 0)
-      if (t.changed() || ram()[0] !== 90) throw Error('movie write isolation')
+      if (t.changed() || (size && ram()[0] !== 90)) throw Error('movie write isolation')
       for (const id of [1, 2]) {
         const other = await load(id)
         other.run(0, 0)
@@ -49,7 +49,7 @@ export async function swaps(browser, url, fixture = storageRom(), mapper = 12, s
           throw Error('partial transfer after swap')
       }
     }, {mapper, size})
-    console.log(browser.version(), 'PASS', mapper === 14 ? 'ST010' : 'DSP-2', 'movies and swaps with DSP-1 and LoROM')
+    console.log(browser.version(), 'PASS', mapper === 15 ? 'DSP-4' : mapper === 14 ? 'ST010' : 'DSP-2', 'movies and swaps with DSP-1 and LoROM')
   } finally {
     await page.close()
   }
