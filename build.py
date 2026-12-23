@@ -480,6 +480,8 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
             attributes += ' data-sdd1'
         if version >= 88:
             attributes += ' data-dsp2'
+        if version >= 104:
+            attributes += ' data-st010'
         if version >= 81:
             attributes += ' data-srtc'
         if version >= 75:
@@ -571,6 +573,7 @@ if __name__ == '__main__':
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
     parser.add_argument('--league', action='store_true', help='build the private SPC7110 trace probe')
+    parser.add_argument('--g104', action='store_true', help='ST010 player and persistence')
     parser.add_argument('--g103', action='store_true', help='ST010 system integration')
     parser.add_argument('--g102', action='store_true', help='ST010 racing commands')
     parser.add_argument('--g101', action='store_true', help='ST010 vector arithmetic')
@@ -698,7 +701,7 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60, 66, 67, 75, 76, 81, 82, 88, 89, 97, 98) if getattr(args, f'g{n}')]
+    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60, 66, 67, 75, 76, 81, 82, 88, 89, 97, 98, 104) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52, 60, 67, 76, 82, 89, 98) if getattr(args, f'g{n}_pair')]
     probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59), 61, 62, 63, 64, 65, 68, 69, 70, 71, 72, 73, 74, 77, 78, 79, 80, 83, 84, 85, 86, 87, 90, 91, 92, 93, 94, 95, 96, 99, 100, 101, 102, 103) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.league + args.lab + args.overall + args.overall_g18 + args.profile
@@ -748,6 +751,8 @@ if __name__ == '__main__':
             worker_site(ROOT / 'build/g88/g82', 82)
         if players[0] >= 97:
             worker_site(ROOT / 'build/g97/g89', 89)
+        if players[0] >= 104:
+            worker_site(ROOT / 'build/g104/g98', 98)
         worker_site(site, players[0])
     elif pairs:
         version = pairs[0]

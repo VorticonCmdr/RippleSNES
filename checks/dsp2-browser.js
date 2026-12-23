@@ -3,28 +3,28 @@ import { small, image } from './dsp1-rom.js'
 import { cartridge } from './cartridge.js'
 
 // Keep the same module alive when changing cartridge families.
-export async function swaps(browser, url) {
+export async function swaps(browser, url, fixture = storageRom(), mapper = 12, size = 32768) {
   const page = await browser.newPage()
-  const roms = [storageRom(), image(small), cartridge()]
+  const roms = [fixture, image(small), cartridge()]
   try {
     await page.route('**/fixture-*', (r) =>
       r.fulfill({ body: roms[Number(r.request().url().at(-1))] }),
     )
     await page.goto(url)
-    await page.evaluate(async () => {
+    await page.evaluate(async ({mapper, size}) => {
       const { playback } = await import('./playback.js')
       const { instance } = await WebAssembly.instantiateStreaming(fetch('player.wasm'))
       const c = instance.exports
       const load = async (id) => {
         const bytes = new Uint8Array(await (await fetch('fixture-' + id)).arrayBuffer())
         new Uint8Array(c.memory.buffer, c.rom_buffer(), bytes.length).set(bytes)
-        if (c.load_rom(bytes.length) !== [12, 6, 1][id]) throw Error('wrong board')
-        if (c.battery_size() !== (id ? 0 : 32768)) throw Error('wrong SRAM size')
+        if (c.load_rom(bytes.length) !== [mapper, 6, 1][id]) throw Error('wrong board')
+        if (c.battery_size() !== (id ? 0 : size)) throw Error('wrong SRAM size')
         return playback(c)
       }
-      const ram = () => new Uint8Array(c.memory.buffer, c.battery_buffer(), 32768)
+      const ram = () => new Uint8Array(c.memory.buffer, c.battery_buffer(), size)
       const t = await load(0)
-      t.action('battery', new Uint8Array(32768).fill(17))
+      t.action('battery', new Uint8Array(size).fill(17))
       t.run(0, 0)
       const saved = t.action('save')
       t.action('movie', new Uint32Array([1, 0, 0, 0]))
@@ -48,8 +48,8 @@ export async function swaps(browser, url) {
         if (!back.action('save').bytes.every((v, i) => v === saved.bytes[i]))
           throw Error('partial transfer after swap')
       }
-    })
-    console.log(browser.version(), 'PASS DSP-2 movies and swaps with DSP-1 and LoROM')
+    }, {mapper, size})
+    console.log(browser.version(), 'PASS', mapper === 14 ? 'ST010' : 'DSP-2', 'movies and swaps with DSP-1 and LoROM')
   } finally {
     await page.close()
   }

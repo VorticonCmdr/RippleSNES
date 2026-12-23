@@ -19,3 +19,15 @@ export function request({ write, code }, op, wait = true) {
   if (wait) code.push(0xaf, 33, 0, 104, 0x30, 0xfa)
 }
 export const battery = (p) => Buffer.from(p.c.memory.buffer, p.c.battery_buffer(), 4096)
+
+export function storageRom(pal = false) {
+  const rom = program(pal, ({ write, code }) => {
+    write(ram, 0x5a)
+    write(ram + 4095, 0xa5)
+    code.push(0x4c, 0, 0x80)
+  })
+  rom.copy(rom, 0x100, 0, 0x100)
+  rom.set([0, 0x81], 0x7ffc)
+  rom.set(cartridge().subarray(0, 0x100), 0)
+  return rom
+}

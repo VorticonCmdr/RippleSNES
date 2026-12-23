@@ -100,3 +100,23 @@ const CartDevice *st010_board(const uint8_t *h, unsigned offset, unsigned length
         (h[28]^h[30]) != 255 || (h[29]^h[31]) != 255) return NULL;
     return &device;
 }
+
+#if ST010 >= 104
+// Validate the record before the loader mutates any live machine state.
+// Version 1 stores three register bytes followed by the request snapshot.
+bool st010_valid_state(const uint8_t *input, unsigned length) {
+    enum { CYCLES=74, RECORD=3+0xe2 };
+    if (length < CYCLES+8+9+RECORD) return false;
+    const uint8_t *r = input + length - RECORD;
+    uint64_t now, event;
+    memcpy(&now, input + CYCLES, 8);
+    memcpy(&event, r - 9, 8);
+    if (r[-1] || (now & 1) || now > UINT64_MAX - ST010_DELAY) return false;
+    if (r[0] > 1 || (!r[0] && (r[1] || r[2]))) return false;
+    if (r[2] & 128)
+        return !(event & 1) && event > now && event - now <= ST010_DELAY;
+    if (event != UINT64_MAX) return false;
+    for (unsigned i = 3; i < RECORD; ++i) if (r[i]) return false;
+    return true;
+}
+#endif

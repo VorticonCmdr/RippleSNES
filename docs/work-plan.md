@@ -686,7 +686,7 @@ decision.
 
 ## ST010 roadmap
 
-**G99–G103 are complete. G104–G105 are planned.** Target **F1 ROC II: Race of Champions**
+**G99–G104 are complete. G105 is planned.** Target **F1 ROC II: Race of Champions**
 (USA) first and **Exhaust Heat II** (Japan) as a separate retail check.
 Implement the host-visible commands in C using the [G26 cartridge
 interface](g26.md). The player should work without an external firmware
@@ -742,7 +742,7 @@ traces.
 | [G101 · Fixed-point arithmetic and vectors](g101.md) | Implement heading `$01`, scaling `$03`, distance `$04`, multiply `$06` and rotation `$08`. Document table provenance, signed widths, rounding and wraparound. | Check zero vectors, axes, quadrant boundaries, extreme operands and randomized cases. Compare all changed bytes and verify unrelated RAM stays intact. Track reference disagreements, especially for `$01` and `$04`. |
 | [G102 · Driver sorting, navigation and raster output](g102.md) | Implement placement sorting `$02`, opponent movement `$05` and Mode 7 raster tables `$07`. | Verify paired ranks and driver IDs, ties and count bounds. Trace repeated turns, heading wrap, waypoint changes and flags. Compare all 176 raster rows and input side effects, then feed the tables to the PPU through HDMA. |
 | [G103 · System integration](g103.md) | Combine steering, opponents and Mode 7 output in a generated scene. Replay available retail cartridges from reset through race selection, the start, overtaking and a lap. | Compare command traffic, shared RAM, WRAM, positions, standings, pictures, PCM and input response with pinned references. Locate the first divergence. Report observed commands and coverage separately for each region and revision. |
-| G104 · Persistence and compatibility | Enable verified layouts experimentally. Version shared RAM, control state and pending work. Define the raw battery format and player diagnostics. | Verify reset, power cycles, battery export, import and reopen. Restore mid-command across scalar and SIMD without repeating work. Reject corrupt states atomically. Check rewind, prediction, movies, hot swaps and older saves in Chrome, Firefox and WebKit. |
+| [G104 · Persistence and compatibility](g104.md) | Enable verified layouts experimentally. Version shared RAM, control state and pending work. Define the raw battery format and player diagnostics. | Verify reset, power cycles, battery export, import and reopen. Restore mid-command across scalar and SIMD without repeating work. Reject corrupt states atomically. Check rewind, prediction, movies, hot swaps and older saves in Chrome, Firefox and WebKit. |
 | G105 · Profiling and optimization | Measure startup, polling, arithmetic, opponent updates, raster generation and racing separately. Profile before optimizing. Preserve observable accesses and deadlines. | Compare against G104, G98 for existing boards and input paths, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile coverage, disabled overhead, size and memory under the [measurement policy](#measurement-policy). |
 
 Use generated fixtures throughout. Retail gameplay and battery-backed

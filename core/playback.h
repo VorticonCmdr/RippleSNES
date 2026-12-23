@@ -1,3 +1,6 @@
+#if ST010 >= 104
+#include "st010.h"
+#endif
 #if DSP2 >= 88
 #include "dsp2.h"
 #endif
@@ -183,6 +186,9 @@ static bool restore(unsigned length) {
 #endif
 #if DSP2 >= 88
     if (console->cart->type == 12 && !dsp2_valid_state(input,lake_size)) return false;
+#endif
+#if ST010 >= 104
+    if (console->cart->type == 14 && !st010_valid_state(input,lake_size)) return false;
 #endif
     if (!snes_loadState(console, input, lake_size)) return false;
     extra_state(extra, true);
