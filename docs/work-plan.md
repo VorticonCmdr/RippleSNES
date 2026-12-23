@@ -168,6 +168,11 @@ The µPD96050 passed [93,159 reference comparisons](g129.md).
 performance. The public player stays at G124. Enabling ST011 requires
 verified firmware and a replay with legal computer replies.
 
+[G135–G144](#st018-roadmap) will cover ST018, the ARM processor in
+Hayazashi Nidan Morita Shougi 2. Start with generated SNES and ARM
+programs in isolated Wasm builds. Keep retail gameplay and public
+player support pending until the sequel and its firmware are verified.
+
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -997,8 +1002,99 @@ accuracy claims.
 | [G134 · Profiling and optimization](g134.md) | Measure interpreter dispatch, arithmetic, synchronization, polling and computer turns before choosing changes. Preserve visible timing and move selection. | Compare with G133, G124 for existing boards and G25 for ordinary cartridges. Repeat trace, gameplay, state and audio checks. Report turn latency, throughput, disabled overhead, memory, raw and Brotli sizes and desktop and mobile coverage under the [measurement policy](#measurement-policy). |
 
 Keep retail files, saves, captures and traces private. Publication
-requires a separate decision. Track [ST018](g12.md#expansion-board-decisions)
-as a separate follow-up, then revisit compatibility across boards.
+requires a separate decision.
+
+## ST018 roadmap
+
+**G135–G144 are planned.** Target the Japanese [Hayazashi Nidan
+Morita Shougi 2 cartridge](https://snescentral.com/article.php?id=1025)
+on board SHVC-1DE3B-01. The local game folder contains the first
+Morita Shougi, which uses ST011. Use generated programs for this
+round. Reuse the [G26 cartridge interface](g26.md), [G126 local
+firmware checks](g126.md) and [G131 trace approach](g131.md). Give
+ST018 its own ARM interpreter, memory map and communication registers.
+Keep the G124 player and G134 ST011 probes working independently.
+
+### Cartridge and processor memory
+
+Start with a winning FastROM LoROM header at `$7FC0`, mode and type
+`$30 / $F5`, and the [reported 512 KiB game ROM and 8 KiB save RAM](https://superfamicom.org/info/hayazashi-nidan-morita-shougi-2).
+Use ROM exponent `$09` and SRAM exponent `$03` in generated fixtures.
+Check the [ares subtype rule](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/mia/medium/super-famicom.cpp#L789-L792)
+for `$02` at `$7FBF` and verify the actual header before enabling any
+retail layout. [Snes9x](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/memmap.cpp#L2209-L2216)
+overrides the SRAM exponent to `$02`. Probe addresses 4 KiB apart
+for aliasing and verify battery round trips before fixing the export
+size. Keep titles, region and cartridge hashes out of mapper selection.
+
+Match the [browser diagnostic](../web/loader.js) in the
+[registry](../core/expansion.c). Distinguish SPC7110 (`$3A / $F5`)
+and ST010/ST011 (`$30 / $F6`). Check the payload after copier prefix
+removal and before padding. Reject ambiguous headers, truncated files
+and appended firmware without replacing the running cartridge.
+
+Use the [ares board map](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/System/Super%20Famicom/boards.bml#L592-L603)
+to test high-half LoROM, low ROM mirrors in `40–6F/C0–EF` and save
+RAM in `70–7D/F0–FF`. Check which device wins in the overlapping
+high halves. Keep WRAM priority at `7E–7F`. On the
+[ARM bus](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/sfc/coprocessor/armdsp/memory.cpp),
+test these regions independently of the SNES save window.
+
+| ARM base | Contents | Checks |
+| --- | --- | --- |
+| `$00000000` | 128 KiB program ROM | Reset vector, little-endian fetch, mirrors and ignored writes |
+| `$40000000` | Communication registers and timer | Low byte, read effects, aliases and transfer order |
+| `$A0000000` | 32 KiB data ROM | Byte and word reads, boundaries and mirrors |
+| `$E0000000` | 16 KiB volatile work RAM | Deterministic power-on, reset retention and isolation from battery exports |
+
+Validate local `st018.program.rom` and `st018.data.rom` against the
+[published file sizes and digests](https://github.com/libretro/libretro-database/blob/master/dat/System.dat#L2429-L2431)
+before replacing a session. Bind snapshots and movies to the pair's
+SHA-256 identity. Keep firmware in session memory only. Use separate
+generated fixtures for automated tests and benchmarks.
+
+### ARM execution, communication and timing
+
+Target [ARMv3 in 32-bit ARM mode](https://snescentral.com/chips.php?chiptype=ST018).
+The [pinned ares adapter](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/sfc/coprocessor/armdsp/armdsp.hpp)
+uses an ARM7TDMI core with ARM mode forced. Compare only instructions
+common to the target. Exclude Thumb and later extensions. Record
+uncertainty around 26-bit operation, exceptions and unmapped reads.
+Use hand-computed cases alongside the external reference harness.
+
+Model two one-byte mailboxes. Start with the [ares host registers](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/sfc/coprocessor/armdsp/io.cpp)
+in `00–3F/80–BF:3800–38FF`, mirrored every eight bytes with bit 0
+ignored. Reading `$3800` consumes an ARM reply. Writing `$3802`
+posts a host byte and reading it acknowledges the signal. Reading
+`$3804` returns status and writing bit 0 controls reset. Compare
+status bits 0, 2, 3 and 7 with the additional bits 4 and 6 described
+by [Fullsnes](https://patrickjohnston.org/ASM/ROM%20data/snestek.htm).
+Keep unexplained bits and aliases visible in trace reports.
+
+Use [21.44 MHz](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/mia/medium/super-famicom.cpp#L323-L330)
+and the [65,536-clock startup delay](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/sfc/coprocessor/armdsp/armdsp.cpp)
+as reference assumptions. Compare the [21.47 MHz estimate](https://snescentral.com/chips.php?chiptype=ST018).
+Measure timer countdown and expiry separately. The reference leaves
+the expiry action unresolved. Require independent hardware evidence
+for timing and interrupt claims.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| G135 · Board detection and memory mapping | Add an isolated ST018 device and generated LoROM cartridge. Trace reset to the first register access. | Confirm G124 and G134 reject ST018 safely. Exercise both regions, copier prefixes, malformed headers, FastROM, CPU and DMA boundaries, ROM and SRAM overlap, WRAM priority and swaps with SPC7110, ST010 and ST011. |
+| G136 · Firmware and ARM bus | Implement the local file pair, generated ARM fixtures, separate ROM and RAM regions and a pinned test-only reference adapter. | Check first and last words, byte order, mirrors, write protection and unmapped reads. Reject missing, swapped, truncated and wrong-chip files atomically. Run automated tests without private files. |
+| G137 · ARM control flow and processor modes | Implement reset, instruction fetch, pipeline refill, visible PC, condition codes, branches, link, banked registers and status registers. | Compare each instruction and fetch address. Exercise failed conditions, PC writes, nested calls, software interrupts, undefined instructions, exception return and reset during refill. |
+| G138 · Arithmetic and memory transfers | Add the barrel shifter, arithmetic, logic, multiply, byte and word transfers, swap and block transfers. | Compare flags, registers, ordered bus accesses and RAM after each step. Cover carry and overflow, shifts at 0 and 32, unaligned reads, writeback, overlapping registers and loading the PC. |
+| G139 · Mailboxes, reset and timer | Connect the SNES ports to ARM reads and writes at offsets `$00/$10/$20`. Implement signal acknowledgement, the three timer latch bytes and the start write at `$2C`. | Exchange generated requests and replies in both directions. Check empty reads, full mailboxes, simultaneous posts, repeated acknowledgements, partial timer writes, reset hold and release, and startup readiness. |
+| G140 · Clock synchronization | Account for ARM bus, internal and refill cycles on the [master clock](../core/quiet_clock.h). Carry fractional time and preserve pending operations across host accesses. | Compare stepped and batched NTSC and PAL runs. Schedule CPU and DMA accesses before, on and after readiness, timer expiry and mailbox changes. Check long polling loops and reset during active work. |
+| G141 · Protocol replay | Replay timestamped host traffic against the isolated ARM reference. Exercise generated board uploads and variable-length replies. | Compare every read, signal transition, payload and final RAM. Treat Fullsnes command `$AA` with 81 squares plus 16 bytes and the `$AF/$B0` length exchange as hypotheses. Record the first divergence. Require firmware traces before assigning retail command meanings. |
+| G142 · System integration | Combine generated ARM work with SNES input, video, DMA and audio. Keep a separate retail replay for the sequel. | Compare scalar and SIMD WRAM, chip RAM, SRAM, frames, PCM and sample counts. For retail, play several turns from two openings, verify legal position-dependent replies and return of control, and record captures, drops and promotions. |
+| G143 · Persistence and compatibility | Version CPU, pipeline, RAM, mailbox, timer, reset and clock state. Keep raw battery data separate. Test local firmware selection in isolated browser builds. | Restore across scalar and SIMD during startup, partial transfers and active calculation. Exercise rewind, prediction, movies, battery reopen, damaged states, wrong firmware and older cartridges in Chrome, Firefox and WebKit. Require verified retail play before enabling the player. |
+| G144 · Profiling and optimization | Profile dispatch, memory, synchronization, mailbox polling and sustained ARM computation separately. Optimize only measured costs. | Compare against G143, G134 for ST011, G124 for supported boards and G25 for ordinary cartridges. Repeat trace and state checks. Report overhead, throughput, latency, memory, raw and Brotli sizes and platform coverage under the [measurement policy](#measurement-policy). Keep generated timings separate from retail turn latency. |
+
+Keep retail files, firmware, saves and traces outside Git and the
+served site. Record generated and retail results separately. Publication
+requires a separate decision. Follow ST018 with a compatibility review
+across boards, including the [G134 ordinary-cartridge measurements](g134.md).
 Revisit dynamic compilation only if profiles justify it.
 
 ## Measurement policy
