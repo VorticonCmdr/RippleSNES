@@ -83,6 +83,8 @@ both cache slots. Both X2 startup reports match Snes9x in isolation.
 [G56](g56.md) completes both startup tests on the shared clock.
 [G57](g57.md) adds DMA, suspension and IRQ. Generated transfers
 match all 320 sampled bytes against Snes9x.
+[G58](g58.md) reaches the factory entrance in Mega Man X2. Walking
+and jumping affect the picture one frame later than in Snes9x.
 The local player remains on G52 and GitHub Pages remains on G25.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
@@ -333,7 +335,7 @@ hardware observations for internal behavior and cycle counts.
 | [G55 · Data ROM and program cache](g55.md) | Verify the constant table, implement table reads and fetch code through two tagged 512-byte pages. Handle explicit loads, locks, misses, page rollover and returns. | Check all constants against an independent digest, exercise both page boundaries and locked misses, and replay the first local entry in isolation. |
 | [G56 · Clock and cartridge bus](g56.md) | Schedule the 20 MHz processor on the console clock. Model cache fills, pending reads and writes, wait states, bus ownership and vector substitution. | Check measured instruction and transfer costs, early reads, CPU and SNES DMA contention, single-step versus batched runs and drift in both regions. |
 | [G57 · DMA, suspension and IRQ](g57.md) | Implement CX4 transfers and invalid routes, timed and indefinite suspension, resume, stop, pending status and IRQ acknowledgement. | Check byte order, lengths, simultaneous events, interrupt masking, reset and restoration during transfers. Compare command outputs and host polling traces. |
-| G58 · System integration | Replay Mega Man X2 from cold boot through responsive gameplay and visible CX4 effects. Add X3 when available. | Compare input response, frames, PCM, commands and shared RAM with a pinned reference. Trace the first divergence. Report untested titles and regions. |
+| [G58 · System integration](g58.md) | Replay Mega Man X2 from cold boot through responsive gameplay and visible CX4 effects. Add X3 when available. | Compare input response, frames, PCM, commands and shared RAM with a pinned reference. Trace the first divergence. Report untested titles and regions. |
 | G59 · Persistence and compatibility | Validate versioned snapshots, prediction, rewind, browser storage, diagnostics and cartridge replacement. Enable verified layouts in the local player. | Restore pending work across scalar and SIMD, reject corrupt and mismatched states, verify no battery allocation and rerun other families across browsers. |
 | G60 · Profiling and optimization | Measure gameplay, cache fills, transfers and interpreter costs on desktop and mobile. Optimize measured bottlenecks. | Repeat correctness checks and report paired timings, size, memory, presentation and audio with G52 controls and the G25 ordinary baseline. |
 

@@ -1,6 +1,9 @@
 // G53 host-side probe. Mapping choices and hardware references in docs/g53.md.
 #include "cx4.h"
 #include <stddef.h>
+#ifdef CX4_TRACE
+void x2_port(Cart *, unsigned, unsigned, bool);
+#endif
 
 #ifdef CX4_DMA
 #define CX4_VERSION 0x500
@@ -84,6 +87,9 @@ static uint8_t read_map(Cart *c, uint8_t bank, uint16_t a, uint8_t open) {
 }
 
 static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
+#ifdef CX4_TRACE
+    if (!(bank & 0x40) && (a | 0x1000) == 0x7f5e) x2_port(c, 0x7f5e, 0, false);
+#endif
 #ifdef CX4_TIMING
     const Cx4 *d = c->deviceState;
     if (!(bank & 0x40) && a >= 0x8000 && (cx4_status(d) & 0x80)) {
@@ -104,6 +110,9 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t value) {
     if ((bank & 0x40) || a < 0x6000 || a >= 0x8000) return;
     Cx4 *d = c->deviceState;
     a &= 0xfff;
+#ifdef CX4_TRACE
+    if (a >= 0xf40) x2_port(c, a | 0x7000, value, true);
+#endif
     if (a < 0xc00) {
         d->ram[a] = value;
     } else if (a >= 0xf40 && a <= 0xf52) {

@@ -5,6 +5,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef X2
+#include "x2-trace.h"
+#endif
 
 #ifdef KIRBY
 #include "kirby-trace.h"
@@ -130,6 +133,11 @@ int main(int argc, char **argv) {
         samples = pictures = 0;
         retro_run();
         require(pictures == 1, "expected one callback per frame");
+#ifdef X2
+        X2Trace *trace = retro_get_memory_data(0x435834);
+        require(trace && fwrite(trace, sizeof *trace, 1, out) == 1, "CX4 trace");
+        memset(trace, 0, sizeof *trace);
+#endif
 #ifdef KART
         KartTrace trace;
         collect_dsp(&trace);

@@ -37,10 +37,10 @@ export function referencePorts(rom, pal) {
 // Consume the reference stream one picture at a time. Never write game
 // images, audio, states or cartridge bytes to disk or the player directory.
 export async function replay(rom, pads, onFrame, mode = false) {
-  const kart = mode === true, kirby = mode === 'kirby'
-  const prefix = kart ? 72 * 4 : kirby ? 16 * 4 : 0
-  const library = kirby ? resolve('build/g50') : lib
-  const binary = kirby ? resolve(library, 'kirby-reference') : frontend(kart)
+  const kart = mode === true, traceMode = mode === 'kirby' || mode === 'x2'
+  const prefix = kart ? 72 * 4 : traceMode ? 16 * 4 : 0
+  const library = traceMode ? resolve(mode === 'kirby' ? 'build/g50' : 'build/g58') : lib
+  const binary = traceMode ? resolve(library, mode + '-reference') : frontend(kart)
   const child = spawn(binary, [String(rom.length)], {
     stdio: ['pipe', 'ignore', 'inherit', 'pipe'],
     env: { ...process.env, DYLD_LIBRARY_PATH: library, LD_LIBRARY_PATH: library },
