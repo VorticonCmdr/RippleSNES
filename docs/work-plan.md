@@ -125,7 +125,8 @@ Daikaijuu Monogatari II passes setup and reaches the waterfall cave.
 [G82](g82.md) maps fixed ROM pages. Cave throughput improved by
 50% in Chrome, 57% in Firefox, 41% in WebKit and 73% on an Android
 emulator compared with G81. The local player is on G82. GitHub Pages
-remains on G25.
+remains on G25. The [DSP-2 roadmap](#dsp-2-roadmap) plans G83–G89
+for the bitmap processor in Dungeon Master.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -531,7 +532,68 @@ Only the local replay harness identifies the retail image by digest.
 Keep cartridges, saves, traces and screenshots out of Git and the
 served site. Publication requires a separate decision.
 
-After S-RTC, prioritize DSP-2, then OBC-1 alongside Super Scope input.
+## DSP-2 roadmap
+
+**G83–G89 are planned.** Target **Dungeon Master** with a command-level
+DSP-2 implementation in C. Reuse the [cartridge interface](g26.md),
+master-clock scheduler and [DSP-1 test approach](g36.md). Give DSP-2
+its own address decoder, command state, transfer rules and timing.
+The player and generated tests should run without DSP firmware.
+Keep G82 as the local player through G87. Use isolated scalar and SIMD
+probes until the board passes the G88 compatibility checks.
+
+### Board and port selection
+
+Start with the [SHVC-1B5B-02 boards documented for the US and PAL releases](https://snescentral.com/article.php?id=0322)
+and the [reported cartridge capacities](https://superfamicom.org/info/dungeon-master).
+Treat the following as a candidate layout. Verify the winning header
+after removing any copier prefix and before padding the payload.
+
+| Winning header | Mode / type | Original payload | Battery RAM |
+| --- | --- | --- | --- |
+| LoROM at `$7FC0` | `$20 / $05` | 1 MiB | 32 KiB |
+
+The [loader](../web/loader.js) already labels this signature DSP-2.
+The [registry](../core/expansion.c) currently sends type `$05` to
+DSP-1. Dispatch the DSP-2 candidate before that fallback and reject
+invalid layouts without changing the running cartridge. Preserve the
+[DSP-1 maps](g35.md) and rejection of DSP-3 and DSP-4. Keep titles
+and hashes out of board selection.
+
+The [pinned ares board map](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/System/Super%20Famicom/boards.bml#L172-L182)
+places the DSP in banks `20–3F/A0–BF` at `8000–FFFF`. Test data at
+`8000–BFFF` and status at `C000–FFFF`. The [pinned Snes9x map](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/memmap.cpp#L2665-L2670)
+routes `6000–6FFF` and `8000–BFFF` to its handler in those banks.
+Probe all three ranges and their neighbors separately. Document the
+evidence for each alias and leave uncertain mappings explicit.
+
+### Commands and verification
+
+Use the [Fullsnes DSP-2 command list](https://patrickjohnston.org/ASM/ROM%20data/snestek.htm)
+to design independent vectors. Compare supported exchanges with
+[Snes9x](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/dsp2.cpp)
+in a test-only adapter. Fullsnes lists add and subtract and flags a
+multiply quirk. Snes9x omits add and subtract and returns a standard
+product. Track those differences, odd scaling lengths and status
+timing separately. Require hardware or independently validated traces
+for hardware accuracy claims. Label estimates and unresolved commands.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| G83 · Cartridge detection and memory mapping | Probe the candidate layout, ROM and SRAM mirrors, reset vector and DSP ports. Stop at the first command. | Test NTSC and PAL, copier headers, malformed and ambiguous images, open bus, WRAM priority, CPU and DMA boundaries and cartridge replacement. Confirm G82 rejects the board and DSP-1 still loads. |
+| G84 · Command protocol and timing | Model command, length, payload, busy and result phases with bounded buffers. Start with `$03` transparent color. Investigate `$0F` resynchronization and idle reads. | Trace status and data before, at and after deadlines. Check premature access, partial output, unknown commands, reset, back-to-back requests and CPU/DMA interleaving. Compare stepped and batched clocks in both regions. |
+| G85 · Bitmap operations | Implement `$01` packed pixels to planar tiles, `$05` transparent overlay and `$06` pixel reversal. Retain the selected color between commands. | Test each of the 256 input bits of a tile independently. Check both nibbles, every transparent color, reversed pixel order, zero and maximum lengths, truncated payloads and repeated operations. Compare every output byte. |
+| G86 · Scaling and arithmetic | Implement `$0D` fixed-point scaling and investigate `$07` add, `$08` subtract and `$09` multiply. Specify length units, packing, widths, rounding and overflow. | Compare odd and even pixel counts, zero lengths, extreme ratios, signed boundaries and randomized vectors. Test a new command after each result. Record unsupported cases and reference disagreements by opcode. |
+| G87 · System integration | Run a generated scene that combines DSP output, VRAM DMA and controller input. When available, replay a local Dungeon Master cartridge from reset through party selection, movement and turns. | Compare command traffic, WRAM, pictures, PCM, frame timing and input response with pinned references. Locate the first divergence. Report retail region, revision and commands observed separately from generated coverage. |
+| G88 · Persistence and compatibility | Version and validate partial transfers, pending deadlines, unread results and transparent color. Enable verified layouts experimentally with player diagnostics and 32 KiB SRAM support. | Restore across scalar and SIMD at each phase. Reject corrupt states atomically. Check battery reopen, raw `.srm` round trips, rewind, prediction, movies and swaps with DSP-1 and ordinary boards in Chrome, Firefox and WebKit. |
+| G89 · Profiling and optimization | Measure startup, polling, bitmap processing, transfers and active play separately. Profile before changing the implementation. Keep side-effecting ports on the bus. | Repeat byte, frame and state comparisons after each change. Compare against G88, use G82 for existing boards and retain G25 for ordinary cartridges. Report desktop and mobile coverage, latency, throughput, audio, presentation, size and memory under the [measurement policy](#measurement-policy). |
+
+Use generated fixtures at every stage. Keep retail checks pending
+until a local cartridge is available. Keep private inputs, saves,
+traces and screenshots outside Git and the served site. Publication
+requires a separate decision.
+
+After DSP-2, prioritize OBC-1 alongside Super Scope input.
 Track the [remaining expansion families](g12.md#expansion-board-decisions) separately.
 Revisit dynamic compilation only if profiles justify it.
 
