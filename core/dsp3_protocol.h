@@ -4,7 +4,7 @@
 // The low and high byte share one register, even when direction
 // changes between accesses. A complete transfer advances the command.
 enum { READY=128, BYTE_MODE=4, HIGH=16, NEED_INPUT=64, DELAY=8 };
-enum Phase { IDLE, RESULT, TEST, DIMENSIONS, DIRECTION, ADJACENT, OFFSET, VERSION, DUMP, ABSORB, ZERO_PAIR, COORD, GROUPS, PIXELS, PLANES, NEXT_GROUP };
+enum Phase { IDLE, RESULT, TEST, DIMENSIONS, DIRECTION, ADJACENT, OFFSET, VERSION, DUMP, ABSORB, ZERO_PAIR, COORD, GROUPS, PIXELS, PLANES, NEXT_GROUP, CODES, OUTPUTS, REFILL, RESUME };
 typedef struct {
     uint16_t data, status, phase, opcode;
 #if DSP3_STAGE >= 117
@@ -13,6 +13,11 @@ typedef struct {
 #if DSP3_STAGE >= 118
     uint16_t remaining;
     uint8_t planes[8];
+#endif
+#if DSP3_STAGE >= 119
+    uint16_t size, symbol, field, bits, prefixBits, slot, span;
+    uint16_t lengths[8], starts[8], codes[512];
+    uint16_t low, high;
 #endif
 } Dsp3;
 
@@ -24,6 +29,9 @@ static void idle(Dsp3 *d) {
 }
 #if DSP3_STAGE >= 117
 #include "dsp3_grid.h"
+#endif
+#if DSP3_STAGE >= 119
+#include "dsp3_decode.h"
 #endif
 static void advance(Dsp3 *d) {
     d->status=READY;
@@ -47,6 +55,9 @@ static void advance(Dsp3 *d) {
 #endif
 #if DSP3_STAGE >= 118
                 case 0x18: d->phase=GROUPS; break;
+#endif
+#if DSP3_STAGE >= 119
+                case 0x38: d->phase=CODES; break;
 #endif
                 case 0x0f: d->phase=TEST; break;
                 default:
@@ -86,6 +97,30 @@ static void advance(Dsp3 *d) {
                 d->index=0;
                 d->phase=d->remaining ? NEXT_GROUP : RESULT;
             }
+            break;
+#endif
+#if DSP3_STAGE >= 119
+        case CODES:
+            if (d->data && d->data<=512) {
+                d->size=d->data;
+                d->phase=OUTPUTS;
+            } else idle(d);
+            break;
+        case OUTPUTS:
+            if (!d->data) { idle(d); break; }
+            d->remaining=d->data;
+            d->field=UPDATE;
+            d->symbol=d->bits=d->low=d->high=d->prefixBits=d->slot=d->span=0;
+            d->status|=NEED_INPUT;
+            d->phase=REFILL;
+            break;
+        case REFILL:
+            d->high=d->low;
+            d->low=d->data;
+            d->bits+=16;
+            // fall through
+        case RESUME:
+            decode(d);
             break;
 #endif
         case TEST:
