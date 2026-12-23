@@ -38,6 +38,9 @@ static unsigned reg_read(Cx4 *d, unsigned id) {
         case 0x1c: return r->dpr;
         case 0x20: return r->pc;
         case 0x28: return r->p;
+#ifdef CX4_TIMING
+        case 0x2e: case 0x2f: cx4_bus(d, id & 1, false); return 0;
+#endif
         default: return 0;
     }
 }
@@ -62,6 +65,9 @@ static void reg_write(Cx4 *d, unsigned id, unsigned value) {
         case 0x1c: r->dpr = value; break;
         case 0x20: r->pc = value; break;
         case 0x28: r->p = value & 0x7fff; break;
+#ifdef CX4_TIMING
+        case 0x2e: case 0x2f: cx4_bus(d, id & 1, true); break;
+#endif
     }
 }
 
@@ -148,6 +154,9 @@ unsigned cx4_execute(Cx4 *d, uint16_t op) {
         r->pc = imm;
         return 3;
     } else switch (op & 0xfc00) {
+#ifdef CX4_TIMING
+        case 0x1c00: d->clock.wait = d->clock.busWait != 0; break;
+#endif
         case 0x2400:
             if (((r->flags >> sub) & 1) == (imm & 1)) {
                 advance(d);

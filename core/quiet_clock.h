@@ -59,7 +59,7 @@ static inline void clock_span(Snes *snes, unsigned cycles) {
             gsu_sync(snes->cart, snes->cycles);
         else
             cart_sync(snes->cart);
-#elif defined(DSP1_BOARD) || defined(SA1_TIMING)
+#elif defined(DSP1_BOARD) || defined(SA1_TIMING) || defined(CX4_TIMING)
         // Mixed-device builds must dispatch through the installed board.
         cart_sync(snes->cart);
 #else

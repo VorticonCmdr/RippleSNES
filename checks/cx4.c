@@ -68,6 +68,9 @@ static void memory(Snes *s) {
     assert(snes_cpuRead(s, 0x00fffd) == 0x80); // idle vectors still come from ROM
     const uint8_t masks[] = {1,255,255,255,3,255,127,255,0x77,1,1};
     for (unsigned i = 0; i < sizeof masks; ++i) {
+#ifdef CX4_TIMING
+        if (i == 0 || i == 7) continue; // live cache and CPU triggers tested separately
+#endif
         snes_cpuWrite(s, 0x7f48 + i, 255);
         assert(snes_cpuRead(s, 0xbf6f48 + i) == masks[i]);
     }
@@ -139,7 +142,10 @@ int main(int argc, char **argv) {
     extern void check_cx4_cpu(Snes *);
     check_cx4_cpu(split);
 #endif
-#ifdef CX4_CACHE
+#ifdef CX4_TIMING
+    extern void check_cx4_timing(Snes *, Snes *);
+    check_cx4_timing(split, single);
+#elif defined(CX4_CACHE)
     extern void check_cx4_cache(Snes *);
     check_cx4_cache(split);
 #endif

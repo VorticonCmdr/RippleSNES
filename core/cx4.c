@@ -2,7 +2,9 @@
 #include "cx4.h"
 #include <stddef.h>
 
-#ifdef CX4_CACHE
+#ifdef CX4_TIMING
+#define CX4_VERSION 0x400
+#elif defined(CX4_CACHE)
 #define CX4_VERSION 0x300
 #elif defined(CX4_CPU)
 #define CX4_VERSION 0x200
@@ -15,13 +17,22 @@ static void reset(Cart *c) {
 }
 
 static void sync_board(Cart *c, uint64_t now) {
+#ifdef CX4_TIMING
+    cx4_sync(c, now);
+#else
     // No instruction, DMA or cache clock in the board probe.
     (void)c;
     (void)now;
+#endif
 }
 
 static void state(Cart *c, StateHandler *sh) {
     Cx4 *d = c->deviceState;
+#ifdef CX4_TIMING
+    cx4_clock_state(&d->clock, sh);
+    if (!sh->saving && (d->clock.slot > 1 || d->clock.remaining > 512))
+        d->clock = (Cx4Clock){0};
+#endif
 #ifdef CX4_CACHE
     sh_handleByteArray(sh, d->code[0], 512);
     sh_handleByteArray(sh, d->code[1], 512);
@@ -36,6 +47,9 @@ static void state(Cart *c, StateHandler *sh) {
     sh_handleByteArray(sh, d->io, sizeof d->io);
     sh_handleByteArray(sh, d->vectors, sizeof d->vectors);
     sh_handleByteArray(sh, d->gpr, sizeof d->gpr);
+#ifdef CX4_TIMING
+    if (!sh->saving) d->clock.last = cx4_status(d) ? c->snes->cycles : 0;
+#endif
 }
 
 static uint8_t read_map(Cart *c, uint8_t bank, uint16_t a, uint8_t open) {
@@ -56,12 +70,22 @@ static uint8_t read_map(Cart *c, uint8_t bank, uint16_t a, uint8_t open) {
     a &= 0xfff;
     if (a < 0xc00) return d->ram[a];
     if (a >= 0xf40 && a <= 0xf52) return d->io[a - 0xf40];
+#ifdef CX4_TIMING
+    if (a >= 0xf53 && a <= 0xf5f && a != 0xf58 && a != 0xf5a) return cx4_status(d);
+#endif
     if (a >= 0xf60 && a < 0xf80) return d->vectors[a - 0xf60];
     if (a >= 0xf80 && (a & 63) < sizeof d->gpr) return d->gpr[a & 63];
     return 0; // idle status and unused ports
 }
 
 static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
+#ifdef CX4_TIMING
+    const Cx4 *d = c->deviceState;
+    if (!(bank & 0x40) && a >= 0x8000 && (cx4_status(d) & 0x80)) {
+        if (!bank && a >= 0xffe0) return d->vectors[a & 31];
+        return c->snes->openBus;
+    }
+#endif
     return read_map(c, bank, a, c->snes->openBus);
 }
 
@@ -86,13 +110,24 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t value) {
         }
         d->io[a - 0xf40] = value;
 #ifdef CX4_CACHE
-        if (a == 0xf48 && !d->cpu.running) cx4_preload(c);
+        if (a == 0xf48 && !d->cpu.running) {
+            cx4_preload(c);
+#ifdef CX4_TIMING
+            cx4_wake(c);
+#endif
+        }
 #endif
 #ifdef CX4_CPU
         if (a == 0xf4f && !d->cpu.running) {
             d->cpu.pb = d->io[13] | ((d->io[14] & 127) << 8);
             d->cpu.pc = value;
             d->cpu.running = true;
+#ifdef CX4_TIMING
+            d->rollover = false;
+            d->clock.delay = 0;
+            cx4_ready(c);
+            cx4_wake(c);
+#endif
         }
 #endif
     } else if (a >= 0xf60 && a < 0xf80) {

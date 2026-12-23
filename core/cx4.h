@@ -5,6 +5,16 @@
 
 enum { CX4_SINGLE = 1, CX4_SPLIT = 2 };
 
+#ifdef CX4_TIMING
+typedef struct {
+    uint64_t last;
+    uint32_t busAddress;
+    uint16_t remaining;
+    uint8_t slot, fillWait, busWait, delay;
+    bool write, wait;
+} Cx4Clock;
+#endif
+
 #ifdef CX4_CPU
 enum { CX4_V = 1, CX4_C = 2, CX4_Z = 4, CX4_N = 8 };
 typedef struct {
@@ -17,6 +27,9 @@ typedef struct {
 #endif
 
 typedef struct {
+#ifdef CX4_TIMING
+    Cx4Clock clock;
+#endif
 #ifdef CX4_CACHE
     uint8_t code[2][512];
     uint32_t tag[2];
@@ -40,7 +53,16 @@ void cx4_cpu_state(Cx4Cpu *r, StateHandler *sh);
 #ifdef CX4_CACHE
 uint8_t cx4_private_read(Cart *c, uint32_t address);
 void cx4_preload(Cart *c);
+bool cx4_ready(Cart *c);
 unsigned cx4_step(Cart *c);
+#endif
+#ifdef CX4_TIMING
+void cx4_sync(Cart *c, uint64_t now);
+void cx4_wake(Cart *c);
+void cx4_bus(Cx4 *d, bool ram, bool write);
+void cx4_clock_state(Cx4Clock *t, StateHandler *sh);
+uint8_t cx4_status(const Cx4 *d);
+unsigned cx4_wait(const Cx4 *d, unsigned address);
 #endif
 
 #endif

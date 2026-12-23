@@ -11,12 +11,16 @@ from gsu_native import REV
 parser = argparse.ArgumentParser()
 parser.add_argument('--cpu', action='store_true')
 parser.add_argument('--cache', action='store_true')
+parser.add_argument('--timing', action='store_true')
 parser.add_argument('--ares', type=Path)
 parser.add_argument('--sanitize', action='store_true')
 parser.add_argument('rom', nargs='?', type=Path)
 args = parser.parse_args()
+args.cache |= args.timing
 with TemporaryDirectory() as tmp:
     patches = ['g20-pointing', 'g22-mouse', 'g14-snapshots', 'g26-devices', 'g27-board']
+    if args.timing:
+        patches.extend(['g34-wait', 'g32-region'])
     core, flags = prepare(Path(tmp), True, True, shortcuts=True, mapped_reads=True,
                           extra_patches=patches)
     binary = Path(tmp) / 'check'
@@ -38,7 +42,12 @@ with TemporaryDirectory() as tmp:
                         '-c', ROOT / 'checks/cx4-ares.cpp', '-o', obj], check=True)
         flags.extend(['-DREFERENCE', obj, '-lstdc++'])
     if args.cache:
-        flags.extend([ROOT / 'core/cx4_cache.c', ROOT / 'checks/cx4_cache.c'])
+        flags.append(ROOT / 'core/cx4_cache.c')
+        if args.timing:
+            flags.extend(['-DCX4_TIMING', '-DGSU_BATCH', '-DCLOCK_COMPARE',
+                          ROOT / 'core/cx4_timing.c', ROOT / 'checks/cx4_timing.c'])
+        else:
+            flags.append(ROOT / 'checks/cx4_cache.c')
     if args.cpu or args.ares or args.cache:
         flags.extend(['-DCX4_CPU', ROOT / 'core/cx4_cpu.c', ROOT / 'checks/cx4_cpu.c'])
     if args.sanitize:

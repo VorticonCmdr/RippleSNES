@@ -80,3 +80,27 @@ export function ports({ bytes }) {
   const end = state.readUInt32LE(8)
   return [...state.subarray(end - 99, end - 80)]
 }
+
+// During cache loads the host must execute out of WRAM. Copy one page
+// from $00:9000 to $00:1000, leaving the direct page free for results.
+export function host(pal, body, pages, split = true) {
+  const rom = image(pal, split)
+  rom.set([0x78, 0xa2,0, 0xbd,0,0x90, 0x9d,0,0x10, 0xe8, 0xd0,0xf7, 0x4c,0,0x10])
+  const code = []
+  const write = (address, value) => code.push(0xa9,value,0x8d,address & 255,address >> 8)
+  const read = (address, i) => code.push(0xad,address & 255,address >> 8,0x85,i)
+  const wait = () => code.push(0xad,0x5e,0x7f,0x29,0x40,0xd0,0xf9)
+  write(0x7f51, 1)
+  write(0x7f50, 0x44)
+  write(0x7f4a, 0x80)
+  write(0x7f4b, 2)
+  body({ code, write, read, wait })
+  code.push(0x80,0xfe)
+  if (code.length > 256) throw Error('WRAM program exceeds one page')
+  rom.set(code, 0x1000)
+  pages.forEach((words, page) => {
+    if (words.length > 256) throw Error('CX4 program exceeds one page')
+    words.forEach((word, i) => rom.writeUInt16LE(word, 0x10000 + page * 512 + 2*i))
+  })
+  return rom
+}
