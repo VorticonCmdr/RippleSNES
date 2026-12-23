@@ -450,6 +450,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             print(f'{site.name}: {wasm.stat().st_size:,} bytes', flush=True)
             return compiler, training
         for path in (ROOT / 'web').iterdir():
+            if path.name.startswith('bsx') and not bsx:
+                continue
             if (path.name in ('st011.js', 'seta.js') and not st011) or (path.name == 'st018.js' and not st018):
                 continue
             if path.suffix in {'.js', '.html', '.css', '.svg', '.woff2', '.txt'}:

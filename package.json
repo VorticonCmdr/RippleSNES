@@ -214,6 +214,8 @@
     "g115:retail": "node checks/gx-first.js",
     "g116:reference": "python3 checks/dsp3-reference.py",
     "g132:check": "node --test checks/st011-clock.js checks/st011-system.js",
+    "g153:check": "node --test checks/bsx-boot.js checks/bsx-media.js checks/bsx-system.js checks/bsx-persistence.js checks/bsx-swaps.js && node checks/bsx-controls.js build/g153/probe",
+    "g153:browser": "node checks/bsx-browser.js",
     "g153:build": "python3 build.py --g153",
     "bsx:reference": "python3 checks/bsx-reference.py",
     "bsx:native": "python3 checks/spc7110-native.py 153",
