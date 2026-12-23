@@ -15,4 +15,5 @@ typedef struct {
 
 void upd_unpack(UpdRom *, const uint8_t *program, const uint8_t *data);
 void upd_step(UpdCpu *, const UpdRom *, uint8_t *ram);
+uint8_t upd_port(UpdCpu *, unsigned address, int write, uint8_t value);
 #endif

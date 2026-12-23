@@ -36,7 +36,7 @@ static void compare(unsigned step) {
 #undef CHECK
     match("a", cpu.acc[0], r.a);
     match("b", cpu.acc[1], r.b);
-    match("sr", cpu.sr, r.sr);
+    match("sr", cpu.sr, (uint32_t)r.sr | ((unsigned)r.sr.drs<<12));
     match("fa", cpu.flags[0], ref.flags.a);
     match("fb", cpu.flags[1], ref.flags.b);
     for (unsigned i=0; i<2048; i++)
@@ -112,6 +112,31 @@ int main() {
     for (unsigned i=0;i<50000;i++) {
         seed=1664525u*seed+1013904223u;
         run(seed>>8);
+    }
+    ref.power();
+    cpu={};
+    run(load(6,0xabcd));
+    assert(upd_port(&cpu,1,0,0)==0x80);
+    assert(upd_port(&cpu,0,0,0)==ref.readDR());
+    assert(upd_port(&cpu,1,0,0)==0x90);
+    upd_port(&cpu,0,1,0x55);
+    ref.writeDR(0x55);
+    assert(cpu.dr==0x55cd && !cpu.sr);
+    compare(++steps);
+    for (unsigned i=0;i<8192;i++) {
+        seed=1664525u*seed+1013904223u;
+        uint8_t v=seed>>8;
+        switch ((seed>>24)&7) {
+        case 0: ref.writeDR(v); upd_port(&cpu,0,1,v); break;
+        case 1: assert(upd_port(&cpu,0,0,0)==ref.readDR()); break;
+        case 2: ref.writeSR(v); upd_port(&cpu,1,1,v); break;
+        case 3: assert(upd_port(&cpu,1,0,0)==ref.readSR()); break;
+        case 4: run(load(7,seed)); continue;
+        case 5: run(load(6,seed)); continue;
+        case 6: run(0x83); continue;
+        case 7: run(0x93); continue;
+        }
+        compare(++steps);
     }
     printf("ST011 %u processor comparisons passed\n",steps);
 }

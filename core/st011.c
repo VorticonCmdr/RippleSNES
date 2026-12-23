@@ -8,9 +8,14 @@ typedef struct {
 } St011;
 #endif
 
+#if ST011_STAGE == 125
 // Probe only. Capture the first shared RAM and port transactions independently.
 static uint32_t first[4];
 const uint32_t *st011_trace(void) { return first; }
+
+#else
+#define observe(bank, a, write, v) ((void)0)
+#endif
 
 static void reset(Cart *c) {
 #if ST011_STAGE == 125
@@ -19,7 +24,9 @@ static void reset(Cart *c) {
     St011 *d = c->deviceState;
     d->cpu = (UpdCpu){0};
 #endif
+#if ST011_STAGE == 125
     for (unsigned i = 0; i < 4; i++) first[i] = 0;
+#endif
     cart_schedule(c, UINT64_MAX);
 }
 
@@ -46,6 +53,7 @@ static bool port(uint8_t bank, uint16_t a) {
     return (bank & 0x78) == 0x60 && a < 0x4000;
 }
 
+#if ST011_STAGE == 125
 static void observe(uint8_t bank, uint16_t a, bool write, uint8_t v) {
     unsigned i = port(bank, a) ? 0 : 2;
     if (!first[i]) {
@@ -54,10 +62,19 @@ static void observe(uint8_t bank, uint16_t a, bool write, uint8_t v) {
     }
 }
 
+#endif
+
 static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
     if (a >= 0x8000) return c->rom[((bank & 15) << 15) | (a & 0x7fff)];
     uint8_t v;
-    if (port(bank, a)) v = 0;
+    if (port(bank, a)) {
+#if ST011_STAGE >= 129
+        St011 *d = c->deviceState;
+        v = upd_port(&d->cpu, a, 0, 0);
+#else
+        v = 0;
+#endif
+    }
     else if ((bank & 0x78) == 0x68) v = c->ram[a & 4095];
     else return c->snes->openBus;
     observe(bank, a, false, v);
@@ -67,6 +84,12 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
 static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
     if ((bank & 0x78) == 0x68 && a < 0x8000) c->ram[a & 4095] = v;
     else if (!port(bank, a)) return;
+#if ST011_STAGE >= 129
+    else {
+        St011 *d = c->deviceState;
+        upd_port(&d->cpu, a, 1, v);
+    }
+#endif
     observe(bank, a, true, v);
 }
 

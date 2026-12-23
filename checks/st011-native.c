@@ -32,6 +32,31 @@ static void check(bool pal, bool batch) {
             assert(snes_read(s,0xe80fff)==i+bank);
             assert(snes_read(s,base+0x800000+4095)==i+bank);
         }
+#if ST011_STAGE >= 129
+    St011 *d=s->cart->deviceState;
+    d->rom.program[0]=0xc00000 | (0x1234<<6) | 6;
+    d->rom.program[1]=0x9f; // DR to RAM without setting request
+    d->rom.program[2]=0xc00000 | (0x400<<6) | 7;
+    d->rom.program[3]=0xf6; // RAM to DR
+    upd_step(&d->cpu,&d->rom,s->cart->ram);
+    assert(snes_read(s,0xe73fff)==0x80);
+    assert(snes_read(s,0x600000)==0x34);
+    assert(snes_read(s,0x600001)==0x90);
+    snes_write(s,0xe00000,0x76);
+    assert(!snes_read(s,0x600001));
+    upd_step(&d->cpu,&d->rom,s->cart->ram);
+    assert(snes_read(s,0x680000)==0x34 && snes_read(s,0xef7001)==0x76);
+    snes_write(s,0x680000,0x89);
+    upd_step(&d->cpu,&d->rom,s->cart->ram);
+    upd_step(&d->cpu,&d->rom,s->cart->ram);
+    assert(snes_read(s,0x600001)==0x84);
+    assert(snes_read(s,0x600000)==0x89 && snes_read(s,0x600001)==4);
+    cart_reset(s->cart);
+    snes_write(s,0x600000,0x99);
+    assert(snes_read(s,0x600001)==16);
+    cart_reset(s->cart);
+    assert(!snes_read(s,0x600001) && snes_read(s,0x680000)==0x89);
+#endif
     assert(s->cartEvent==UINT64_MAX && !s->cart->irq);
     printf("ST011 PAL=%u batch=%u clocks passed\n",pal,batch);
     snes_free(s);

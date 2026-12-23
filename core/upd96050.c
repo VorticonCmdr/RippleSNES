@@ -168,3 +168,16 @@ void upd_step(UpdCpu *u, const UpdRom *rom, uint8_t *ram) {
     u->m = product >> 15;
     u->n = product << 1;
 }
+
+// Both transfer directions share the same half-word latch. In byte mode
+// the status output masks it and the high data byte is preserved.
+uint8_t upd_port(UpdCpu *u, unsigned address, int write, uint8_t value) {
+    if (address & 1) return status(u) >> 8;
+    unsigned high = (u->sr & (BYTE_MODE | HALF)) == HALF;
+    unsigned shift = high ? 8 : 0;
+    uint8_t result = u->dr >> shift;
+    if (write) u->dr = (u->dr & ~(255 << shift)) | (value << shift);
+    if (!(u->sr & BYTE_MODE)) u->sr ^= HALF;
+    if (high || (u->sr & BYTE_MODE)) u->sr &= ~REQUEST;
+    return result;
+}
