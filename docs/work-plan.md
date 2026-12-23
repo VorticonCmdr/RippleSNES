@@ -162,6 +162,11 @@ partial streams and reopens an in-game save. [G124](g124.md) measures
 direct ROM access. On the opponent turn, Chrome increased throughput
 by 46.6% over G123. Movement, combat and timing need hardware checks.
 
+[G125–G134](#st011-roadmap) will add a µPD96050 interpreter for ST011.
+Generated programs will exercise the processor without retail firmware.
+Enabling the player requires a local replay of Hayazashi Nidan Morita
+Shougi with verified ST011 firmware and legal computer replies.
+
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -915,7 +920,80 @@ report. Require independent hardware evidence for accuracy claims.
 Keep ROMs, firmware, saves, captures and traces outside Git and the
 served site. Publication requires a separate decision.
 
-Track [ST011 and ST018](g12.md#expansion-board-decisions) separately.
+## ST011 roadmap
+
+**G125–G134 are planned.** Target [Hayazashi Nidan Morita Shougi](https://snescentral.com/chips.php?chiptype=ST011)
+(Japan, revision 0). Run the chip's own shogi program on a reusable
+µPD96050 interpreter. Keep the existing [ST010 implementation](../core/st010.c)
+and its firmware-free loading path unchanged. A future test adapter
+could use the interpreter to check ST010 independently.
+
+### Board selection and memory map
+
+With another game running, both G124 Wasm builds identify the local
+cartridge as ST011, reject it and preserve the running state. The file
+contains only the 512 KiB game ROM. Its reset vector is `$8003` and the
+calculated checksum matches `$AEA7`. Use these values for replay records
+only. The ST010 and ST011 headers share mode and type.
+
+| Winning LoROM header | Mode / type | ROM exponent / unpadded payload | SRAM exponent |
+| --- | --- | --- | --- |
+| ST011 at `$7FC0` | `$30 / $F6` | `$09` / 512 KiB | `$00` |
+| ST010 at `$7FC0` | `$30 / $F6` | `$0A` / 1 MiB | `$00` |
+
+Split these candidates in the [registry](../core/expansion.c) and
+match the [browser diagnostic](../web/loader.js). Check the original
+length after stripping a copier prefix and before padding. Reject
+ambiguous layouts, appended data and inconsistent sizes without
+falling through to another mapper. Keep titles and ROM hashes out of
+selection. Preserve the separate ST018 diagnostic for `$30 / $F5`.
+
+Start with [Fullsnes](https://patrickjohnston.org/ASM/ROM%20data/snestek.htm)
+data at `$60:0000`, status at `$60:0001` and 4 KiB of battery-backed
+chip RAM at `$68:0000–0FFF`. The header declares no separate SRAM.
+Probe the [ares board map](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/System/Super%20Famicom/boards.bml#L272-L281)
+for I/O aliases in `60–67/E0–E7:0000–3FFF` and RAM mirrors in
+`68–6F/E8–EF:0000–7FFF`. Compare the [Snes9x map](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/memmap.cpp#L2702-L2712).
+Record observed accesses and unresolved mirrors separately.
+
+### Firmware and verification
+
+Use the [split firmware files](https://docs.libretro.com/library/bsnes/)
+and the [ares word layout](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/sfc/cartridge/load.cpp#L376-L405).
+Decode `st011.program.rom` as 16,384 little-endian 24-bit instructions
+(48 KiB) and `st011.data.rom` as 2,048 little-endian 16-bit words
+(4 KiB). Validate both lengths and the pair's identity against verified
+digests before replacing a cartridge. Request files locally for ST011
+only. Keep firmware in session memory and exclude it from exports,
+network requests, Git and the served site.
+
+No separate firmware was found alongside the local game. Use generated
+programs and data in CI, with hand-computed cases and a pinned
+[ares processor](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/component/processor/upd96050)
+in a separate test harness. Keep retail checks pending and preserve the
+G124 player rejection until the firmware and gameplay checks pass.
+The [Snes9x ST011 handler](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/seta011.cpp)
+suggests a board transfer for command `$01`. Its constant status and
+partial replies cannot validate timing or move selection. Let firmware
+produce every response. Require independent hardware evidence for
+accuracy claims.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| G125 · Board detection and memory mapping | Add an isolated ST011 device behind the [G26 interface](g26.md). Trace reset to the first chip access. | Repeat G124 rejection checks. Exercise copier prefixes, malformed headers, FastROM, mirrors, open bus, WRAM priority, CPU and DMA crossings and safe swaps. Recheck ST010 and ST018 selection. |
+| G126 · Firmware loading and test harness | Define the local file pair, a separate generated test input and an instruction trace shared with the reference harness. | Verify byte order and first and last words. Reject missing, truncated, swapped, mismatched and ST010 files atomically. Run generated fixtures without private files. |
+| G127 · Instruction execution and control flow | Implement reset, registers, fetch, decode, immediate loads, conditional jumps, calls and returns. | Compare the program counter, stack and registers after each instruction. Cover taken and untaken branches, page boundaries, wraparound and reset during execution. |
+| G128 · Arithmetic and parallel operations | Implement both accumulators, flags, multiplier, shifts, data addressing and simultaneous register transfers. | Check signed extremes, carry, overflow, product latency, pointer updates, ROM and RAM boundaries and instructions that read and write the same register. Compare complete instruction traces. |
+| G129 · Host interface and shared RAM | Connect data and status ports, request and half-word flags, byte mode and the shared 2,048-word RAM. | Run generated host and chip programs together. Check polling, both transfer directions, interrupted words, reset, even and odd byte writes and visibility from both processors. |
+| G130 · Clock synchronization | Start with the [ares 15 MHz estimate](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/mia/medium/super-famicom.cpp#L354-L359). Carry fractional cycles on the [master clock](../core/quiet_clock.h) and synchronize before visible accesses. | Compare stepped and batched execution on NTSC and PAL. Test CPU and DMA accesses around request changes, simultaneous RAM access, long searches and polling without starving the host. |
+| G131 · Shogi protocol | Trace initialization and board exchanges with verified local firmware. Test the hypothesis that `$01` accepts 128 bytes containing nine rows of nine squares at a ten-byte stride. | Compare requests, status changes, payloads, RAM and results with the independent interpreter. Record the first divergence and distinguish observed commands from generated cases. |
+| G132 · System integration | Combine generated host, chip, video, audio and input tests. Replay the Japanese cartridge from reset through game setup and several turns from two different openings. | Verify legal, position-dependent computer replies, matching board updates and return of control. Compare bus traffic, WRAM, chip RAM, frames, PCM and sample counts. Record coverage of captures, drops and promotions. |
+| G133 · Persistence and compatibility | Enable the verified layout experimentally with local firmware selection. Bind versioned states and movies to the firmware identity. Expose the 4 KiB battery file separately. | Restore across scalar and SIMD mid-transfer and during a search, including fractional time. Check save and reopen, reset, rewind, prediction, movies, older states and swaps in Chromium, Firefox and WebKit. Reject damaged states or mismatched firmware without losing progress. |
+| G134 · Profiling and optimization | Measure interpreter dispatch, arithmetic, synchronization, polling and computer turns before choosing changes. Preserve visible timing and move selection. | Compare with G133, G124 for existing boards and G25 for ordinary cartridges. Repeat trace, gameplay, state and audio checks. Report turn latency, throughput, disabled overhead, memory, raw and Brotli sizes and desktop and mobile coverage under the [measurement policy](#measurement-policy). |
+
+Keep retail files, saves, captures and traces private. Publication
+requires a separate decision. Track [ST018](g12.md#expansion-board-decisions)
+as a separate follow-up, then revisit compatibility across boards.
 Revisit dynamic compilation only if profiles justify it.
 
 ## Measurement policy
