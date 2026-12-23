@@ -115,7 +115,7 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
 
 const CartDevice *st011_board(const uint8_t *h, unsigned offset, unsigned length) {
     static const CartDevice device = {
-        .mapper=17, .model=1, .version=ST011_STAGE, .bytes=sizeof(St011),
+        .mapper=17, .model=1, .version=ST011_STAGE >= 133 ? 1 : ST011_STAGE, .bytes=sizeof(St011),
         .ramBytes=4096, .battery=true, .reset=reset, .sync=sync_board,
         .read=read_board, .write=write_board, .state=state,
     };
@@ -137,8 +137,10 @@ bool st011_valid_state(const uint8_t *input, unsigned length, const Cart *c) {
     memcpy(&cycles, input+CYCLES, 8);
     memcpy(&event, p-9, 8);
     memcpy(&phase, p, 4);
+    unsigned den = c->snes->palTiming ? 709379 : 63;
+    unsigned num = c->snes->palTiming ? 500000 : 44;
     if ((cycles & 1) || cycles > UINT64_MAX-1000000 || event != UINT64_MAX || p[-1] ||
-        phase >= (c->snes->palTiming ? 709379 : 63) || memcmp(p+4, d->identity, 32)) return false;
+        phase != ((cycles % den) * num) % den || memcmp(p+4, d->identity, 32)) return false;
     uint16_t words[34];
     memcpy(words, p+36, sizeof words);
     for (unsigned i=0; i<=16; i++) if (words[i] >= 16384) return false;
