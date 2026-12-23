@@ -52,6 +52,32 @@ static void decode(Dsp3 *d) {
                     d->field=PREFIX;
                 }
                 continue;
+#if DSP3_STAGE >= 120
+            case PREFIX:
+                d->slot=v;
+                d->field=SUFFIX;
+                continue;
+            case SUFFIX: {
+                unsigned i=d->starts[d->slot]+v;
+                if (i>=d->size) { idle(d); return; }
+                v=d->codes[i];
+                if (v>255) {
+                    d->field=DISTANCE;
+                    d->data=v+0x7f02;
+                    d->phase=RESUME;
+                    return;
+                }
+                // fall through
+            }
+            case SHORT_ARG: case LONG_ARG:
+                d->data=v;
+                d->field=PREFIX;
+                d->phase=--d->remaining ? RESUME : RESULT;
+                return;
+            case DISTANCE:
+                d->field=v ? LONG_ARG : SHORT_ARG;
+                continue;
+#endif
             default:
                 idle(d);
                 return;

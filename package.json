@@ -213,6 +213,8 @@
     "g101:reference": "python3 checks/st010-reference.py",
     "g115:retail": "node checks/gx-first.js",
     "g116:reference": "python3 checks/dsp3-reference.py",
+    "g120:build": "python3 build.py --g120",
+    "g120:check": "RIPPLE_DSP3=120 node --test checks/dsp3.js checks/dsp3-protocol.js checks/dsp3-grid.js checks/dsp3-bitmap.js checks/dsp3-tables.js checks/dsp3-output.js && python3 checks/spc7110-native.py 120",
     "g119:build": "python3 build.py --g119",
     "g119:check": "RIPPLE_DSP3=119 node --test checks/dsp3.js checks/dsp3-protocol.js checks/dsp3-grid.js checks/dsp3-bitmap.js checks/dsp3-tables.js && python3 checks/spc7110-native.py 119",
     "g118:build": "python3 build.py --g118",
