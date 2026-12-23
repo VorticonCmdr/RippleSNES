@@ -144,6 +144,10 @@ and standings in both regions. [G104](g104.md) adds persistence and
 [G105](g105.md) measures fixed ROM mapping. Retail testing and hardware
 timing remain pending.
 
+Next, the [DSP-4 roadmap](#dsp-4-roadmap) targets **Top Gear 3000**
+in G106–G114. The main challenge is resuming a projection command
+after the host reads one batch of results and sends more input.
+
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -753,8 +757,79 @@ progress remain pending until local cartridges are available. Keep ROMs,
 firmware, saves, captures and traces outside Git and the served site.
 Publication remains a separate decision.
 
-Track [DSP-4, DSP-3, ST011 and ST018](g12.md#expansion-board-decisions)
-separately. DSP-4 for **Top Gear 3000** is the suggested follow-up.
+## DSP-4 roadmap
+
+**G106–G114 are planned.** Target **Top Gear 3000** (USA) first.
+Track Europe and [The Planet's Champ TG 3000](https://snes.nesdev.org/wiki/DSP_Expansion)
+(Japan) separately. Implement the host-visible commands in C behind
+the [G26 cartridge interface](g26.md). The player should need no
+external DSP firmware. Keep G105 as the local player through G112.
+Use isolated scalar and SIMD probes until the G113 compatibility checks.
+
+### Board selection and ports
+
+Start with the [cartridge inventory](https://snescentral.com/article.php?id=0725),
+the [Fullsnes DSP register tables](https://patrickjohnston.org/ASM/ROM%20data/snestek.htm)
+and the [pinned Snes9x detection rule](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/memmap.cpp#L2087-L2095).
+Verify this candidate against the winning header and original payload
+after removing any copier prefix and before padding.
+
+| Winning header | Mode / type | ROM exponent / payload | SRAM exponent / battery |
+| --- | --- | --- | --- |
+| FastROM LoROM at `$7FC0` | `$30 / $03` | `$0A` / 1 MiB | `$00` / none |
+
+The [browser](../web/loader.js) already suggests DSP-4 for this pair.
+Route it through a dedicated decoder in the [registry](../core/expansion.c)
+before the general type `$03` DSP-1 check. Reject invalid candidates
+without falling back to DSP-1 or replacing a running game. Keep titles
+and hashes out of admission.
+
+Use the [small LoROM wiring](g35.md#bus-behavior) as a hypothesis.
+Check ROM in `00–1F/80–9F:8000–FFFF` and probe the adjacent `20–2F/A0–AF`
+gap for open bus or mirrors. The [Snes9x map](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/memmap.cpp#L2677-L2680)
+routes `30–3F/B0–BF:8000–FFFF` to DSP-4. Test data at `8000–BFFF`
+and status at `C000–FFFF`, including both bytes of a CPU word access
+at `$30:8000`. Record evidence for each mirror independently.
+
+### Command streams and reference checks
+
+Model each 16-bit command as a sequence of byte transfers. Keep the
+low byte, input count, current projection step, unread output and next
+deadline in the device. A drained output buffer can mean the DSP needs
+another parameter for the **same command**. For example, after the
+initial 44 bytes of `$0001`, test a road segment, an update, a turnoff
+and termination before issuing a new command. Interpret control words
+only at the steps that expect them.
+
+Use independent vectors and a test-only adapter for the [15 commands
+in the pinned Snes9x dispatcher](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/dsp4.cpp#L1821-L2013).
+Compare every input request, returned byte and transition. Fullsnes
+describes `$FFFF` after completion. The [reference ports](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/dsp4.cpp#L2016-L2051)
+return `$FF` on empty data reads and a fixed `$80` for status. Its
+handler also advances past an unread byte on a data write. Test those
+behaviors separately from busy timing. Document provisional delays,
+the [unverified reciprocal table](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/dsp4.cpp#L90-L112)
+and any disagreements. Require hardware evidence or independently
+validated traces for hardware accuracy claims.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| G106 · Board detection and memory mapping | Add an isolated DSP-4 device. Trace reset through the first complete command word. | Confirm G105 rejects the candidate. Exercise both regions, copier prefixes, malformed and ambiguous headers, reset vectors, FastROM clocks, mirrors, WRAM priority, CPU and DMA boundaries and safe swaps. Preserve DSP-1 and DSP-2 admission and DSP-3 rejection. |
+| G107 · Command protocol and timing | Implement low and high byte transfers, bounded input and output, status, busy and continuation phases on the [master clock](../core/quiet_clock.h). Start with signed multiply `$0000`. | Compare stepped and batched reads before, at and after deadlines. Cover partial words, premature reads, writes during output, unknown commands, reset, consecutive requests and CPU/DMA interleaving. |
+| G108 · Arithmetic and sprite bookkeeping | Verify the transforms in `$000A` and `$0011`. Implement row limits `$0003/$000E`, sprite table clear `$0005`, entry insertion `$000B` and high table output `$0006`. | Test signed extremes, nibble order, rounding and wrap. Check clipping, row saturation, packed X and size bits, all 32 high table bytes and state retained between commands. Leave uncertain command meanings explicit. |
+| G109 · Road projection | Implement single-player road `$0001` and turnoff `$0007` as resumable streams. Specify fixed-point widths, interpolation and scroll output. | Compare segment counts, destination pointers and every scanline for hills, curves, clipping and zero-length spans. Exercise `$8001` where defined, `$8000` termination, repeated updates and a fresh command afterward. |
+| G110 · Polygons and sprites | Implement polygon edges `$0008` and sprite projection `$0009` using the G108 object state. | Compare both polygon shapes, clipped windows, vehicle and terrain records, negative coordinates, size changes, occlusion and sprite limits. Feed the resulting tables through HDMA and OAM DMA and check pixels. |
+| G111 · Split-screen roads and lighting | Add multiplayer projection `$000D`, lit road `$000F` and lit turnoff `$0010`. | Alternate viewports and row limits. Compare color exchanges, channel rounding, segment boundaries and scanline tables, including empty spans. Verify that one viewport cannot corrupt the next. |
+| G112 · System integration | Combine steering, road and window HDMA, sprites and audio in a generated race. Replay available retail cartridges from reset through race selection, the start, turns, overtaking and a lap. Include two-player split screen. | Compare command traffic, WRAM, PPU transfers, pictures, PCM, sample counts and input response with pinned references. Locate the first divergence. Report region, revision, modes and observed commands separately. Four-controller input requires separate multitap work. |
+| G113 · Persistence and compatibility | Enable verified layouts experimentally. Version and validate partial words, buffered output, suspended projections, sprite state and scheduled work. Add player diagnostics. | Restore across scalar and SIMD at every pause, including mid-word and mid-result. Reject corrupt states atomically. Check reset, rewind, prediction, movies, older saves and swaps in Chrome, Firefox and WebKit. Confirm the player offers no cartridge battery file. |
+| G114 · Profiling and optimization | Measure startup, port traffic, projection, sprite processing and one- and two-player races separately. Profile before optimizing. Keep port side effects and deadlines observable. | Compare against G113, G105 for existing boards and input paths, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile coverage, latency, throughput, presentation, size and memory under the [measurement policy](#measurement-policy). |
+
+Use generated fixtures throughout. Retail gameplay remains pending
+until local cartridges are available. Keep ROMs, firmware, saves,
+captures and traces outside Git and the served site. Publication
+requires a separate decision.
+
+Track [DSP-3, ST011 and ST018](g12.md#expansion-board-decisions) separately.
 Revisit dynamic compilation only if profiles justify it.
 
 ## Measurement policy
