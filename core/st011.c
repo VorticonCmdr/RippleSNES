@@ -7,28 +7,27 @@
 typedef struct {
     uint8_t status;
 } St011;
-#endif
-
-#if ST011_STAGE == 125
 // Probe only. Capture the first shared RAM and port transactions independently.
 static uint32_t first[4];
 const uint32_t *st011_trace(void) { return first; }
-
+#elif ST011_STAGE == 131
+#include "../checks/st011-trace.h"
 #else
-#define observe(bank, a, write, v) ((void)0)
+#define observe(c, bank, a, write, v) ((void)0)
 #endif
 
 static void reset(Cart *c) {
 #if ST011_STAGE == 125
     *(St011 *)c->deviceState = (St011){0};
+    memset(first, 0, sizeof first);
 #else
     St011 *d = c->deviceState;
     d->cpu = (UpdCpu){0};
     d->last = c->snes->cycles;
     d->phase = 0;
 #endif
-#if ST011_STAGE == 125
-    for (unsigned i = 0; i < 4; i++) first[i] = 0;
+#if ST011_STAGE == 131
+    trace.count = trace.overflow = 0;
 #endif
     cart_schedule(c, UINT64_MAX);
 }
@@ -56,8 +55,9 @@ static void state(Cart *c, StateHandler *sh) {
     sh_handleBytes(sh, &d->status, NULL);
 #else
 #if ST011_STAGE >= 130
-    if (sh->saving) cart_sync(c);
-    else d->last = c->snes->cycles;
+    // Cart RAM precedes this record. Frame-end synchronization already
+    // materialized the DSP writes before the snapshot began.
+    if (!sh->saving) d->last = c->snes->cycles;
     sh_handleInts(sh, &d->phase, NULL);
 #endif
     sh_handleByteArray(sh, d->identity, sizeof d->identity);
@@ -74,7 +74,8 @@ static bool port(uint8_t bank, uint16_t a) {
 }
 
 #if ST011_STAGE == 125
-static void observe(uint8_t bank, uint16_t a, bool write, uint8_t v) {
+static void observe(Cart *c, uint8_t bank, uint16_t a, bool write, uint8_t v) {
+    (void)c;
     unsigned i = port(bank, a) ? 0 : 2;
     if (!first[i]) {
         first[i] = (unsigned)bank << 16 | a;
@@ -96,7 +97,7 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
 #endif
     } else if ((bank & 0x78) == 0x68) v = c->ram[a & 4095];
     else return c->snes->openBus;
-    observe(bank, a, false, v);
+    observe(c, bank, a, false, v);
     return v;
 }
 
@@ -109,7 +110,7 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
         upd_port(&d->cpu, a, 1, v);
     }
 #endif
-    observe(bank, a, true, v);
+    observe(c, bank, a, true, v);
 }
 
 const CartDevice *st011_board(const uint8_t *h, unsigned offset, unsigned length) {

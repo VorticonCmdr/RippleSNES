@@ -1,5 +1,6 @@
 """Compare the C interpreter with the pinned, test-only ares processor."""
 import os
+import sys
 import subprocess
 from tempfile import TemporaryDirectory
 from pathlib import Path
@@ -20,4 +21,4 @@ with TemporaryDirectory() as tmp:
     subprocess.run([os.environ.get('CXX', 'c++'), '-std=c++20', *flags, '-I', out,
                     '-isystem', src / 'nall', '-isystem', processor,
                     ROOT / 'checks/st011-ares.cpp', out / 'cpu.o', '-o', out / 'check'], check=True)
-    subprocess.run([out / 'check'], check=True)
+    subprocess.run([out / 'check', *sys.argv[1:]], check=True)

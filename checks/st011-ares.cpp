@@ -59,9 +59,12 @@ static unsigned load(unsigned dst, unsigned value) {
     return 0xc00000 | ((value & 65535)<<6) | dst;
 }
 
-int main() {
+#include "st011-replay.hpp"
+
+int main(int argc, char **argv) {
     ref.revision = ares::uPD96050::Revision::uPD96050;
     ref.power();
+    if (argc==2 && !strcmp(argv[1],"--trace")) return replay();
     compare(0);
     uint8_t program[49152] = {0x12,0x34,0x56}, data[4096] = {0x47,0x89};
     program[49149]=0xfe; program[49150]=0xdc; program[49151]=0xba;
