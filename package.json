@@ -214,6 +214,7 @@
     "g115:retail": "node checks/gx-first.js",
     "g116:reference": "python3 checks/dsp3-reference.py",
     "g132:check": "node --test checks/st011-clock.js checks/st011-system.js",
+    "g142:check": "node --test checks/st018-clock.js checks/st018-system.js",
     "g141:build": "python3 build.py --g141",
     "g141:check": "node checks/st018-protocol.js",
     "g140:build": "python3 build.py --g140",
