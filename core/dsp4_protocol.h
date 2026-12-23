@@ -7,6 +7,9 @@ enum Step { COMMAND, START };
 typedef struct {
     uint16_t op, step, used, length, cursor, busy;
     uint8_t input[MAX_PACKET], output[MAX_RESULT];
+#if DSP4_STAGE >= 108
+    uint8_t rows[32], high[32], limit, count;
+#endif
 } Dsp4;
 
 static int s16(uint32_t value) {
@@ -25,6 +28,10 @@ static void pair(Dsp4 *d, uint32_t v) {
     emit(d,v >> 8);
 }
 
+#if DSP4_STAGE >= 108
+#include "dsp4_objects.h"
+#endif
+
 // There is only one byte stream. An output packet may be followed by a
 // continuation of the current command or by the next opcode.
 static int needed(unsigned op, unsigned step) {
@@ -32,12 +39,22 @@ static int needed(unsigned op, unsigned step) {
     if (step != START) return -1;
     switch (op) {
         case 0: return 4;
+#if DSP4_STAGE >= 108
+        case 3: case 5: case 6: case 14: return 0;
+        case 10: case 11: return 6;
+        case 17: return 8;
+#endif
         default: return -1;
     }
 }
 
 static unsigned execute(Dsp4 *d) {
     switch (d->op) {
+#if DSP4_STAGE >= 108
+        case 3: case 5: case 6: case 10: case 11: case 14: case 17:
+            objects(d);
+            break;
+#endif
         case 0: {
             // Sign extend the retained 31 bits, including (-32768)^2.
             uint32_t p = (uint32_t)(arg(d,0) * arg(d,1));
