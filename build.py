@@ -43,7 +43,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           dsp1_sync_row=False, dsp1_trace=False, dsp1_rom_pages=False, sa1=False, sa1_cpu=False, sa1_step=False,
           sa1_timing=False, sa1_irq=False, sa1_math=False, sa1_dma=False, sa1_chars=False,
           sa1_trace=False, sa1_player=False, sa1_fast=False, cx4=False, cx4_cpu=False, cx4_step=False,
-          cx4_cache=False, cx4_timing=False, cx4_dma=False, cx4_trace=False, cx4_player=False, cx4_fast=False, sdd1=0, sdd1_trace=False, league_trace=False, spc7110=0, spc_trial=None, srtc=0, dsp2=0, obc1=0, st010=0, dsp4=0, dsp3=0, st011=0,
+          cx4_cache=False, cx4_timing=False, cx4_dma=False, cx4_trace=False, cx4_player=False, cx4_fast=False, sdd1=0, sdd1_trace=False, league_trace=False, spc7110=0, spc_trial=None, srtc=0, dsp2=0, obc1=0, st010=0, dsp4=0, dsp3=0, st011=0, st018=0,
           line_probe=None, symbols=None, trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
@@ -248,6 +248,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.extend(['-DDSP1_ROM_PAGES', '-DGSU_DIRECT_SYNC'])
         if dsp1_sync_row:
             sources.append('-DDSP1_SYNC_ROW')
+        if st018:
+            sources.extend([f'-DST018_STAGE={st018}', ROOT / 'core/st018.c'])
+            if st018 == 135:
+                exports += ('st018_first',)
         if st011:
             sources.extend([f'-DST011_STAGE={st011}', ROOT / 'core/st011.c'])
             if st011 == 125:
@@ -463,7 +467,8 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   sa1_fast=version >= 52, cx4=version >= 53,
                   cx4_cpu=version >= 54, cx4_step=version in (54, 55), cx4_cache=version >= 55,
                   cx4_timing=version >= 56, cx4_dma=version >= 57, cx4_trace=version == 58, cx4_player=version >= 59,
-                  st011=version if version >= 125 else 0,
+                  st018=version if version >= 135 else 0,
+                  st011=min(version,134) if version >= 125 else 0,
                   dsp3=version if version >= 115 else 0,
                   dsp4=version if version >= 106 else 0,
                   st010=version if version >= 99 else 0,
@@ -599,6 +604,7 @@ if __name__ == '__main__':
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
     parser.add_argument('--league', action='store_true', help='build the private SPC7110 trace probe')
+    parser.add_argument('--g135', action='store_true', help='ST018 board probe')
     parser.add_argument('--g134', action='store_true', help='ST011 ROM and request wait probe')
     parser.add_argument('--g133', action='store_true', help='ST011 persistence probe')
     parser.add_argument('--g131', action='store_true', help='ST011 bus replay probe')
@@ -758,7 +764,7 @@ if __name__ == '__main__':
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
     players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60, 66, 67, 75, 76, 81, 82, 88, 89, 97, 98, 104, 105, 113, 114, 123, 124) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52, 60, 67, 76, 82, 89, 98, 105, 114, 124) if getattr(args, f'g{n}_pair')]
-    probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59), 61, 62, 63, 64, 65, 68, 69, 70, 71, 72, 73, 74, 77, 78, 79, 80, 83, 84, 85, 86, 87, 90, 91, 92, 93, 94, 95, 96, 99, 100, 101, 102, 103, 106, 107, 108, 109, 110, 111, 112, 115, 116, 117, 118, 119, 120, 121, 122, 125, 126, 130, 131, 133, 134) if getattr(args, f'g{n}')]
+    probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59), 61, 62, 63, 64, 65, 68, 69, 70, 71, 72, 73, 74, 77, 78, 79, 80, 83, 84, 85, 86, 87, 90, 91, 92, 93, 94, 95, 96, 99, 100, 101, 102, 103, 106, 107, 108, 109, 110, 111, 112, 115, 116, 117, 118, 119, 120, 121, 122, 125, 126, 130, 131, 133, 134, 135) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.league + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')
@@ -777,7 +783,7 @@ if __name__ == '__main__':
     elif probes:
         # No playable site or browser save storage for an incomplete device.
         milestone = probes[0]
-        baseline = 124 if milestone >= 125 else 114 if milestone >= 115 else 105 if milestone >= 106 else 98 if milestone >= 99 else 89 if milestone >= 90 else 82 if milestone >= 83 else 76 if milestone >= 77 else 67 if milestone >= 68 else 60 if milestone >= 61 else 52 if milestone >= 53 else 42 if milestone >= 43 else 34
+        baseline = 134 if milestone >= 135 else 124 if milestone >= 125 else 114 if milestone >= 115 else 105 if milestone >= 106 else 98 if milestone >= 99 else 89 if milestone >= 90 else 82 if milestone >= 83 else 76 if milestone >= 77 else 67 if milestone >= 68 else 60 if milestone >= 61 else 52 if milestone >= 53 else 42 if milestone >= 43 else 34
         for version, name in [(baseline, f'g{baseline}'), (milestone, 'probe')]:
             out = ROOT / f'build/g{milestone}' / name
             if 95 <= version <= 96:

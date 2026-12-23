@@ -1006,7 +1006,7 @@ requires a separate decision.
 
 ## ST018 roadmap
 
-**G135–G144 are planned.** Target the Japanese [Hayazashi Nidan
+**G135 has generated coverage.** Target the Japanese [Hayazashi Nidan
 Morita Shougi 2 cartridge](https://snescentral.com/article.php?id=1025)
 on board SHVC-1DE3B-01. The local game folder contains the first
 Morita Shougi, which uses ST011. Use generated programs for this
@@ -1080,7 +1080,7 @@ for timing and interrupt claims.
 
 | Step | Work | Evidence to advance |
 | --- | --- | --- |
-| G135 · Board detection and memory mapping | Add an isolated ST018 device and generated LoROM cartridge. Trace reset to the first register access. | Confirm G124 and G134 reject ST018 safely. Exercise both regions, copier prefixes, malformed headers, FastROM, CPU and DMA boundaries, ROM and SRAM overlap, WRAM priority and swaps with SPC7110, ST010 and ST011. |
+| [G135 · Board detection and memory mapping](g135.md) | Add an isolated ST018 device and generated LoROM cartridge. Trace reset to the first register access. | Confirm G124 and G134 reject ST018 safely. Exercise both regions, copier prefixes, malformed headers, FastROM, CPU and DMA boundaries, ROM and SRAM overlap, WRAM priority and swaps with SPC7110, ST010 and ST011. |
 | G136 · Firmware and ARM bus | Implement the local file pair, generated ARM fixtures, separate ROM and RAM regions and a pinned test-only reference adapter. | Check first and last words, byte order, mirrors, write protection and unmapped reads. Reject missing, swapped, truncated and wrong-chip files atomically. Run automated tests without private files. |
 | G137 · ARM control flow and processor modes | Implement reset, instruction fetch, pipeline refill, visible PC, condition codes, branches, link, banked registers and status registers. | Compare each instruction and fetch address. Exercise failed conditions, PC writes, nested calls, software interrupts, undefined instructions, exception return and reset during refill. |
 | G138 · Arithmetic and memory transfers | Add the barrel shifter, arithmetic, logic, multiply, byte and word transfers, swap and block transfers. | Compare flags, registers, ordered bus accesses and RAM after each step. Cover carry and overflow, shifts at 0 and 32, unaligned reads, writeback, overlapping registers and loading the PC. |
