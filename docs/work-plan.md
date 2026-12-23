@@ -175,6 +175,12 @@ preserved the traces and save states. The public player stays at
 G124 pending hardware checks and verified play with Hayazashi Nidan
 Morita Shougi 2 and its firmware.
 
+[G145–G154](#bs-x-and-satellaview-mcc-roadmap) will cover offline
+BS-X play. Start with the Satellaview cartridge's memory controller
+(MCC), then test booting the town, launching a program from a memory
+pack and reopening the same save. Keep the receiver separate from
+the cartridge and run automated tests with generated media.
+
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -1099,6 +1105,100 @@ served site. Record generated and retail results separately. Publication
 requires a separate decision. Follow ST018 with a compatibility review
 across boards, including the [G134 ordinary-cartridge measurements](g134.md).
 Revisit dynamic compilation only if profiles justify it.
+
+## BS-X and Satellaview MCC roadmap
+
+**G145–G154 are planned.** Target the Japanese BS-X base cartridge
+with an empty slot or one local 8 Mbit memory pack. The first useful
+result is a repeatable offline session. Boot the town, launch a
+pack program from the house, interact with it and reopen the same
+town and pack after power-off. Track each step separately. A title
+that needs a missing broadcast may stop after launch.
+
+Start with an isolated [G26 cartridge device](g26.md) and generated
+65C816 programs for the base ROM and pack. No BS-X BIOS or pack was
+identified in the local game folder during planning. Keep generated
+checks runnable without either file. Preserve the G124 public player
+and the separate G134 and G144 probes. Record the cross-board baseline
+in G145 and repeat it before considering a player change.
+
+### Local media and board selection
+
+Offer a local BIOS, an optional pack and an explicit choice to create
+a blank pack. An empty slot and an inserted erased pack must produce
+distinct results. Validate the [BS-X.bin firmware](https://docs.libretro.com/library/bsnes/)
+in the host using its size and published identity. Normalize a proven
+copier prefix before hashing. Keep the BIOS in session memory only.
+Use explicit file roles and validate the whole selection before
+replacing a running session. An invalid pack must leave the old
+session and its saves intact.
+
+Compare [Snes9x header checks](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/bsx.cpp#L1238-L1308)
+at `$7FC0` and `$FFC0` with the [ares media loader](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/mia/medium/bs-memory.cpp).
+Treat a pack as media for the selected board. A filename, title or
+header alone cannot establish that the pack contains a bootable game.
+Keep ordinary LoROM, HiROM, SA-1 and other slotted cartridges distinct.
+Defer standalone pack boot shortcuts, larger packs and add-on data
+cartridges for other base games until their layouts have separate tests.
+
+### Memory map and register behavior
+
+Use the [BSC-1A5B9P-01 map](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/System/Super%20Famicom/boards.bml#L23-L34)
+and [Fullsnes](https://patrickjohnston.org/ASM/ROM%20data/snestek.htm)
+to build a table of expected bus owners. Check the first and last byte
+of each window, its mirrors and the neighboring unmapped addresses.
+
+| Component | Initial model | Checks |
+| --- | --- | --- |
+| Base ROM | 1 MiB, high halves of `00–3F/80–BF` when enabled | Reset vector, separate low and high enables, write protection |
+| MCC | `00–0F:5000–5FFF`, bank selects a bit on data line 7 | Reset values, register aliases, pending writes, readback and commit |
+| Battery SRAM | 32 KiB at `10–17:5000–5FFF` | Eight independent 4 KiB windows, retention and export |
+| Download PSRAM | 512 KiB, movable windows in both mapping modes | Aliases, priority over the pack, warm reset and power loss |
+| Memory pack | 1 MiB flash, initially probe `$C0:0000` | 32 KiB and 64 KiB bank mapping, write controls, absent media and open bus |
+| Receiver | B-bus `$2188–219F` in banks `00–3F/80–BF` | CPU and DMA access, neighboring WRAM ports, disconnected behavior |
+
+Keep pending and active maps separate. The [pinned ares MCC](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/sfc/coprocessor/mcc/mcc.cpp)
+commits on bit 7 set at `$0E:5000`. [Snes9x](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/bsx.cpp#L607-L621)
+applies a dirty map on a write to that port even with bit 7 clear.
+Test both values, readback before commit and the very next opcode
+fetch. Start with the ares rule and document disagreements. Check
+unpopulated expansion windows and WRAM priority at `7E–7F`. Leave
+uncertain IRQ sources and timing open pending hardware evidence.
+
+### Flash and offline reception
+
+Start with the [ares LH28F800SU model](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/sfc/slot/bsmemory/bsmemory.cpp).
+Use a private working copy with sixteen 64 KiB blocks. Preserve the
+input file. Keep flash contents and persistent metadata separate from
+the town's SRAM and volatile PSRAM. Track mutations across rewind
+and commit only confirmed changes to browser storage. Never persist
+speculative frames or write to another pack's save.
+
+Route the [receiver registers](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/sfc/expansion/satellaview/satellaview.cpp)
+through the [B-bus](../vendor/lakesnes/snes/snes.c) in the integration
+patches. Compare both [Snes9x streams](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/bsx.cpp#L843-L1060)
+using generated packets. Distinguish an absent receiver, one with no
+signal and a local test stream. Seed time explicitly and advance it
+from emulated clocks so replay is independent of host time and time
+zone. Defer live service emulation, broadcast archives and synchronized
+SoundLink audio. Record any dependency on them in the compatibility report.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| G145 · Compatibility baseline and media selection | Record G124, G134 and G144 controls. Add an isolated BS-X loader and generated BIOS, blank pack and populated pack fixtures. | Match browser and core diagnostics. Test empty slots, wrong roles, malformed lengths, copier prefixes, ambiguous headers and failed swaps. Preserve ordinary and expansion cartridge behavior. |
+| G146 · Boot map and SRAM | Implement power-on decoding, BIOS mirrors, town SRAM, PSRAM and empty-slot reads. | Trace reset through the first MCC access. Check every fixed window, bus speed, open bus, WRAM priority and memory retention across reset and power cycles. |
+| G147 · MCC remapping | Implement pending and active registers, both bank modes, overlay priority and write controls. Invalidate affected [page mappings](../core/bus_map.h) and [DMA spans](../core/dma_span.h) on commit. | Compare generated register sequences and bus addresses with pinned ares and hand-computed cases. Exercise CPU fetch, DMA and HDMA across changes. Record the first difference from Snes9x. |
+| G148 · Pack reads and identification | Add flash array, identification, status, page buffer and return-to-array modes. | Compare command traces with ares. Check first and last blocks, mirrored addresses, absent versus erased media, disabled access, invalid sequences and reset. |
+| G149 · Programming, erase and timing | Implement byte and page programming, block locks, erase, ready and error flags. Schedule completion on the [master clock](../core/quiet_clock.h). | Check one-to-zero programming, failed writes, erase confirmation, neighboring blocks and reset during work. Compare stepped and batched reads around each deadline. Label provisional latencies. |
+| G150 · Receiver and clock | Add separate B-bus routing, channel selection, packet counters, prefixes, data, status and a deterministic time channel. | Exercise both streams, empty queues, channel changes, partial reads, DMA, acknowledgement and midnight rollover. Verify unchanged B-bus behavior with BS-X disabled. |
+| G151 · System integration | Run a generated base program that remaps the pack, launches code, displays a result and updates SRAM and flash. Track retail town boot and pack launch separately. | Compare scalar and SIMD traces, WRAM, PSRAM, flash, video, PCM and sample counts. With local media, record BIOS revision, town navigation, an offline launch, input response and any missing broadcast dependency. |
+| G152 · Persistence and replay | Version active and pending maps, flash commands, timers, receiver queues and memory. Bind states and movies to BIOS and initial pack identities, initial save contents and clock seed. | Restore across builds before commit, during erase and midway through a packet. Verify rewind, prediction, battery and flash reopen, damaged state rejection and isolation between packs. |
+| G153 · Browser and board compatibility | Exercise local selection, worker transfers, storage, export and cartridge changes in Chrome, Firefox and WebKit. Repeat the G145 controls. | Test cancellation, quota failures, reopen and swaps with ordinary, SA-1, SPC7110, S-RTC and SETA boards. Require verified retail town boot, offline play and persistence before enabling the tested layout in the player. |
+| G154 · Profiling and optimization | Measure boot, mapping changes, pack execution, flash polling and rewind separately. Optimize measured costs and repeat bus and replay checks. | Compare against G153 and the G145 controls, including G25 for ordinary cartridges. Report throughput, latency, memory, save size, raw and Brotli module sizes and platform coverage under the [measurement policy](#measurement-policy). |
+
+Keep retail BIOS files, pack images, saves, captures and traces out
+of Git and the served site. Publish generated evidence separately
+from retail results. A public release requires a separate decision.
 
 ## Measurement policy
 
