@@ -6,6 +6,9 @@
 #include "bsx_flash.h"
 enum { BSX_SIZE=1<<20, BSX_PSRAM=1<<19, BSX_SRAM=32768, BSX_ID=32 };
 typedef struct {
+#if BSX_STAGE >= 154 && defined(BUS_MAP)
+    uint16_t mapped[2048], count;
+#endif
     uint64_t deadline;
     Receiver radio;
     PackInfo info;

@@ -14,3 +14,14 @@
 +  }
    if(adr < 0x40) {
      ppu_write(snes->ppu, adr, val);
+@@ -558,5 +564,10 @@
+     return;
+   }
++#if BSX_STAGE >= 154
++  // An MCC read page can still accept flash commands or PSRAM writes.
++  if(p->read && snes->cart->type != 19) return;
++#else
+   if(p->read) return; // ignored write to ROM or read-only mirror
++#endif
+ #endif
+   uint8_t bank = adr >> 16;

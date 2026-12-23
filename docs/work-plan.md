@@ -175,11 +175,12 @@ preserved the traces and save states. The public player stays at
 G124 pending hardware checks and verified play with Hayazashi Nidan
 Morita Shougi 2 and its firmware.
 
-[G145–G154](#bs-x-and-satellaview-mcc-roadmap) will cover offline
-BS-X play. Start with the Satellaview cartridge's memory controller
-(MCC), then test booting the town, launching a program from a memory
-pack and reopening the same save. Keep the receiver separate from
-the cartridge and run automated tests with generated media.
+[G145–G154](#bs-x-and-satellaview-mcc-roadmap) implement the BS-X
+memory controller, flash pack and offline receiver in isolated probes.
+[Generated code](g151.md) switches from the base ROM to the pack.
+[Browser checks](g153.md) reopen both saves. [G154](g154.md) improves
+Chrome throughput by 2.19× across five generated workloads. Retail
+town boot, offline play and persistence remain open. G124 stays public.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -1108,9 +1109,10 @@ Revisit dynamic compilation only if profiles justify it.
 
 ## BS-X and Satellaview MCC roadmap
 
-**Generated BS-X tests pass through G153.** Target the Japanese BS-X base cartridge
-with an empty slot or one local 8 Mbit memory pack. The first useful
-result is a repeatable offline session. Boot the town, launch a
+**Generated BS-X tests pass through G154.** The probes cover the
+Japanese BS-X base cartridge layout with an empty slot or one local
+8 Mbit memory pack. Retail acceptance requires a repeatable offline
+session. Boot the town, launch a
 pack program from the house, interact with it and reopen the same
 town and pack after power-off. Track each step separately. A title
 that needs a missing broadcast may stop after launch.
@@ -1194,7 +1196,7 @@ SoundLink audio. Record any dependency on them in the compatibility report.
 | [G151 · System integration](g151.md) | Run a generated base program that remaps the pack, launches code, displays a result and updates SRAM and flash. Track retail town boot and pack launch separately. | Compare scalar and SIMD traces, WRAM, PSRAM, flash, video, PCM and sample counts. With local media, record BIOS revision, town navigation, an offline launch, input response and any missing broadcast dependency. |
 | [G152 · Persistence and replay](g152.md) | Version active and pending maps, flash commands, timers, receiver queues and memory. Bind states and movies to BIOS and initial pack identities, initial save contents and clock seed. | Restore across builds before commit, during erase and midway through a packet. Verify rewind, prediction, battery and flash reopen, damaged state rejection and isolation between packs. |
 | [G153 · Browser and board compatibility](g153.md) | Exercise local selection, worker transfers, storage, export and cartridge changes in Chrome, Firefox and WebKit. Repeat the G145 controls. | Test cancellation, quota failures, reopen and swaps with ordinary, SA-1, SPC7110, S-RTC and SETA boards. Require verified retail town boot, offline play and persistence before enabling the tested layout in the player. |
-| G154 · Profiling and optimization | Measure boot, mapping changes, pack execution, flash polling and rewind separately. Optimize measured costs and repeat bus and replay checks. | Compare against G153 and the G145 controls, including G25 for ordinary cartridges. Report throughput, latency, memory, save size, raw and Brotli module sizes and platform coverage under the [measurement policy](#measurement-policy). |
+| [G154 · Profiling and optimization](g154.md) | Measure boot, mapping changes, pack execution, flash polling and rewind separately. Optimize measured costs and repeat bus and replay checks. | Compare against G153 and the G145 controls, including G25 for ordinary cartridges. Report throughput, latency, memory, save size, raw and Brotli module sizes and platform coverage under the [measurement policy](#measurement-policy). |
 
 Keep retail BIOS files, pack images, saves, captures and traces out
 of Git and the served site. Publish generated evidence separately

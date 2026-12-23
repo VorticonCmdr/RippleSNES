@@ -3,8 +3,30 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Only materialize pages actually read. A commit can replace thousands
+// of pages, but normally a handful were touched since the last change.
+// SRAM and ports share an 8 KiB page with other devices and stay slow.
+#if BSX_STAGE >= 154 && defined(BUS_MAP)
+static void invalidate(Cart *c) {
+    Bsx *d=c->deviceState;
+    while (d->count) c->pages[d->mapped[--d->count]].read=NULL;
+}
+static void remember(Cart *c,unsigned index,uint8_t *base) {
+    Bsx *d=c->deviceState;
+    BusPage *p=&c->pages[index];
+    if (!p->read) {
+        d->mapped[d->count++]=index;
+        p->read=base;
+    }
+}
+#else
+#define invalidate(c) ((void)0)
+#define remember(c,i,p) ((void)0)
+#endif
+
 static void reset_board(Cart *c) {
     Bsx *d=c->deviceState;
+    invalidate(c);
     d->radio=(Receiver){0};
     d->io=(PackIO){.locks=65535};
     d->map=(Mcc){MCC_RESET,MCC_RESET};
@@ -25,10 +47,18 @@ static uint8_t read_board(Cart *c,uint8_t bank,uint16_t a) {
     Bsx *d=c->deviceState;
     Window w=mcc_window(d->map.active,((unsigned)bank<<16)|a);
     switch (w.owner) {
-    case MCC_PACK: if (d->inserted) return flash_read(&d->io,d->flash,w.offset); break;
-    case MCC_ROM: return c->rom[w.offset];
+    case MCC_PACK:
+        if (!d->inserted) break;
+        if (d->io.mode==ARRAY_READ)
+            remember(c,((unsigned)bank<<3)|(a>>13),d->flash+(w.offset&~8191u));
+        return flash_read(&d->io,d->flash,w.offset);
+    case MCC_ROM:
+        remember(c,((unsigned)bank<<3)|(a>>13),c->rom+(w.offset&~8191u));
+        return c->rom[w.offset];
     case MCC_SAVE: return c->ram[w.offset];
-    case MCC_PSRAM: return d->psram[w.offset];
+    case MCC_PSRAM:
+        remember(c,((unsigned)bank<<3)|(a>>13),d->psram+(w.offset&~8191u));
+        return d->psram[w.offset];
     case MCC_PORT: return ((d->map.active>>w.offset)&1)<<7;
     }
     return c->snes->openBus;
@@ -38,14 +68,20 @@ static void write_board(Cart *c,uint8_t bank,uint16_t a,uint8_t v) {
     Window w=mcc_window(d->map.active,((unsigned)bank<<16)|a);
     switch (w.owner) {
     case MCC_PACK:
-        if (d->inserted && (d->map.active&4096))
+        if (d->inserted && (d->map.active&4096)) {
+            unsigned before=d->io.mode;
             flash_write(&d->io,&d->info,d->flash,w.offset,v,d->map.active&8192);
+            if (before==ARRAY_READ && d->io.mode!=ARRAY_READ) invalidate(c);
+        }
         if (d->io.busy && d->deadline==UINT64_MAX) {
             d->deadline=c->snes->cycles+ERASE_CLOCKS;
             cart_schedule(c,d->deadline);
         }
         break;
-    case MCC_PORT: mcc_write(&d->map,w.offset,v); break;
+    case MCC_PORT:
+        if (w.offset==14 && (v&128) && d->map.active!=d->map.pending) invalidate(c);
+        mcc_write(&d->map,w.offset,v);
+        break;
     case MCC_SAVE: c->ram[w.offset]=v; break;
     case MCC_PSRAM: d->psram[w.offset]=v; break;
     }

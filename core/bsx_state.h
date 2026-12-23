@@ -12,7 +12,10 @@ static void state(Cart *c,StateHandler *sh) {
     sh_handleByteArray(sh,(uint8_t *)&d->map,sizeof d->map);
     sh_handleByteArray(sh,(uint8_t *)&d->radio,sizeof d->radio);
     sh_handleByteArray(sh,d->identity,BSX_ID);
-    if (!sh->saving) d->deadline=c->snes->cartEvent;
+    if (!sh->saving) {
+        invalidate(c);
+        d->deadline=c->snes->cartEvent;
+    }
 }
 
 bool bsx_valid_state(const uint8_t *input,unsigned length,const Cart *c) {
