@@ -114,6 +114,7 @@ three generated cartridge sizes, two board types and gated SRAM.
 [G71](g71.md) matches 104,619 ares output bytes at three depths.
 [G72](g72.md) connects CPU and DMA to one stream and checks event order.
 [G73](g73.md) adds an explicit, replayable calendar for the 5 MiB layout.
+[G74](g74.md) matches 390 generated NTSC frames per build against Snes9x.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -456,7 +457,7 @@ side effects, invalid modes and timing pending hardware traces.
 | [G71 · Streaming decompression](g71.md) | Build a standalone decoder with bounded input, adaptive contexts and 1, 2 and 4 bits per pixel output. Preserve partially emitted tiles. | Match independent byte vectors for all three modes. Test tile boundaries, uneven reads, restart, truncated input and reserved mode 3. |
 | [G72 · Bus integration and timing](g72.md) | Connect table lookup, seek, stride, count and status at `$4800–0C`. Route CPU and DMA reads through the same decoder and guard mapped reads and DMA spans. | Interleave port and bank reads. Compare WRAM and VRAM bytes, counters, stalls and event order with shortcuts on and off through refresh, IRQ, HDMA and cancellation. |
 | [G73 · Real-time clock](g73.md) | Implement the optional Epson clock at `$4840–42`. Separate calendar state and serial access from the host time source. | Check initialization, read and write sequences, status, stop and resume, leap days, year rollover and power cycles. Verify the clock-free board exposes no RTC state. |
-| G74 · System integration | Replay startup, scene loading and interactive gameplay on both variants as local cartridges become available. Exercise calendar setup and a timed event on the RTC board. | Compare requests, decoded bytes, pictures, PCM, timing and input response with pinned references. Trace first differences and record coverage by revision and region. |
+| [G74 · System integration](g74.md) | Replay startup, scene loading and interactive gameplay on both variants as local cartridges become available. Exercise calendar setup and a timed event on the RTC board. | Compare requests, decoded bytes, pictures, PCM, timing and input response with pinned references. Trace first differences and record coverage by revision and region. |
 | G75 · Persistence and compatibility | Version and validate mapper, arithmetic, decoder and optional clock state. Enable verified layouts experimentally in the local player with diagnostics and battery controls. | Restore mid-command, mid-tile and mid-calendar access across scalar and SIMD. Reject corrupt and mismatched saves. Check prediction, rewind, SRAM and RTC isolation, replacement and other boards in Chrome, Firefox and WebKit. |
 | G76 · Profiling and optimization | Measure loading and steady gameplay separately. Profile ROM mapping, data ports, decompression and DMA on desktop and mobile. Optimize measured bottlenecks. | Repeat byte and frame comparisons. Report latency, worst frames, mean, p95, presentation, audio, size and memory against G75. Use G67 controls for existing boards and retain G25 for ordinary cartridges. |
 

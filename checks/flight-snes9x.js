@@ -38,10 +38,11 @@ export function referencePorts(rom, pal) {
 // images, audio, states or cartridge bytes to disk or the player directory.
 export async function replay(rom, pads, onFrame, mode = false) {
   const kart = mode === true, traceMode = mode === 'kirby' || mode === 'x2'
+  const spc = mode === 'spc'
   const alpha = mode === 'alpha'
-  const head = alpha ? 32 : kart ? 72 * 4 : traceMode ? 16 * 4 : 0
-  const library = alpha ? resolve('build/g65') : traceMode ? resolve(mode === 'kirby' ? 'build/g50' : 'build/g58') : lib
-  const binary = alpha || traceMode ? resolve(library, mode + '-reference') : frontend(kart)
+  const head = spc ? 1040 : alpha ? 32 : kart ? 72 * 4 : traceMode ? 16 * 4 : 0
+  const library = spc ? resolve('build/g74') : alpha ? resolve('build/g65') : traceMode ? resolve(mode === 'kirby' ? 'build/g50' : 'build/g58') : lib
+  const binary = spc || alpha || traceMode ? resolve(library, mode + '-reference') : frontend(kart)
   const dual = alpha || mode === 'dual'
   if (dual) pads = Uint16Array.from(pads.flat())
   const child = spawn(binary, [String(rom.length), ...(dual ? ['dual'] : [])], {
@@ -72,7 +73,7 @@ export async function replay(rom, pads, onFrame, mode = false) {
       const start = buffer.byteOffset + prefix + 2
       const pixels = new Uint16Array(buffer.buffer, start, area)
       const pcm = new Int16Array(buffer.buffer, start + area * 2, n * 2)
-      const trace = alpha ? buffer.subarray(0,prefix) : prefix ? new Uint32Array(buffer.buffer.slice(buffer.byteOffset, start - 2)) : null
+      const trace = spc || alpha ? buffer.subarray(0,prefix) : prefix ? new Uint32Array(buffer.buffer.slice(buffer.byteOffset, start - 2)) : null
       onFrame(++index, pixels, pcm, trace)
       buffer = buffer.subarray(size)
     }

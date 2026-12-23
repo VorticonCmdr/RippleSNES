@@ -1,5 +1,5 @@
 // Private test frontend. Link only with the independent Snes9x checkout.
-// stdin: a 512 KiB to 4 MiB image followed by one or two little-endian pad masks per frame.
+// stdin: a 512 KiB to 5 MiB image followed by one or two little-endian pad masks per frame.
 // fd 3: optional KartTrace, sample count, cropped RGB565 picture and interleaved stereo PCM.
 #include <libretro.h>
 #ifdef ALPHA
@@ -76,11 +76,11 @@ static int16_t input(unsigned port, unsigned device, unsigned index, unsigned id
 }
 
 int main(int argc, char **argv) {
-    static uint8_t rom[4 << 20];
+    static uint8_t rom[5 << 20];
     bool ports = argc == 3 && (!strcmp(argv[2], "ntsc") || !strcmp(argv[2], "pal"));
     size_t size = argc >= 2 ? strtoul(argv[1], NULL, 10) : 1 << 20;
     require(size == (1 << 19) || size == (1 << 20) || size == 0x180000 ||
-            size == (2 << 20) || size == sizeof rom, "ROM size");
+            size == (2 << 20) || size == (3 << 20) || size == (4 << 20) || size == sizeof rom, "ROM size");
     FILE *out = fdopen(3, "wb");
     require(out && fread(rom, 1, size, stdin) == size, "ROM input");
     retro_set_environment(environment);
@@ -141,6 +141,10 @@ int main(int argc, char **argv) {
         samples = pictures = 0;
         retro_run();
         require(pictures == 1, "expected one callback per frame");
+#ifdef SPC
+        uint8_t *ram = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+        require(ram && fwrite(ram + 0x10000, 1, 1040, out) == 1040, "SPC report");
+#endif
 #ifdef ALPHA
         AlphaTrace *trace = retro_get_memory_data(0x534444);
         require(trace && !trace->overflow && fwrite(trace, 32 + trace->size, 1, out) == 1, "S-DD1 trace");
