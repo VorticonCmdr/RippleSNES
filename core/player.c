@@ -83,7 +83,12 @@ static void clear_output(void) {
 }
 
 // Return the mapper number on success. A rejected file leaves the old game intact.
+#if ST011_STAGE >= 126
+#include "st011.h"
+static int load_image(unsigned length, bool firmware) {
+#else
 int load_rom(unsigned length) {
+#endif
 #ifdef G12_COMPAT
     board = 0;
 #endif
@@ -94,6 +99,15 @@ int load_rom(unsigned length) {
     bool accepted = snes_loadRom(next, input + prefix, length - prefix);
 #ifdef G12_COMPAT
     board = next->cart->board;
+#endif
+#if ST011_STAGE >= 126
+    if (accepted && (next->cart->type == 17) != firmware) accepted = false;
+    if (accepted && firmware) {
+        St011 *d = next->cart->deviceState;
+        const uint8_t *parts = input + length;
+        upd_unpack(&d->rom, parts, parts + 49152);
+        memcpy(d->identity, parts + 53248, sizeof d->identity);
+    }
 #endif
     if (!accepted) {
         snes_free(next);
@@ -118,6 +132,19 @@ int load_rom(unsigned length) {
     clear_output();
     return console->cart->type;
 }
+
+#if ST011_STAGE >= 126
+int load_rom(unsigned length) { return load_image(length, false); }
+
+// Probe ABI. The host supplies a verified pair or a generated fixture
+// and its SHA-256 identity after the cartridge in the input buffer.
+int load_st011(unsigned length, unsigned program, unsigned data) {
+    if (length > sizeof input - 53248 - 32) return 0;
+    int result = program == 49152 && data == 4096 ? load_image(length, true) : 0;
+    memset(input + length, 0, 53248 + 32);
+    return result;
+}
+#endif
 
 #if SPC7110 >= 73
 #include "spc7110.h"

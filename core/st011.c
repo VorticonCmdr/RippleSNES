@@ -2,16 +2,23 @@
 #include "st011.h"
 #include <stddef.h>
 
+#if ST011_STAGE == 125
 typedef struct {
     uint8_t status;
 } St011;
+#endif
 
 // Probe only. Capture the first shared RAM and port transactions independently.
 static uint32_t first[4];
 const uint32_t *st011_trace(void) { return first; }
 
 static void reset(Cart *c) {
+#if ST011_STAGE == 125
     *(St011 *)c->deviceState = (St011){0};
+#else
+    St011 *d = c->deviceState;
+    d->cpu = (UpdCpu){0};
+#endif
     for (unsigned i = 0; i < 4; i++) first[i] = 0;
     cart_schedule(c, UINT64_MAX);
 }
@@ -23,7 +30,16 @@ static void sync_board(Cart *c, uint64_t now) {
 
 static void state(Cart *c, StateHandler *sh) {
     St011 *d = c->deviceState;
+#if ST011_STAGE == 125
     sh_handleBytes(sh, &d->status, NULL);
+#else
+    sh_handleByteArray(sh, d->identity, sizeof d->identity);
+    UpdCpu *u = &d->cpu;
+    sh_handleWordArray(sh, u->stack, 16);
+    sh_handleWords(sh, &u->pc, &u->rp, &u->dp, &u->sp, &u->si, &u->so, &u->k, &u->l,
+                   &u->m, &u->n, &u->acc[0], &u->acc[1], &u->tr, &u->trb,
+                   &u->dr, &u->sr, &u->flags[0], &u->flags[1], NULL);
+#endif
 }
 
 static bool port(uint8_t bank, uint16_t a) {

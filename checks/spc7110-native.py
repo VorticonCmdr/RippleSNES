@@ -60,6 +60,8 @@ with TemporaryDirectory() as tmp:
     if version >= 125:
         flags.append(f'-DST011_STAGE={version}')
         sources.append('st011')
+        if version >= 126:
+            sources.append('upd96050')
     test = 'st011' if version >= 125 else 'dsp3' if version >= 115 else 'dsp4' if version >= 106 else 'st010' if version >= 99 else 'obc1' if version >= 90 else 'dsp2' if version >= 84 else 'srtc' if sharp else 'spc7110'
     if 92 <= version < 99:
         script = "import {objects} from './checks/obc1-scene.js';process.stdout.write(objects())"
