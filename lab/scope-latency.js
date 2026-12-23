@@ -1,3 +1,4 @@
+import { program as dsp3Rom } from '../checks/dsp3-rom.js'
 import { program as dsp4Rom, words, data } from '../checks/dsp4-rom.js'
 import { program as cartridge, ram, enable, request } from '../checks/st010-rom.js'
 // Measure pointer dispatch through the first canvas submission that
@@ -10,21 +11,25 @@ import { serve } from './serve.js'
 import { program } from '../checks/obc1-rom.js'
 import { blank } from '../checks/obc1-scene.js'
 import { digest } from '../checks/flight-input.js'
+const repeat = process.argv.includes('--repeat')
 const reverse = process.argv.includes('--reverse')
+const dsp3 = process.argv.includes('--dsp3')
 const dsp4 = process.argv.includes('--dsp4')
 const st010 = process.argv.includes('--st010')
-const root = dsp4 ? 'build/g114' : st010 ? 'build/g105' : 'build/g98'
-const builds = dsp4 ? ['g113', 'g114'] : st010 ? ['g104', 'g105'] : ['g97', 'g98']
+const root = dsp3 ? 'build/g124' : dsp4 ? 'build/g114' : st010 ? 'build/g105' : 'build/g98'
+const builds = dsp3 ? ['g123', 'g124'] : dsp4 ? ['g113', 'g114'] : st010 ? ['g104', 'g105'] : ['g97', 'g98']
 // The ST010 version gates the backdrop on the result of a multiply.
-const rom = dsp4
-  ? dsp4Rom(false, (h) => {
+const rom = dsp3 || dsp4
+  ? (dsp3 ? dsp3Rom : dsp4Rom)(false, (h) => {
       const { write, code, dma } = h
       write(0x2100, 15)
       const loop = code.length
       blank(h)
       write(0x4016, 1)
       write(0x4016, 0)
-      words(h, 0, 15)
+      if (dsp3) write(data, 0)
+      else words(h, 0)
+      words(h, 15)
       code.push(0xad, 22, 64, 41, 1, 0x8f, 0, 128, 48)
       write(data, 0)
       dma(data, 4, 32, 0)
@@ -105,7 +110,7 @@ async function run(build, schedule) {
     })
     await page.waitForSelector('#pause:enabled')
     if (await page.isVisible('#resume')) await page.click('#resume')
-    if (dsp4 || st010) {
+    if (dsp3 || dsp4 || st010) {
       await page.evaluate(() => {
         for (const type of ['keydown', 'keyup'])
           window.addEventListener(
@@ -138,7 +143,7 @@ async function run(build, schedule) {
     for (let i = 0; i < 27; i++) {
       await page.waitForTimeout(70 + ((17 * i) % 39))
       events.length = 0
-      if (dsp4 || st010) await page.keyboard[i & 1 ? 'up' : 'down']('z')
+      if (dsp3 || dsp4 || st010) await page.keyboard[i & 1 ? 'up' : 'down']('z')
       else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
       for (let j = 0; j < 120 && events.length < 2; j++) await page.waitForTimeout(10)
       const a = events.find((v) => v[0] === 'press')
@@ -155,7 +160,7 @@ async function run(build, schedule) {
       ms,
     }
     await writeFile(
-      root + '/chrome-latency-' + build + '-' + thread + (reverse ? '-reverse' : '') + '.json',
+      root + '/chrome-latency-' + build + '-' + thread + (reverse ? '-reverse' : '') + (repeat ? '-repeat' : '') + '.json',
       JSON.stringify(result) + '\n',
     )
     ms.sort((a, b) => a - b)

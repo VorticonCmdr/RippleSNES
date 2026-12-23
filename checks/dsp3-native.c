@@ -16,6 +16,27 @@ static void check(bool pal, bool batch) {
     Snes *s=snes_init();
     assert(snes_loadRom(s,rom,length) && s->cart->type==16);
     free(rom);
+#if DSP3_STAGE >= 124
+    unsigned mapped=0;
+    for (unsigned i=0;i<2048;i++) {
+        unsigned bank=i>>3, address=(i&7)<<13;
+        const BusPage *page=s->cart->pages+i;
+        if (bank==126 || bank==127 || (!(bank&64) && !address)) continue; // WRAM
+        assert(!page->write);
+        if (address<32768 || (bank&0x60)) {
+            assert(!page->read);
+            continue;
+        }
+        mapped++;
+        assert(page->mask==8191 && page->read);
+        for (unsigned j=0;j<=8191;j+=8191) {
+            unsigned offset=((bank&31)<<15)+(address&32767)+j;
+            assert(page->read+j==s->cart->rom+offset);
+            assert(page->read[j]==s->cart->device->read(s->cart,bank,address+j));
+        }
+    }
+    assert(mapped==256);
+#endif
     snes_runCycles(s,64);
     for (unsigned mode=0;mode<2;mode++) {
         snes_write(s,0x420d,mode);
@@ -53,6 +74,17 @@ static void check(bool pal, bool batch) {
         snes_runCycles(s,8);
         assert(snes_read(s,status)==132);
     }
+#endif
+#if DSP3_STAGE >= 124
+    snes_write(s,data,3);
+    snes_runCycles(s,8);
+    snes_write(s,data,63);
+    snes_write(s,data,0);
+    uint64_t event=s->cartEvent;
+    snes_runCycles(s,4);
+    assert(!snes_read(s,status));
+    assert(snes_cpuRead(s,0x808000)==120 && s->cycles==event+2);
+    assert(snes_read(s,status)==128 && snes_read(s,data)==63);
 #endif
     assert(s->cartEvent==UINT64_MAX && !s->cart->irq);
     printf("DSP-3 PAL=%u batch=%u clocks passed\n",pal,batch);

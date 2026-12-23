@@ -45,7 +45,7 @@ static bool valid_phase(const Dsp3 *d) {
         case GROUPS: case NEXT_GROUP: return op==24 && !d->index;
         case PIXELS: return op==24 && d->index<4;
         case PLANES: return op==24 && !(d->index&1) && d->index>=2 && d->index<=6;
-        case CODES: return op==56;
+        case CODES: return op==56 && !d->index;
         case OUTPUTS: return op==56 && d->size && !d->index;
         case REFILL: case RESUME: return op==56 && valid_decoder(d);
         case ORIGIN: return op==62;

@@ -1,3 +1,4 @@
+import { windows as dsp3Windows } from '../checks/dsp3-workloads.js'
 import * as roc from '../checks/roc-input.js'
 import { windows as dsp4Windows } from '../checks/dsp4-workloads.js'
 import { windows as st010Windows } from '../checks/st010-workloads.js'
@@ -39,6 +40,9 @@ const { values, positionals } = parseArgs({
     sdd1: { type: 'boolean' },
     spc: { type: 'boolean' },
     inputs: { type: 'boolean' },
+    dsp3: { type: 'boolean' },
+    gx: { type: 'boolean' },
+    g124: { type: 'boolean' },
     dsp4: { type: 'boolean' },
     gear: { type: 'boolean' },
     g114: { type: 'boolean' },
@@ -73,8 +77,11 @@ const { race, sa1, conversion, g52, component } = values
 if (component && (!values.spc || values.profile || !['colors','both'].includes(component)))
   throw Error('Use --spc --component both or --spc --component colors for an isolated pair')
 const dsp2Workload = values.dsp2 || values.dungeon
+const dsp3 = values.dsp3 || values.gx
+if ((dsp3 || values.g124) && (values.g114 || values.g105 || values.g98 || values.g89 || values.g82 || values.g76 || values.g67 || values.g60 || values.g52 || values.g42 || component || (values.g124 && dsp3)))
+  throw Error('Choose --dsp3 or --gx for G123, --g124 for earlier boards')
 const dsp4 = values.dsp4 || values.gear
-if (values.roc && !values.g114) throw Error('Use --roc with --g114')
+if (values.roc && !values.g114 && !values.g124) throw Error('Use --roc with --g114 or --g124')
 if ((dsp4 || values.g114) && (values.g105 || values.g98 || values.g89 || values.g82 || values.g76 || values.g67 || values.g60 || values.g52 || values.g42 || component || (values.g114 && dsp4)))
   throw Error('Choose --dsp4 or --gear for G113, --g114 for earlier boards')
 if (values.g105 && (values.st010 || component))
@@ -92,10 +99,12 @@ if ([values.g105 || values.st010, values.g98 || (!values.g105 && values.obc1), v
 const sdd1Workload = values.alpha || values.sdd1
 const cx4Workload = values.x2 || values.cx4
 const sa1Workload = sa1 || conversion
-if ([values.dsp4, values.gear, values.roc, values.inputs, values.st010, values.obc1, values.dsp2, values.dungeon, values.sharp, values.daikaijuu, values.league, values.spc, values.alpha, values.sdd1, race, sa1, conversion, values.x2, values.cx4, values.g42].filter(Boolean).length > 1 ||
+if ([values.dsp3, values.gx, values.dsp4, values.gear, values.roc, values.inputs, values.st010, values.obc1, values.dsp2, values.dungeon, values.sharp, values.daikaijuu, values.league, values.spc, values.alpha, values.sdd1, race, sa1, conversion, values.x2, values.cx4, values.g42].filter(Boolean).length > 1 ||
     [values.g60, g52, values.g42, sdd1Workload, values.g67 || cx4Workload].filter(Boolean).length > 1)
   throw Error('Choose one expansion workload')
-const [before, after] = dsp4 ? [113, 114]
+const [before, after] = dsp3 ? [123, 124]
+  : values.g124 ? [114, 124]
+  : dsp4 ? [113, 114]
   : values.g114 ? [105, 114]
   : values.st010 ? [104, 105]
   : values.g105 ? [98, 105]
@@ -124,6 +133,10 @@ if (values.profile) {
     throw Error('Use the G' + before + ' paired build to profile this control')
 }
 function workloadsToRun() {
+  if (dsp3) {
+    assert.equal(positionals.length, values.gx ? 1 : 0)
+    return dsp3Windows(positionals[0])
+  }
   if (dsp4) {
     assert.equal(positionals.length, values.gear ? 1 : 0)
     return dsp4Windows(positionals[0])
@@ -140,7 +153,7 @@ function workloadsToRun() {
     return st010Windows()
   }
   if (values.inputs) {
-    if (!values.g98 && !values.g105 && !values.g114) throw Error('Use --inputs with --g98, --g105 or --g114')
+    if (!values.g98 && !values.g105 && !values.g114 && !values.g124) throw Error('Use --inputs with --g98, --g105, --g114 or --g124')
     return [0, 1, 2].map((ports) => [
       'input-' + ports,
       {
@@ -230,7 +243,7 @@ function workloadsToRun() {
   ]
 }
 const games = workloadsToRun()
-const directPads = dsp4 || values.roc || values.st010 || values.obc1 || values.inputs
+const directPads = dsp3 || dsp4 || values.roc || values.st010 || values.obc1 || values.inputs
 const suffix = values.scalar ? '.wasm' : '-simd.wasm'
 const mode = values.scalar ? 'scalar' : 'simd'
 function bytes(build, name = 'player') {
@@ -361,7 +374,7 @@ for (const engine of values.webview ? ['android'] : values.engines.split(',')) {
         console.log(engine, id, result.summary, result.speedup, result.wins, result.pairs)
         rows.push(result)
       }
-      const window = (values.g114 || values.g105 || values.g98 || values.g89 || values.g76 || values.g82) && values.alpha ? 'alpha-' + id : id
+      const window = (values.g124 || values.g114 || values.g105 || values.g98 || values.g89 || values.g76 || values.g82) && values.alpha ? 'alpha-' + id : id
       const filename = [engine, values.profile || component || 'pair', mode, window].join('-')
       writeFileSync(
         root + '/' + filename + '.json',

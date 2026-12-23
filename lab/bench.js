@@ -42,6 +42,7 @@ const { values } = parseArgs({
     g34: { type: 'boolean' },
     g42: { type: 'boolean' },
     g52: { type: 'boolean' },
+    g124: { type: 'boolean' },
     g114: { type: 'boolean' },
     g105: { type: 'boolean' },
     g98: { type: 'boolean' },
@@ -65,15 +66,15 @@ const { values } = parseArgs({
 const { original, trials, render, reads, scalar, release = 'g12' } = values
 if (values.release !== undefined && (!values.overall || !['g12', 'g18'].includes(release)))
   throw Error('--release requires --overall and takes g12 or g18')
-const pairs = ['g13', 'g14', 'g15', 'g16', 'g17', 'g18', 'g19', 'g26', 'g27', 'g28', 'g29', 'g30', 'g32', 'g34', 'g42', 'g52', 'g60', 'g67', 'g76', 'g82', 'g89', 'g98', 'g105', 'g114'].filter((key) => values[key])
+const pairs = ['g13', 'g14', 'g15', 'g16', 'g17', 'g18', 'g19', 'g26', 'g27', 'g28', 'g29', 'g30', 'g32', 'g34', 'g42', 'g52', 'g60', 'g67', 'g76', 'g82', 'g89', 'g98', 'g105', 'g114', 'g124'].filter((key) => values[key])
 const [pair] = pairs
-const threeBuilds = values.g114 || values.g105 || values.g98 || values.g89 || values.g82 || values.g76 || values.g67 || values.g60 || values.g52 || values.g42
+const threeBuilds = values.g124 || values.g114 || values.g105 || values.g98 || values.g89 || values.g82 || values.g76 || values.g67 || values.g60 || values.g52 || values.g42
 const previous = threeBuilds || values.g34 || values.g32 ? 'g25' : reads ? 'g18' : render ? 'g15' : pair ? 'g' + (Number(pair.slice(1)) - 1) : 'g12'
 const comparePlayback = trials || render || reads || !!pair
 const overall = values.overall || comparePlayback
 if ([trials, render, reads, ...pairs, values.overall].filter(Boolean).length > 1)
   throw Error('Choose one comparison')
-if (scalar && !pair) throw Error('--scalar requires --g13, --g14, --g15, --g16, --g17, --g18, --g19, --g26, --g27, --g28, --g29, --g30, --g32, --g34, --g42, --g52, --g60, --g67, --g76 or --g82 or --g89 or --g98 or --g105 or --g114')
+if (scalar && !pair) throw Error('--scalar requires --g13, --g14, --g15, --g16, --g17, --g18, --g19, --g26, --g27, --g28, --g29, --g30, --g32, --g34, --g42, --g52, --g60, --g67, --g76 or --g82 or --g89 or --g98 or --g105, --g114 or --g124')
 if (values.tag !== undefined && (!pair || !/^[a-z0-9-]+$/.test(values.tag)))
   throw Error('--tag requires a paired benchmark and a lowercase filename label')
 if (values.blank && !trials) throw Error('--blank requires --trials')
@@ -101,6 +102,7 @@ const warmup = 600,
   end = warmup + span * blocks
 function comparison() {
   if (!overall) return matrix(values)
+  if (values.g124) return { root: 'build/g124', variants: ['stock', 'g114', 'g124'], stage: 'overall' }
   if (values.g114) return { root: 'build/g114', variants: ['stock', 'g105', 'g114'], stage: 'overall' }
   if (values.g105) return { root: 'build/g105', variants: ['stock', 'g98', 'g105'], stage: 'overall' }
   if (values.g98) return { root: 'build/g98', variants: ['stock', 'g89', 'g98'], stage: 'overall' }
@@ -172,6 +174,7 @@ if (scalarTrial) console.log('Benchmarking the experimental scalar renderer. G18
 const finalPaths = pair
   ? {
       stock: out + '/' + previous + player,
+      ...(values.g124 && { g114: out + '/g114' + player }),
       ...(values.g114 && { g105: out + '/g105' + player }),
       ...(values.g105 && { g98: out + '/g98' + player }),
       ...(values.g98 && { g89: out + '/g89' + player }),

@@ -130,7 +130,7 @@ transfers, bitmap operations and arithmetic in G83–G86. The [G87
 replay](g87.md) reaches the Hall of Champions and resurrects Iaido
 in Dungeon Master USA. [G88](g88.md) enables the board and validates
 partial transfers across saves. [G89](g89.md) maps fixed ROM pages and
-compares both players. The local player is on G114. GitHub Pages remains
+compares both players. The local player is on G124. GitHub Pages remains
 on G25 pending a separate release decision.
 
 [G90–G98](#obc-1-and-super-scope-roadmap) pair the OBC-1
@@ -151,10 +151,12 @@ read. [G114](g114.md) raised Chrome throughput by 44% in single-player
 and 39% in split screen over G113. The [SD Gundam GX
 check](g106.md) confirms the separate DSP-3 diagnostic.
 
-Next, [G115–G124](#dsp-3-roadmap) target **SD Gundam GX** (Japan).
-The main tests are resuming a compressed stream across partial reads
-and computing movement costs on a hex grid. G114 remains the local
-player until the DSP-3 compatibility checks pass.
+[G115–G124](#dsp-3-roadmap) add experimental DSP-3 support. The
+[Japanese SD Gundam GX replay](g122.md) reaches movement, the opponent
+turn and combat, then returns to the map. [G123](g123.md) resumes
+partial streams and reopens an in-game save. [G124](g124.md) measures
+direct ROM access. On the opponent turn, Chrome increased throughput
+by 46.6% over G123. Movement, combat and timing need hardware checks.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -838,13 +840,13 @@ requires a separate decision.
 
 ## DSP-3 roadmap
 
-**G115–G123 are complete. G124 is planned.** Use the local Japanese revision 0 cartridge
-of **SD Gundam GX** for retail checks from G115 onward. G114 identifies
-DSP-3 and rejects the load without replacing the running cartridge.
-Keep that behavior in the player through G122. Develop the host-visible
-commands in C behind the [G26 cartridge interface](g26.md), using
-isolated scalar and SIMD probes and generated programs. Aim to run the
-game without an external firmware file.
+**G115–G124 are complete locally.** [SD Gundam GX](g122.md) (Japan,
+revision 0) provided the retail checks. G114 through G122 kept the
+previous player’s rejection behavior. The [G123 player](g123.md)
+enables mapper 16 behind the [G26 cartridge interface](g26.md).
+The [implementation](../core/dsp3.c) requires no external firmware.
+See [G122](g122.md) for the signed movement change and the additional
+$00 and $01 commands inferred from combat.
 
 ### Board selection and memory map
 
@@ -904,7 +906,7 @@ report. Require independent hardware evidence for accuracy claims.
 | [G121 · Hex-grid movement](g121.md) | Implement start cell `$3E` and the [multi-phase `$1E` search](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/dsp3.cpp#L591-L963). Exchange cell indices, terrain, costs and resulting weights. | Compare exact traversal order and `$FFFF` phase boundaries. Check hand-computed maps, obstacles, ties, map edges, repeated and expanding radii, changed origins and invalid cell indices. Bound storage and work per step. |
 | [G122 · System integration](g122.md) | Combine decoding, graphics transfers, input, movement and audio in a generated scenario. Replay SD Gundam GX from reset through scenario setup, unit selection, movement, combat and an opponent turn. | Compare port traffic, WRAM, SRAM, PPU transfers, pictures, PCM, sample counts and response to input. Locate the first divergence. Replay identical port traffic against the isolated reference and report observed commands separately from generated coverage. |
 | [G123 · Persistence and compatibility](g123.md) | Enable the verified layout experimentally. Version the device state and expose the raw 8 KiB battery file separately. Add player diagnostics. | Restore across scalar and SIMD mid-word, mid-symbol, between LZ words and during each search phase, including scheduled work. Reject damaged states atomically. Check in-game save and reopen, reset, import/export, rewind, prediction, movies, older states and swaps in Chrome, Firefox and WebKit. |
-| G124 · Profiling and optimization | Profile startup, port polling, decoding, bitplanes, movement searches and retail turns before selecting changes. Preserve each visible access and deadline. | Compare with G123, G114 for existing boards and inputs, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile coverage, disabled overhead, throughput, latency, presentation, size and memory under the [measurement policy](#measurement-policy). |
+| [G124 · Profiling and optimization](g124.md) | Profile startup, port polling, decoding, bitplanes, movement searches and retail turns before selecting changes. Preserve each visible access and deadline. | Compare with G123, G114 for existing boards and inputs, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile coverage, disabled overhead, throughput, latency, presentation, size and memory under the [measurement policy](#measurement-policy). |
 
 Keep ROMs, firmware, saves, captures and traces outside Git and the
 served site. Publication requires a separate decision.

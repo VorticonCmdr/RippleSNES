@@ -182,3 +182,18 @@ test('movies, prediction, rewind, older saves and swaps', () => {
   assert.equal(b.load(image()), 16)
   assert.equal(b.c.battery_size(), 8192)
 })
+
+test('a decoder header cannot resume with an existing table cursor', () => {
+  const rom = program(false, ({ write }) => write(data, 56))
+  for (const file of files) {
+    const p = session(file, rom, probe, 16)
+    p.t.run(0, 0)
+    const clean = p.save()
+    const bytes = Buffer.from(clean.bytes)
+    const pos = bytes.readUInt32LE(8) - record
+    assert.equal(bytes[pos + 4], 16)
+    bytes.writeUInt16LE(1, pos + 8)
+    assert.throws(() => p.restore({ ...clean, bytes }), /Incompatible/)
+    sameState(clean, p.save())
+  }
+})

@@ -189,6 +189,19 @@ the names, then scroll to **Exit** in the shop. The default accelerator
 is SNES **X**. Use save states to keep progress. This cartridge has no
 battery RAM. Timing is approximate and later tracks remain untested.
 
+### Finding a path with the DSP-3
+
+In *SD Gundam GX*, the console asks the cartridge which hexes a unit
+can reach. Our first attempt agreed with the reference emulator and
+both got stuck on the opponent’s turn. Treating negative steps as
+signed numbers let the computer finish its moves. The [local Japanese
+replay](docs/g122.md) now reaches combat and returns to the map.
+
+Press **Start** on the map to open the save menu. Choose a slot with
+**A** and confirm with **X**. The game uses an 8 KiB battery file.
+Support is experimental. Movement costs, combat and timing still need
+verification on hardware.
+
 ### First start in Super Power League 4
 
 The game runs two built-in checks. With a new save, press SNES **A**
@@ -206,7 +219,7 @@ The [toolchain guide](docs/README.md#build-and-play) also covers separate
 
 ```sh
 export WASI_SDK_PATH=/absolute/path/to/wasi-sdk
-npm run g114:build
+npm run g124:build
 npm run start:isolated
 ```
 
@@ -234,7 +247,8 @@ links to the results from each milestone.
   [ares license notice](core/ares.license.txt).
 - [Snes9x](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/seta010.cpp)
   provides a separate [test reference](docs/g101.md) for ST010
-  calculations and [DSP-4 command streams](docs/g107.md). The player
+  calculations, [DSP-4 command streams](docs/g107.md) and [DSP-3 port
+  behavior](docs/g117.md). The player
   contains no Snes9x library.
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their
   [Space Grotesk](web/space-grotesk.license.txt) and

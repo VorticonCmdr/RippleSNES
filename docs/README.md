@@ -111,9 +111,17 @@ and unread bytes across saves. [G114](g114.md) measures fixed ROM
 access. Timing uses a provisional eight-clock delay per command step.
 This layout has no battery RAM and needs no external firmware.
 
+The [DSP-3 roadmap](work-plan.md#dsp-3-roadmap) covers the 1 MiB
+FastROM board with 8 KiB of battery SRAM. [G122](g122.md) follows
+SD Gundam GX (Japan) from reset through automatic combat. [G123](g123.md)
+preserves partial bit fields, command deadlines and movement weights.
+[G124](g124.md) measures fixed ROM access. No external firmware is
+required. Signed movement steps, combat arithmetic and the eight-clock
+delay are provisional.
+
 ## Touch and mouse pointing
 
-Build the current player with `npm run g114:build` and start it with
+Build the current player with `npm run g124:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,
