@@ -3,12 +3,23 @@
 // One command step becomes visible after eight master clocks. This is
 // a compatibility estimate. The Snes9x reference responds synchronously.
 enum { DELAY = 8, MAX_PACKET = 90, MAX_RESULT = 2048 };
-enum Step { COMMAND, START };
+enum Step { COMMAND, START, DISTANCE, BRANCH, UPDATE };
+#if DSP4_STAGE >= 109
+typedef struct {
+    uint32_t x,y,dx,dy,extra;
+    int16_t bottom,top,raster,camera,center,base,old_x,old_y,scroll;
+    int16_t scale,ax,ay,lift,offset,drift,px,py;
+    uint16_t address,lines;
+} Road;
+#endif
 typedef struct {
     uint16_t op, step, used, length, cursor, busy;
     uint8_t input[MAX_PACKET], output[MAX_RESULT];
 #if DSP4_STAGE >= 108
     uint8_t rows[32], high[32], limit, count;
+#endif
+#if DSP4_STAGE >= 109
+    Road road;
 #endif
 } Dsp4;
 
@@ -32,10 +43,17 @@ static void pair(Dsp4 *d, uint32_t v) {
 #include "dsp4_objects.h"
 #endif
 
+#if DSP4_STAGE >= 109
+#include "dsp4_road.h"
+#endif
+
 // There is only one byte stream. An output packet may be followed by a
 // continuation of the current command or by the next opcode.
 static int needed(unsigned op, unsigned step) {
     if (step == COMMAND) return 2;
+#if DSP4_STAGE >= 109
+    if (op == 1 || op == 7) return road_input(op,step);
+#endif
     if (step != START) return -1;
     switch (op) {
         case 0: return 4;
@@ -50,6 +68,9 @@ static int needed(unsigned op, unsigned step) {
 
 static unsigned execute(Dsp4 *d) {
     switch (d->op) {
+#if DSP4_STAGE >= 109
+        case 1: case 7: return road_step(d);
+#endif
 #if DSP4_STAGE >= 108
         case 3: case 5: case 6: case 10: case 11: case 14: case 17:
             objects(d);
