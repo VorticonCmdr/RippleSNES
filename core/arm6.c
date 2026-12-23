@@ -81,6 +81,176 @@ static uint32_t rotate(uint32_t v, unsigned n) {
     return n ? (v >> n) | (v << (32-n)) : v;
 }
 
+static uint32_t shift(uint32_t x, unsigned kind, unsigned n, bool immediate, unsigned *carry) {
+    if (!n) {
+        if (!immediate || !kind) return x;
+        if (kind==3) {
+            uint32_t v=(*carry<<31)|(x>>1);
+            *carry=x&1;
+            return v;
+        }
+        n=32;
+    }
+    switch (kind) {
+    case 0:
+        *carry=n<=32 ? (x>>(32-n))&1 : 0;
+        return n<32 ? x<<n : 0;
+    case 1:
+        *carry=n<=32 ? (x>>(n-1))&1 : 0;
+        return n<32 ? x>>n : 0;
+    case 2:
+        if (n>32) n=32;
+        *carry=(x>>(n-1))&1;
+        return n==32 ? 0u-(x>>31) : (uint32_t)((int32_t)x>>n);
+    default:
+        x=rotate(x,n&31);
+        *carry=x>>31;
+        return x;
+    }
+}
+
+static uint32_t nz(uint32_t v) {
+    return (v & N) | (v ? 0 : Z);
+}
+
+static void alu(Arm6 *a, uint32_t op) {
+    unsigned code=(op>>21)&15, n=(op>>16)&15, d=(op>>12)&15, m=op&15;
+    unsigned carry=!!(a->cpsr & C), shifter=carry;
+    uint32_t x=a->r[n], y, result;
+    if (op & BIT(25)) {
+        unsigned rot=((op>>8)&15)*2;
+        y=rotate(op&255,rot);
+        if (rot) shifter=y>>31;
+    } else {
+        bool reg=op&16;
+        unsigned distance=reg ? a->r[(op>>8)&15]&255 : (op>>7)&31;
+        if (reg) {
+            a->idle=1;
+            if (n==15) x+=4;
+        }
+        y=shift(a->r[m]+(reg && m==15 ? 4 : 0),(op>>5)&3,distance,!reg,&shifter);
+    }
+    unsigned flags=(a->cpsr & V) | (shifter ? C : 0);
+    switch (code) {
+    case 0: case 8: result=x&y; break;
+    case 1: case 9: result=x^y; break;
+    case 12: result=x|y; break;
+    case 13: result=y; break;
+    case 14: result=x&~y; break;
+    case 15: result=~y; break;
+    default: {
+        if (code==3 || code==7) { uint32_t t=x; x=y; y=t; }
+        bool sub=code==2 || code==3 || code==6 || code==7 || code==10;
+        if (sub) y=~y;
+        if (code<5 || code>7) carry=sub;
+        uint64_t sum=(uint64_t)x+y+carry;
+        result=(uint32_t)sum;
+        flags=(sum>>32 ? C : 0) | ((~(x^y) & (x^result) & N) ? V : 0);
+        break;
+    }
+    }
+    if (op & BIT(20)) a->cpsr=(a->cpsr&255) | nz(result) | flags;
+    if (code<8 || code>11) {
+        put(a,d,result);
+        unsigned b=bank(a->cpsr);
+        if (d==15 && (op&BIT(20)) && b) switch_psr(a,a->spsr[b]);
+    }
+}
+
+static void multiply(Arm6 *a, uint32_t op) {
+    unsigned d=(op>>16)&15;
+    uint32_t y=a->r[(op>>8)&15], v=a->r[op&15]*y;
+    a->idle=1;
+    for (unsigned n=8;n<=24;n+=8)
+        if ((y>>n) && (y>>n)!=(UINT32_MAX>>n)) ++a->idle;
+    if (op & BIT(21)) {
+        v+=a->r[(op>>12)&15];
+        ++a->idle;
+    }
+    if (d!=15) a->r[d]=v;
+    if (op & BIT(20)) a->cpsr=(a->cpsr & ~(N|Z))|nz(v);
+}
+
+// Bus operations run on subsequent ticks. A blocked host can observe a
+// partially completed block transfer, including its writeback.
+enum { SINGLE=1, SWAP_READ, SWAP_WRITE, BLOCK };
+
+static void begin_transfer(Arm6 *a, uint32_t op) {
+    unsigned n=(op>>16)&15, d=(op>>12)&15;
+    uint32_t base=a->r[n], offset=op&4095;
+    bool pre=op & BIT(24), up=op & BIT(23);
+    if ((op>>25 & 7)==4) {
+        a->mask=op&65535;
+        unsigned span=a->mask ? 4*__builtin_popcount(a->mask) : 64;
+        if (!a->mask) a->mask=BIT(15);
+        a->end=up ? base+span : base-span;
+        a->address=(up ? base : a->end) + (pre==up ? 4 : 0);
+        a->pending=BLOCK;
+        return;
+    }
+    if (op & BIT(25)) {
+        unsigned carry=!!(a->cpsr&C);
+        offset=shift(a->r[op&15], (op>>5)&3, (op>>7)&31, true, &carry);
+    }
+    a->end=up ? base+offset : base-offset;
+    a->address=pre ? a->end : base;
+    a->value=a->r[d]+(d==15 ? 4 : 0);
+    a->pending=SINGLE;
+}
+
+static uint32_t *transfer_reg(Arm6 *a, unsigned r, bool user) {
+    if (user && r>=8 && r<=14) {
+        unsigned b=bank(a->cpsr);
+        if (b && r>=13) return &a->pair[0][r-13];
+        if (b==1) return &a->alt[r-8];
+    }
+    return &a->r[r];
+}
+
+static void transfer(Arm6 *a, St018Bus *bus) {
+    unsigned op=a->op, n=(op>>16)&15, d=(op>>12)&15, phase=a->pending;
+    bool load=op & BIT(20), byte=op & BIT(22);
+    a->pending=0;
+    if (phase==BLOCK) {
+        unsigned reg=__builtin_ctz(a->mask);
+        bool user=byte && (!load || !(op & BIT(15)));
+        uint32_t *p=transfer_reg(a,reg,user);
+        if (load) {
+            uint32_t v=st018_read(bus,a->address,false,a->fetch);
+            if (reg==15) put(a,reg,v);
+            else *p=v;
+        } else st018_write(bus,a->address,false,*p+(reg==15 ? 4 : 0));
+        if ((op&BIT(21)) && n!=15 && (!load || !(op & BIT(n))))
+            *transfer_reg(a,n,user)=a->end;
+        a->address+=4;
+        a->mask &= a->mask-1;
+        if (a->mask) a->pending=BLOCK;
+        else if (load) {
+            a->idle=1;
+            unsigned b=bank(a->cpsr);
+            if (reg==15 && byte && b) switch_psr(a,a->spsr[b]);
+        }
+        return;
+    }
+    if (phase==SWAP_READ || (phase==SINGLE && load)) {
+        uint32_t word=st018_read(bus,a->address,byte,a->fetch);
+        a->value=byte ? word&255 : rotate(word,8*(a->address&3));
+        if (phase==SWAP_READ) {
+            a->pending=SWAP_WRITE;
+            return;
+        }
+    } else {
+        unsigned m=op&15;
+        uint32_t v=phase==SWAP_WRITE ? a->r[m]+(m==15 ? 4 : 0) : a->value;
+        st018_write(bus,a->address,byte,v);
+    }
+    if (phase==SINGLE && (!(op&BIT(24)) || (op&BIT(21)))) put(a,n,a->end);
+    if (phase==SWAP_WRITE || load) {
+        put(a,d,a->value);
+        a->idle=1;
+    }
+}
+
 static void execute(Arm6 *a, uint32_t op) {
     if (!condition(op>>28,a->cpsr)) return;
     unsigned d=(op>>12)&15, m=op&15, b=bank(a->cpsr);
@@ -98,14 +268,28 @@ static void execute(Arm6 *a, uint32_t op) {
         if (op & BIT(22)) {
             if (b) a->spsr[b]=(a->spsr[b]&~mask) | (v&mask) | 16;
         } else switch_psr(a,(a->cpsr&~mask) | (v&mask) | 16);
-    } else if ((op & 0x0fffffff)==0x01b0f00e) {
-        put(a,15,a->r[14]); // MOVS pc,lr
-        if (b) switch_psr(a,a->spsr[b]);
+    } else if ((op & 0x0fc000f0)==0x00000090) {
+        multiply(a,op);
+    } else if ((op & 0x0fb00ff0)==0x01000090) {
+        a->address=a->r[(op>>16)&15];
+        a->pending=SWAP_READ;
+    } else if ((op & 0x0e000090)==0x90 || (op & 0x0e000010)==0x06000010 ||
+               (op & 0x0c000000)==0 && (op & 0x01900000)==0x01000000) {
+        trap(a,UND,4);
+    } else if ((op>>26 & 3)==0) {
+        alu(a,op);
+    } else if ((op>>26 & 3)==1 || (op>>25 & 7)==4) {
+        begin_transfer(a,op);
     } else trap(a,UND,4);
 }
 
 // One bus or internal cycle. A true result marks an instruction boundary.
 bool arm6_tick(Arm6 *a, St018Bus *bus) {
+    if (a->idle) return --a->idle==0;
+    if (a->pending) {
+        transfer(a,bus);
+        return !a->pending && !a->idle;
+    }
     if (a->fill) a->r[15]+=4;
     a->op=a->decode;
     a->decode=a->fetch;
@@ -115,5 +299,5 @@ bool arm6_tick(Arm6 *a, St018Bus *bus) {
         return false;
     }
     execute(a,a->op);
-    return true;
+    return !a->pending && !a->idle;
 }

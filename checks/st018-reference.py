@@ -17,7 +17,8 @@ with TemporaryDirectory() as tmp:
     objects = []
     for name in ['st018_bus','arm6']:
         obj = out / (name + '.o')
-        subprocess.run([os.environ.get('CC','cc'), *flags, '-c', ROOT / ('core/' + name + '.c'),
+        subprocess.run([os.environ.get('CC','cc'), *flags, *(['-Dst018_read=checked_read', '-Dst018_write=checked_write'] if name == 'arm6' else []),
+                        '-c', ROOT / ('core/' + name + '.c'),
                         '-o', obj], check=True)
         objects.append(obj)
     subprocess.run([os.environ.get('CXX', 'c++'), '-std=c++20', *flags, '-I', out,

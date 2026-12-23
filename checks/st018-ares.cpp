@@ -16,6 +16,24 @@ using b1=Boolean; using boolean=Boolean;
 using u16=uint16_t; using u32=uint32_t;
 #include "arm7tdmi.cpp"
 
+struct Access {
+    uint32_t address, value;
+    bool byte, write;
+    bool operator==(const Access&) const = default;
+};
+static std::vector<Access> seen, expectedBus;
+
+extern "C" uint32_t checked_read(St018Bus *b, uint32_t a, bool byte, uint32_t fetch) {
+    auto v=st018_read(b,a,byte,fetch);
+    seen.push_back({a,v,byte,false});
+    return v;
+}
+
+extern "C" void checked_write(St018Bus *b, uint32_t a, bool byte, uint32_t v) {
+    seen.push_back({a,byte?v&255:v,byte,true});
+    st018_write(b,a,byte,v);
+}
+
 namespace ares {
 struct ARMDSP : ARM7TDMI {
     n8 programROM[131072],dataROM[32768],programRAM[16384];
@@ -30,10 +48,23 @@ struct ARMDSP : ARM7TDMI {
     unsigned clocks;
     void step(u32 n) override { clocks+=n; }
     void sleep() override;
-    n32 get(u32,n32) override;
-    void set(u32,n32,n32) override;
+    n32 rawGet(u32,n32);
+    void rawSet(u32,n32,n32);
+    n32 get(u32 mode,n32 a) override {
+        auto v=rawGet(mode,a);
+        expectedBus.push_back({a,v,!!(mode&Byte),false});
+        return v;
+    }
+    void set(u32 mode,n32 a,n32 v) override {
+        expectedBus.push_back({a,(mode&Byte)?unsigned(v)&255:unsigned(v),!!(mode&Byte),true});
+        rawSet(mode,a,v);
+    }
 };
+#define get rawGet
+#define set rawSet
 #include <coprocessor/armdsp/memory.cpp>
+#undef set
+#undef get
 }
 static ares::ARMDSP ref;
 static St018Bus bus;
@@ -63,5 +94,5 @@ int main() {
     }
     for(unsigned i=0;i<ST018_RAM;i++) assert(bus.ram[i]==ref.programRAM[i]);
     puts("32768 ARM bus comparisons passed");
-    control();
+    control(); arithmetic();
 }
