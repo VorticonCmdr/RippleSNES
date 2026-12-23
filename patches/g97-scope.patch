@@ -1,0 +1,16 @@
+--- a/snes/input.h
++++ b/snes/input.h
+@@ -23,4 +23,5 @@
+   Mouse mouse;
+   Scope scope;
++  unsigned stateOffset;
+ };
+ 
+--- a/snes/input.c
++++ b/snes/input.c
+@@ -32,4 +32,5 @@
+ void input_handleState(Input* input, StateHandler* sh) {
+   // The host appends mouse fields only when a mouse is connected.
++  if(sh->saving) input->stateOffset = sh->offset;
+   sh_handleBytes(sh, &input->type, NULL);
+   sh_handleBools(sh, &input->latchLine, NULL);

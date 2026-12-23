@@ -232,7 +232,13 @@ export function replay(text, identity) {
     ? /^(?:[a-f0-9]{3}|[89ab][a-f0-9]{7}) (?:[a-f0-9]{3}|[89ab][a-f0-9]{7})$/i
     : /^[a-f0-9]{3} [a-f0-9]{3}$/i
   for (const [i, line] of lines.entries()) {
-    if (!pattern.test(line)) throw Error('Invalid input on frame ' + (i + 1))
+    // Scope words are valid only on P2. YY is a presented line and
+    // the two reserved bits and noise bit must be clear.
+    const scope =
+      identity.nativeScope &&
+      identity.nativeMouse &&
+      /^(?:[a-f0-9]{3}|[89ab][a-f0-9]{7}) 40[0-9a-e][a-f0-9]{4}[02]$/i.test(line)
+    if (!scope && !pattern.test(line)) throw Error('Invalid input on frame ' + (i + 1))
     const [first, second] = line.split(' ')
     masks[2 * i] = parseInt(first, 16)
     masks[2 * i + 1] = parseInt(second, 16)

@@ -75,6 +75,9 @@ static unsigned base_size(void) {
 // before the sample phase so truncation cannot mimic a pad save. LakeSnes
 // serializes device type, buttons and latch level in the base state.
 enum { MOUSE_BLOCK = 24 };
+#if OBC1 >= 97
+#include "scope_state.h"
+#endif
 static void mouse_record(Mouse *m, uint8_t *p, bool loading) {
     if (loading) {
         memcpy(&m->report, p, 4);
@@ -118,6 +121,12 @@ unsigned save_state(void) {
     if (mouse_ports()) {
         memcpy(extra, "MSE1", 4);
         mouse_record(&console->input1->mouse, extra + 4, false);
+#if OBC1 >= 97
+        if (mouse_ports() & 4) {
+            memcpy(extra, "SCP1", 4);
+            scope_save(&console->input2->scope, extra + 14);
+        } else
+#endif
         mouse_record(&console->input2->mouse, extra + 14, false);
         extra += MOUSE_BLOCK;
     }
@@ -132,11 +141,22 @@ static bool restore(unsigned length) {
     uint8_t *extra = input + lake_size;
 #ifdef SNES_MOUSE
     bool extended = length != base;
+#if OBC1 >= 97
+    Scope gun={0};
+    if ((extended && length!=base+MOUSE_BLOCK) || !controller_state(&gun,extra,extended)) return false;
+    if (console->cart->type==13) {
+        uint64_t event;
+        memcpy(&event,input+lake_size-9,8);
+        if (event!=UINT64_MAX || input[lake_size-1]) return false;
+    }
+    if (extended) extra+=MOUSE_BLOCK;
+#else
     if (extended) {
         if (length != base + MOUSE_BLOCK || memcmp(extra, "MSE1", 4) ||
             extra[12] > 2 || extra[13] > 3 || extra[22] > 2 || extra[23] > 3) return false;
         extra += MOUSE_BLOCK;
     }
+#endif
 #else
     if (length != base) return false;
 #endif
@@ -169,11 +189,18 @@ static bool restore(unsigned length) {
 #ifdef SNES_MOUSE
     if (extended) {
         mouse_record(&console->input1->mouse, input + lake_size + 4, true);
+#if OBC1 >= 97
+        if (mouse_ports() & 4) console->input2->mouse=(Mouse){0};
+        else
+#endif
         mouse_record(&console->input2->mouse, input + lake_size + 14, true);
     } else {
         console->input1->mouse = console->input2->mouse = (Mouse){0};
         connect_mice(0);
     }
+#if OBC1 >= 97
+    console->input2->scope=gun;
+#endif
 #endif
     return true;
 }

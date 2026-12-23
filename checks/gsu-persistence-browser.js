@@ -1,3 +1,4 @@
+import { storageRom as obc1Rom } from './obc1-rom.js'
 import { swaps } from './dsp2-browser.js'
 import { storageRom as dsp2Rom } from './dsp2-rom.js'
 import { clocks } from './srtc-browser.js'
@@ -18,14 +19,15 @@ async function exercise(browser, pal, model = 0, layout) {
   const sa1 = layout?.sa1
   const cx4 = layout?.cx4
   const sdd1 = layout?.sdd1
+  const obc1 = layout?.obc1
   const dsp2 = layout?.dsp2
   const sharp = layout?.sharp
   const spc = layout?.spc
-  const name = dsp2 ? 'DSP-2' : sharp ? 'S-RTC' : spc ? (spc===4 ? 'SPC7110 with RTC' : 'SPC7110') : sdd1 ? 'S-DD1' : cx4 ? 'CX4' : sa1 ? 'SA-1' : layout
+  const name = obc1 ? 'OBC-1' : dsp2 ? 'DSP-2' : sharp ? 'S-RTC' : spc ? (spc===4 ? 'SPC7110 with RTC' : 'SPC7110') : sdd1 ? 'S-DD1' : cx4 ? 'CX4' : sa1 ? 'SA-1' : layout
     ? 'DSP-1 · ' + ['', 'Small LoROM', 'Large LoROM', 'HiROM'][layout.model]
     : 'Super FX · ' + (model ? 'GSU-' + model : 'MARIO')
   const battery = layout?.ram ? 1024 << layout.ram : 0
-  const cartridge = (region) => dsp2 ? dsp2Rom(region) : sharp ? sharpRom(region) : spc ? spcRom(region,spc) : sdd1 ? sdd1Rom(region, !!battery) : cx4 ? cx4Rom(region, layout.split) : sa1 ? storageRom(region, !!battery) : layout ? portRom(layout, region) : model
+  const cartridge = (region) => obc1 ? obc1Rom(region) : dsp2 ? dsp2Rom(region) : sharp ? sharpRom(region) : spc ? spcRom(region,spc) : sdd1 ? sdd1Rom(region, !!battery) : cx4 ? cx4Rom(region, layout.split) : sa1 ? storageRom(region, !!battery) : layout ? portRom(layout, region) : model
     ? variant(concurrent(region, model === 1 ? 10 : 11), { ram: 6 })
     : concurrent(region)
   const page = await browser.newPage()
@@ -67,7 +69,7 @@ async function exercise(browser, pal, model = 0, layout) {
     await click('tools')
     await page.waitForSelector('#playback[open]')
     assert.equal(await page.isVisible('#exportRam'), !!battery)
-    if (layout) assert.match(await page.textContent('#expansions'), dsp2 ? /DSP-2/ : sharp ? /S-RTC/ : spc ? /SPC7110/ : sdd1 ? /S-DD1/ : cx4 ? /CX4/ : sa1 ? /SA-1/ : /DSP-1/)
+    if (layout) assert.match(await page.textContent('#expansions'), obc1 ? /OBC-1/ : dsp2 ? /DSP-2/ : sharp ? /S-RTC/ : spc ? /SPC7110/ : sdd1 ? /S-DD1/ : cx4 ? /CX4/ : sa1 ? /SA-1/ : /DSP-1/)
   }
   async function exported() {
     const [download] = await Promise.all([page.waitForEvent('download'), click('exportRam')])
@@ -154,7 +156,7 @@ async function exercise(browser, pal, model = 0, layout) {
       const expected = Buffer.alloc(battery, 0x37)
       // SA-1 writes both endpoints before frame one. The DSP-1
       // cartridge waits for the next VBlank to finish its transfer.
-      if (dsp2 || sa1 || sdd1 || spc || sharp) {
+      if (obc1 || dsp2 || sa1 || sdd1 || spc || sharp) {
         expected[0] = 0x5a
         expected[battery - 1] = 0xa5
       }
@@ -181,7 +183,7 @@ async function exercise(browser, pal, model = 0, layout) {
       await page.setInputFiles('#rom', {
         name: 'invalid.sfc', buffer: invalid, mimeType: 'application/octet-stream',
       })
-      await page.locator('#error').filter({ hasText: dsp2 ? 'Unsupported DSP-2 layout' : sharp ? 'Unsupported S-RTC layout' : spc ? 'Unsupported SPC7110 layout' : sdd1 ? 'Unsupported S-DD1 layout' : cx4 ? 'Unsupported CX4 layout' : sa1 ? 'Unsupported SA-1 layout' : 'Unsupported DSP-1 layout' }).waitFor()
+      await page.locator('#error').filter({ hasText: obc1 ? 'Unsupported OBC-1 layout' : dsp2 ? 'Unsupported DSP-2 layout' : sharp ? 'Unsupported S-RTC layout' : spc ? 'Unsupported SPC7110 layout' : sdd1 ? 'Unsupported S-DD1 layout' : cx4 ? 'Unsupported CX4 layout' : sa1 ? 'Unsupported SA-1 layout' : 'Unsupported DSP-1 layout' }).waitFor()
       assert.equal(await frame(), 3)
     }
     assert.deepEqual(errors, [])
@@ -199,6 +201,10 @@ try {
   for (const engine of (process.env.RIPPLE_ENGINES || 'chrome').split(',')) {
     const browser = await launch(engine, 'build/g32')
     try {
+      if (process.argv.includes('--obc1')) {
+        for (const pal of [false,true]) await exercise(browser, pal, 0, { obc1: true, ram: 3 })
+        continue
+      }
       if (process.argv.includes('--dsp2')) {
         await swaps(browser, url)
         for (const pal of [false,true]) await exercise(browser, pal, 0, { dsp2: true, ram: 5 })

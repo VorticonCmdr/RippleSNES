@@ -338,6 +338,8 @@ async function prepare() {
       'Star Fox USA 1.2, Doom USA 1.0, Super Mario Kart USA 1.0, Kirby Super Star USA 1.0, ' +
       'Mega Man X2 USA 1.0 and Street Fighter Alpha 2 USA 1.0. Timing may differ. ' +
       'Mega Man X3 and Star Ocean are untested. <a href="ares.license.txt">ares license</a>.'
+    if (document.documentElement.hasAttribute('data-scope'))
+      $('expansions').append(' Experimental OBC-1 and Super Scope support has generated tests only. Select Super Scope on port 2.')
     if (document.documentElement.hasAttribute('data-dsp2'))
       $('expansions').append(' Experimental DSP-2 support covers the opening of Dungeon Master USA. Command timing is approximate.')
     if (document.documentElement.hasAttribute('data-srtc'))
@@ -708,6 +710,8 @@ async function load(file, record = recordingMode, recordPorts) {
         throw Error('Unsupported CX4 layout. Expected 1.5 or 2 MiB LoROM with a CX4 header and no battery RAM.')
       if (chip === 'SA-1' && document.documentElement.hasAttribute('data-sa1'))
         throw Error('Unsupported SA-1 layout. Check the ROM size, mapping mode and BW-RAM header.')
+      if (chip === 'OBC1' && document.documentElement.hasAttribute('data-scope'))
+        throw Error('Unsupported OBC-1 layout. Expected 2 MiB LoROM and 8 KiB of battery RAM.')
       if (chip === 'DSP-2' && document.documentElement.hasAttribute('data-dsp2'))
         throw Error('Unsupported DSP-2 layout. Expected 1 MiB LoROM and 32 KiB of battery RAM.')
       if (chip === 'DSP-1' && document.documentElement.hasAttribute('data-dsp1'))
@@ -746,6 +750,7 @@ async function load(file, record = recordingMode, recordPorts) {
         file,
         recording: record,
         nativeMouse: !!nativeMouse,
+        nativeScope: document.documentElement.hasAttribute('data-scope'),
       })
     }
     capture?.begin(file.name, digest, mapper, pal, bytes)
@@ -757,7 +762,7 @@ async function load(file, record = recordingMode, recordPorts) {
         ? 'Super FX · experimental'
         : 'Super FX · board only'
     const dsp1 = 'DSP-1 · ' + ['', 'Small LoROM', 'Large LoROM', 'HiROM'][model]
-    const map = ['', 'LoROM', 'HiROM', 'ExHiROM', 'ExLoROM', superFX, dsp1, 'SA-1', 'CX4', 'S-DD1', model === 4 ? 'SPC7110 with RTC' : 'SPC7110', 'S-RTC', 'DSP-2'][mapper]
+    const map = ['', 'LoROM', 'HiROM', 'ExHiROM', 'ExLoROM', superFX, dsp1, 'SA-1', 'CX4', 'S-DD1', model === 4 ? 'SPC7110 with RTC' : 'SPC7110', 'S-RTC', 'DSP-2', 'OBC-1'][mapper]
     $('region').textContent = map + (pal ? ' · PAL' : ' · NTSC')
     await start()
     if (warning) error(warning)

@@ -3,7 +3,7 @@ import { readFile, mkdtemp, cp, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { launch } from '../lab/engine.js'
 import { serve } from '../lab/serve.js'
-import { probe, program } from './obc1-rom.js'
+import { probe, program, stage } from './obc1-rom.js'
 import { objectVideo, blank } from './obc1-scene.js'
 
 // Keep the actual presenter, controls and worker. Observe only completed
@@ -154,10 +154,56 @@ async function exercise(browser, engine, schedule) {
     await more()
     assert.equal(await key(32).getAttribute('aria-pressed'), 'false')
     assert.ok(!(await page.isVisible('#sight')))
+    if (stage >= 97) {
+      if (!mobile && engine === 'chrome') await click('fullscreen')
+      await click('tools')
+      await click('saveState')
+      await page.waitForSelector('#toolMessage:text("Saved frame")')
+      await page.click('#devices summary')
+      await page.selectOption('#port2', 'pad')
+      await page.waitForSelector('#deviceStatus:text("Two pads")')
+      await page.click('#devices summary')
+      await click('loadState')
+      await page.waitForSelector('#toolMessage:text("Loaded frame")')
+      assert.equal(await page.inputValue('#port2'), 'scope')
+      await click('recordMovie')
+      await click('confirmAction')
+      await page.waitForSelector('#status:text("Recording")', { state: 'attached' })
+      await more()
+      await target(128, 112, mobile ? 'touch' : 'mouse')
+      await more()
+      await more()
+      await click('pause')
+      await page.waitForSelector('#step:enabled')
+      const [download] = await Promise.all([page.waitForEvent('download'), click('saveReplay')])
+      const data = await readFile(await download.path())
+      const lines = JSON.parse(data)[0].inputs.trim().split('\n')
+      assert.ok(lines.every((line) => /^000 40[0-9a-f]{6}$/.test(line)))
+      assert.ok(lines.some((line) => line.endsWith('80')))
+      await page.reload()
+      await page.waitForSelector('#choose:enabled')
+      await page.setInputFiles('#rom', {
+        name: 'grid.sfc',
+        mimeType: 'application/octet-stream',
+        buffer: grid(mode),
+      })
+      await page.waitForSelector('#pause:enabled')
+      if (await page.isVisible('#resume')) await click('resume')
+      await more()
+      await click('tools')
+      await page.waitForSelector('#playback[open]')
+      await page.setInputFiles('#movieFile', {
+        name: 'scope.json',
+        mimeType: 'application/json',
+        buffer: data,
+      })
+      await page.waitForSelector('#resume:text("Replay again")')
+      assert.equal(await page.isVisible('#scopeKeys'), false)
+    }
     assert.deepEqual(errors, [])
     console.log(engine, schedule, 'Scope grid passed')
   } catch (e) {
-    console.error(engine, schedule, log.slice(-6), errors, await page.textContent('#error'))
+    console.error(engine, schedule, log.slice(-6), errors, await page.textContent('#error'),await page.textContent('#toolMessage'),await page.textContent('#status'),await page.textContent('#resume'))
     throw e
   } finally {
     await page.close()

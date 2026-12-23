@@ -16,6 +16,8 @@ with TemporaryDirectory() as tmp:
         patches.append('g93-scope')
     if version >= 94:
         patches.append('g94-scope')
+    if version >= 97:
+        patches.append('g97-scope')
     core, flags = prepare(Path(tmp), True, True, shortcuts=True, mapped_reads=True,
                           extra_patches=patches)
     flags += ['-D' + flag for flag in (

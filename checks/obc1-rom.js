@@ -12,3 +12,15 @@ export function image(pal = false, plain = false) {
 }
 export const program = (pal, assemble, plain = false) =>
   host(2, pal, assemble, image(pal, plain), 0)
+
+export function storageRom(pal = false) {
+  const rom = program(pal, ({ write, code }) => {
+    write(0x6000, 0x5a)
+    write(0x7fff, 0xa5)
+    code.push(0x4c, 0, 0x80)
+  })
+  rom.copy(rom, 0x100, 0, 0x100)
+  rom.set([0, 0x81], 0x7ffc)
+  rom.set(cartridge().subarray(0, 0x100), 0)
+  return rom
+}
