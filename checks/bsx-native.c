@@ -46,11 +46,42 @@ static void boot(Snes *s) {
         assert(snes_read(s,0x105fff+(b<<16))==b+17);
     }
 }
+static void remap(Snes *s) {
+    Bsx *d=s->cart->deviceState;
+    for(unsigned i=0;i<32;i++) d->flash[0x8000+i]=i+1;
+    snes_write(s,0x075fff,0);
+    snes_write(s,0x0e5000,0);
+    for(unsigned pass=0;pass<2;pass++) {
+        if (pass) snes_write(s,0x0e5fff,0x80);
+        assert(snes_read(s,0x075000)==(pass?0:128));
+        assert(snes_cpuRead(s,0x8000)==(pass?1:0x78));
+        assert(snes_read(s,0x808000)==0x78);
+        // DMA from the switchable window to WRAM.
+        snes_write(s,0x2181,0); snes_write(s,0x2182,0); snes_write(s,0x2183,0);
+        snes_write(s,0x4300,0); snes_write(s,0x4301,0x80);
+        snes_write(s,0x4302,0); snes_write(s,0x4303,0x80); snes_write(s,0x4304,0);
+        snes_write(s,0x4305,32); snes_write(s,0x4306,0);
+        snes_write(s,0x420b,1);
+        snes_cpuIdle(s,false); snes_cpuIdle(s,false);
+        assert(s->ram[0]==(pass?1:0x78) && s->ram[31]==(pass?32:0));
+        snes_write(s,0x420c,2);
+        snes_write(s,0x4310,0);
+        snes_write(s,0x4311,0x80);
+        DmaChannel *q=&s->dma->channel[1];
+        q->repCount=127; q->doTransfer=true; q->aBank=0; q->tableAdr=0x8000;
+        s->dma->hdmaRunRequested=true;
+        snes_cpuIdle(s,false);
+        assert(s->ram[32]==(pass?1:0x78));
+        snes_write(s,0x420c,0);
+    }
+    snes_reset(s,true);
+}
 int main(void) {
     for(int i=0;i<2;i++) {
         fast=i;
         Snes *s=machine();
         boot(s);
+        remap(s);
         snes_free(s);
         printf("BS-X clock mode %d passed\n",i);
     }

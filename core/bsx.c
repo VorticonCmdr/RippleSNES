@@ -13,6 +13,7 @@ static uint8_t read_board(Cart *c,uint8_t bank,uint16_t a) {
     Bsx *d=c->deviceState;
     Window w=mcc_window(d->map.active,((unsigned)bank<<16)|a);
     switch (w.owner) {
+    case MCC_PACK: if (d->inserted) return d->flash[w.offset]; break;
     case MCC_ROM: return c->rom[w.offset];
     case MCC_SAVE: return c->ram[w.offset];
     case MCC_PSRAM: return d->psram[w.offset];
@@ -24,6 +25,7 @@ static void write_board(Cart *c,uint8_t bank,uint16_t a,uint8_t v) {
     Bsx *d=c->deviceState;
     Window w=mcc_window(d->map.active,((unsigned)bank<<16)|a);
     switch (w.owner) {
+    case MCC_PORT: mcc_write(&d->map,w.offset,v); break;
     case MCC_SAVE: c->ram[w.offset]=v; break;
     case MCC_PSRAM: d->psram[w.offset]=v; break;
     }
