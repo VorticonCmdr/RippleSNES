@@ -1,3 +1,6 @@
+#ifdef ST011_STAGE
+#include "st011.h"
+#endif
 #ifdef DSP3_STAGE
 #include "dsp3.h"
 #endif
@@ -40,6 +43,10 @@
 // Only a winning expansion header reaches this registry. Keep unsupported
 // boards rejected until a device has its own admission checks and tests.
 const CartDevice *cart_device(const uint8_t *header, unsigned offset, unsigned length) {
+#ifdef ST011_STAGE
+    if (header[0x16] == 0xf6 && header[0x17] == 9)
+        return st011_board(header, offset, length);
+#endif
 #ifdef ST010
     if (header[0x16] == 0xf6)
         return st010_board(header, offset, length);

@@ -922,7 +922,7 @@ served site. Publication requires a separate decision.
 
 ## ST011 roadmap
 
-**G125–G134 are planned.** Target [Hayazashi Nidan Morita Shougi](https://snescentral.com/chips.php?chiptype=ST011)
+**G125 is complete. G126–G134 are planned.** Target [Hayazashi Nidan Morita Shougi](https://snescentral.com/chips.php?chiptype=ST011)
 (Japan, revision 0). Run the chip's own shogi program on a reusable
 µPD96050 interpreter. Keep the existing [ST010 implementation](../core/st010.c)
 and its firmware-free loading path unchanged. A future test adapter
@@ -980,7 +980,7 @@ accuracy claims.
 
 | Step | Work | Evidence to advance |
 | --- | --- | --- |
-| G125 · Board detection and memory mapping | Add an isolated ST011 device behind the [G26 interface](g26.md). Trace reset to the first chip access. | Repeat G124 rejection checks. Exercise copier prefixes, malformed headers, FastROM, mirrors, open bus, WRAM priority, CPU and DMA crossings and safe swaps. Recheck ST010 and ST018 selection. |
+| [G125 · Board detection and memory mapping](g125.md) | Add an isolated ST011 device behind the [G26 interface](g26.md). Trace reset to the first chip access. | Repeat G124 rejection checks. Exercise copier prefixes, malformed headers, FastROM, mirrors, open bus, WRAM priority, CPU and DMA crossings and safe swaps. Recheck ST010 and ST018 selection. |
 | G126 · Firmware loading and test harness | Define the local file pair, a separate generated test input and an instruction trace shared with the reference harness. | Verify byte order and first and last words. Reject missing, truncated, swapped, mismatched and ST010 files atomically. Run generated fixtures without private files. |
 | G127 · Instruction execution and control flow | Implement reset, registers, fetch, decode, immediate loads, conditional jumps, calls and returns. | Compare the program counter, stack and registers after each instruction. Cover taken and untaken branches, page boundaries, wraparound and reset during execution. |
 | G128 · Arithmetic and parallel operations | Implement both accumulators, flags, multiplier, shifts, data addressing and simultaneous register transfers. | Check signed extremes, carry, overflow, product latency, pointer updates, ROM and RAM boundaries and instructions that read and write the same register. Compare complete instruction traces. |
