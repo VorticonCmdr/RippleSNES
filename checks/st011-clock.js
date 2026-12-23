@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { files, session, sameState } from './gsu-session.js'
-import { cartridge } from './cartridge.js'
 import { fixture, install, ld, jp, program, wram } from './st011-rom.js'
 
 const root = 'build/g' + (process.env.RIPPLE_ST011 || 130) + '/probe'
@@ -10,7 +9,6 @@ const pair = fixture([
 ])
 for (const pal of [false,true]) for (const file of files) {
   test(file + ' ST011 CPU and DMA handshake PAL=' + pal, () => {
-    const p = session(file, cartridge(), root, 1)
     const rom = program(pal, ({read,write,dma}) => {
       read(0x600001,0)
       read(0x600000,1)
@@ -22,7 +20,7 @@ for (const pal of [false,true]) for (const file of files) {
       dma(0x600000,1,6)
       read(0x600001,7)
     })
-    assert.equal(install(p.c, rom, pair),17)
+    const p = session(file, rom, root, 17, c => install(c,rom,pair))
     p.t.run(0,0)
     assert.deepEqual([...wram(p,0,8)], [128,52,144,52,103,132,149,4])
     const first = p.save()

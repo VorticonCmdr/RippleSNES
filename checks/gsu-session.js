@@ -6,7 +6,7 @@ import { playback } from '../web/playback.js'
 export const site = process.env.RIPPLE_SITE || 'build/site'
 export const files = ['player.wasm', 'player-simd.wasm']
 
-export function session(file, rom, root = site, mapper = 5) {
+export function session(file, rom, root = site, mapper = 5, initialize) {
   const wasm = new WebAssembly.Module(readFileSync(root + '/' + file))
   assert.deepEqual(WebAssembly.Module.imports(wasm), [])
   const c = new WebAssembly.Instance(wasm).exports
@@ -14,7 +14,7 @@ export function session(file, rom, root = site, mapper = 5) {
     new Uint8Array(c.memory.buffer, c.rom_buffer(), bytes.length).set(bytes)
     return c.load_rom(bytes.length)
   }
-  assert.equal(load(rom), mapper)
+  assert.equal(initialize ? initialize(c, rom) : load(rom), mapper)
   const t = playback(c)
   const video = () => Buffer.from(
     c.memory.buffer, c.framebuffer(), 4 * c.frame_width() * c.frame_height(),
