@@ -33,6 +33,14 @@ static void bus_map(Cart *cart) {
             // ports and devices with changing bus grants on the decoder.
             if (cart->type == 6) p->read = dsp1_rom_page(cart, bank, addr);
 #endif
+#if SRTC >= 82
+            // Sharp ExHiROM is immutable after expansion. Leave all low
+            // system pages (including SRAM and serial ports) on the bus.
+            if (cart->type == 11 && !low) {
+                unsigned base = bank & 0x80 ? 0 : 0x400000;
+                p->read = cart->rom + base + ((bank & 63) << 16) + addr;
+            }
+#endif
             continue;
 #endif
         } else if (bus_lorom(cart) && cart->ramSize && addr < 0x8000 &&

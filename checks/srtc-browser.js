@@ -48,7 +48,9 @@ export async function clocks(browser, url) {
       }
       check(rejected && t.action('save').bytes.every((v, i) => v === state.bytes[i]), 'bad restore')
       t.action('movie', new Uint16Array(2))
-      check(new Uint8Array(c.memory.buffer, c.rtc_buffer(), 13)[11] === 10, 'movie calendar')
+      const epoch = [0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 10, 6]
+      const digits = new Uint8Array(c.memory.buffer, c.rtc_buffer(), 13)
+      check(digits.every((v, i) => v === epoch[i]), 'movie calendar')
       check(!new Uint8Array(c.memory.buffer, c.battery_buffer(), 8192).some(Boolean), 'movie SRAM')
       t.run(0, 0)
       check(!t.changed(), 'movie persisted')

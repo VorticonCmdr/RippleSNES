@@ -1,9 +1,14 @@
+import { sound } from '../lab/suite.js'
 import { program } from './srtc-rom.js'
 
 // The WRAM report contains the 15 clock nibbles and the latched B button.
 // At each VBlank the seconds digit and the pad independently change CGRAM.
 export function scene(mode = 'play') {
-  return program(false, ({ code, read, write, dma }) => {
+  return program(false, ({ code, read, write }) => {
+    if (mode === 'audio') {
+      const upload = sound(true)
+      code.push(...upload.subarray(0, upload.indexOf(Buffer.from([0x80, 0xfe]))))
+    }
     write(0x2100, 128)
     write(0x2105, 1)
     write(0x4016, 1)

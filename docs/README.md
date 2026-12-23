@@ -72,9 +72,16 @@ decompression and DMA. Super Power League 4 Japan revision 0 passed
 its diagnostics and reached batting. The 3 and 5 MiB layouts have
 generated coverage only. See the [first-start instructions](../README.md#first-start-in-super-power-league-4).
 
+The [S-RTC roadmap](work-plan.md#s-rtc-roadmap) covers the standalone
+Sharp clock on the 5 MiB ExHiROM board. The [Japanese retail replay](g80.md)
+passes date setup and reaches the cave. Snes9x reports 25 extra seconds
+on the first clock read. Later events remain untested. [G81](g81.md)
+keeps the Sharp and Epson save formats separate. [G82](g82.md) maps
+the fixed ROM pages and measures setup and gameplay separately.
+
 ## Touch and mouse pointing
 
-Build the current player with `npm run g76:build` and start it with
+Build the current player with `npm run g82:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,
@@ -539,9 +546,10 @@ To serve the isolated comparison build, also set
   [HG51B reference](g54.md) for CX4 instructions. [G62](g62.md) also uses
   the ares S-DD1 decoder for independent checks. The SPC7110 decoder,
   register behavior and Epson clock also draw on this revision.
+  [G78](g78.md) checks the Sharp serial protocol against ares.
   Super FX builds include the [ares notice](../core/ares.license.txt).
 - [Snes9x](https://github.com/snes9xgit/snes9x/tree/e466fef5b122825090097eb78370638d554fd492)
-  is the optional external reference for G31–G34, G36–G50, G53, G58, G65 and G74. It has its own
+  is the optional external reference for G31–G34, G36–G50, G53, G58, G65, G74 and G78–G80. It has its own
   [license](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/LICENSE)
   and is built separately for local tests. No Snes9x code ships in the player.
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their

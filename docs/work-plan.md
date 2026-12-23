@@ -122,7 +122,10 @@ batting throughput rose 51% on Chrome, 42% on WebKit and 40% on the
 Android emulator. Firefox gained 10% and 32% across two runs.
 The [S-RTC roadmap](#s-rtc-roadmap) adds the standalone Sharp clock.
 Daikaijuu Monogatari II passes setup and reaches the waterfall cave.
-The local player is on G81. GitHub Pages remains on G25.
+[G82](g82.md) maps fixed ROM pages. Cave throughput improved by
+50% in Chrome, 57% in Firefox, 41% in WebKit and 73% on an Android
+emulator compared with G81. The local player is on G82. GitHub Pages
+remains on G25.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -487,7 +490,7 @@ The vendor snapshot is unchanged. Publication requires a separate decision.
 
 ## S-RTC roadmap
 
-**G77–G81 are complete. G82 is planned.** The experimental player
+**G77–G82 are complete locally.** The experimental player
 accepts the Japanese release of **Daikaijuu Monogatari II** on the
 [SHVC-LJ3R-01 board](https://snescentral.com/pcbboards.php?chip=SHVC-LJ3R-01).
 G77–G80 used isolated probes. The [retail comparison](g80.md)
@@ -522,7 +525,7 @@ movies follow the emulated timeline. Host time stays outside Wasm.
 | [G79 · Calendar and timing](g79.md) | Implement month and century encoding, weekday calculation, calendar rollover and fractional master-clock accumulation. | Check midnight, month ends, leap days, 1999–2000, 2100 and a tick during a serial transfer. Compare stepped and batched clocks on generated NTSC and PAL inputs. |
 | [G80 · System integration](g80.md) | Run a generated cartridge that sets the clock, polls it and changes the display at a deadline. Replay startup, time setup, a timed event and gameplay on a local Japanese cartridge when available. | Compare register traces, WRAM, pictures, PCM, event frames and input response with pinned references. Locate first differences and record revision and retail coverage separately. |
 | [G81 · Persistence and compatibility](g81.md) | Version and validate Sharp state, including partial transfers and fractional time. Generalize browser clock storage, preserve existing Epson saves and keep `.srm` exports SRAM-only. Enable the verified layout experimentally in the local player. | Restore across scalar and SIMD mid-transaction. Test corrupt saves, backwards host time, reopen, rewind, prediction, movies and swaps among Sharp, Epson and clock-free boards in Chrome, Firefox and WebKit. Confirm SRAM and calendar isolation. |
-| G82 · Profiling and optimization | Measure startup, clock polling, idle time and active play separately. Profile before optimizing and repeat correctness checks after each change. | Compare changes against G81. Use G76 for existing boards including SPC7110 and G25 for ordinary cartridges. Report desktop and mobile coverage, mean, p95, worst frames, presentation, audio, size and memory under the [measurement policy](#measurement-policy). |
+| [G82 · Profiling and optimization](g82.md) | Measure startup, clock polling, idle time and active play separately. Profile before optimizing and repeat correctness checks after each change. | Compare changes against G81. Use G76 for existing boards including SPC7110 and G25 for ordinary cartridges. Report desktop and mobile coverage, mean, p95, worst frames, presentation, audio, size and memory under the [measurement policy](#measurement-policy). |
 
 Only the local replay harness identifies the retail image by digest.
 Keep cartridges, saves, traces and screenshots out of Git and the

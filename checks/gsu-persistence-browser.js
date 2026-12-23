@@ -44,22 +44,20 @@ async function exercise(browser, pal, model = 0, layout) {
     })
     await page.waitForSelector('#region:text("' + name + ' · ' + (region ? 'PAL' : 'NTSC') + '")')
     await page.waitForSelector('#pause:enabled')
-    // A delayed AudioContext interruption can pause after autoplay starts.
-    // Wait for either outcome and explicitly unlock audio on a visible tab.
-    await page.bringToFront()
-    // Let autoplay settle before treating the initial paused state as
-    // an audio interruption. Firefox can interrupt twice across reloads.
-    for (let attempt = 0; attempt < 3; ++attempt) {
+    // Firefox may interrupt audio more than once across reloads. Keep
+    // trying the visible Play button throughout the startup wait.
+    const deadline = Date.now() + 20000
+    for (;;) {
+      await page.bringToFront()
       try {
         await page.waitForFunction(() => +document.querySelector('#screen').dataset.frame >= 8,
           null, { timeout: 1500 })
         break
       } catch (error) {
-        if (error.name !== 'TimeoutError') throw error
+        if (error.name !== 'TimeoutError' || Date.now() >= deadline) throw error
         if (await page.isVisible('#resume')) await click('resume')
       }
     }
-    await until(8)
     const info = await page.locator('#screen').evaluate((e) => ({ ...e.dataset }))
     assert.equal(info.thread, scalar ? 'main' : 'worker')
     assert.equal(info.module, scalar ? 'player.wasm' : 'player-simd.wasm')
