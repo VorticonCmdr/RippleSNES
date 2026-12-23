@@ -139,6 +139,10 @@ int main(int argc, char **argv) {
     extern void check_cx4_cpu(Snes *);
     check_cx4_cpu(split);
 #endif
+#ifdef CX4_CACHE
+    extern void check_cx4_cache(Snes *);
+    check_cx4_cache(split);
+#endif
 #ifdef REFERENCE
     extern void check_cx4_reference(void);
     check_cx4_reference();

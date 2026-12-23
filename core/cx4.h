@@ -17,6 +17,12 @@ typedef struct {
 #endif
 
 typedef struct {
+#ifdef CX4_CACHE
+    uint8_t code[2][512];
+    uint32_t tag[2];
+    uint8_t valid;
+    bool rollover;
+#endif
 #ifdef CX4_CPU
     Cx4Cpu cpu;
 #endif
@@ -30,6 +36,11 @@ const CartDevice *cx4_board(const uint8_t *header, unsigned offset, unsigned len
 #ifdef CX4_CPU
 unsigned cx4_execute(Cx4 *d, uint16_t op);
 void cx4_cpu_state(Cx4Cpu *r, StateHandler *sh);
+#endif
+#ifdef CX4_CACHE
+uint8_t cx4_private_read(Cart *c, uint32_t address);
+void cx4_preload(Cart *c);
+unsigned cx4_step(Cart *c);
 #endif
 
 #endif

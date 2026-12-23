@@ -10,6 +10,7 @@ from gsu_native import REV
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--cpu', action='store_true')
+parser.add_argument('--cache', action='store_true')
 parser.add_argument('--ares', type=Path)
 parser.add_argument('--sanitize', action='store_true')
 parser.add_argument('rom', nargs='?', type=Path)
@@ -19,6 +20,10 @@ with TemporaryDirectory() as tmp:
     core, flags = prepare(Path(tmp), True, True, shortcuts=True, mapped_reads=True,
                           extra_patches=patches)
     binary = Path(tmp) / 'check'
+    if args.cache:
+        from lab import cx4_table
+        cx4_table.generate(core)
+        flags.append('-DCX4_CACHE')
     if args.ares:
         a = args.ares.resolve()
         if subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=a, text=True).strip() != REV:
@@ -32,7 +37,9 @@ with TemporaryDirectory() as tmp:
                         '-isystem', a / 'nall', '-isystem', a / 'ares/component/processor/hg51b',
                         '-c', ROOT / 'checks/cx4-ares.cpp', '-o', obj], check=True)
         flags.extend(['-DREFERENCE', obj, '-lstdc++'])
-    if args.cpu or args.ares:
+    if args.cache:
+        flags.extend([ROOT / 'core/cx4_cache.c', ROOT / 'checks/cx4_cache.c'])
+    if args.cpu or args.ares or args.cache:
         flags.extend(['-DCX4_CPU', ROOT / 'core/cx4_cpu.c', ROOT / 'checks/cx4_cpu.c'])
     if args.sanitize:
         flags.extend(['-fsanitize=address,undefined', '-fno-sanitize-recover=all'])

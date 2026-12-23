@@ -12,6 +12,7 @@ static int signed_value(unsigned x) {
 static void pair(Cx4 *d, unsigned x, unsigned y) {
     Cx4Cpu *r = &d->cpu;
     r->running = true;
+    r->pc = 0;
     r->a = y;
     cx4_execute(d, 0xe06f);
     r->a = x;
@@ -38,6 +39,7 @@ static void pair(Cx4 *d, unsigned x, unsigned y) {
 static void shifts(Cx4 *d) {
     Cx4Cpu *r = &d->cpu;
     for (unsigned n = 0; n < 256; ++n) {
+        r->pc = 0;
         r->a = 0x123400 + n;
         cx4_execute(d, 0xe060);
         for (unsigned op = 0; op < 4; ++op) {
@@ -100,6 +102,7 @@ void check_cx4_cpu(Snes *s) {
     shifts(d);
     branches(d);
     for (unsigned i = 0; i < 4096; ++i) {
+        d->cpu.pc = 0;
         d->cpu.a = i;
         d->cpu.ram = 0x123456;
         cx4_execute(d, 0xe900);

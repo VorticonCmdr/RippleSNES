@@ -2,6 +2,9 @@
 // docs/g54.md. See ares.license.txt for the ares HG51B reference notice.
 #include "cx4.h"
 #include <stddef.h>
+#ifdef CX4_CACHE
+#include "cx4_table.h"
+#endif
 
 enum { MASK = 0xffffff, SIGN = 0x800000 };
 
@@ -110,6 +113,16 @@ static void alu(Cx4Cpu *r, unsigned op, unsigned arg) {
 
 static void advance(Cx4 *d) {
     ++d->cpu.pc;
+#ifdef CX4_CACHE
+    if (!d->cpu.pc) {
+        if (d->io[8] || (d->io[12] & 2)) d->cpu.running = false;
+        else {
+            d->cpu.pb = d->cpu.p;
+            d->io[8] = 1;
+            d->rollover = true;
+        }
+    }
+#endif
 }
 
 // Return processor cycles including the fetch. The isolated probe supplies
@@ -169,6 +182,10 @@ unsigned cx4_execute(Cx4 *d, uint16_t op) {
             else r->ram = (r->ram & ~(255u << shift)) | (d->ram[address] << shift);
             break;
         }
+#ifdef CX4_CACHE
+        case 0x7000: r->rom = cx4_table[r->a & 1023]; break;
+        case 0x7400: r->rom = cx4_table[op & 1023]; break;
+#endif
         case 0x7c00:
             if (!sub) r->p = (r->p & 0x7f00) | imm;
             if (sub == 1) r->p = (r->p & 255) | ((imm & 127) << 8);

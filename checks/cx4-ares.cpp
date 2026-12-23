@@ -1,6 +1,9 @@
 // Test-only wrapper. The pinned checkout supplies the actual interpreter.
 extern "C" {
 #include "cx4.h"
+#ifdef CX4_CACHE
+#include "cx4_table.h"
+#endif
 }
 #include <nall/nall.hpp>
 using namespace nall;
@@ -80,9 +83,14 @@ struct Oracle : ares::HG51B {
 
 extern "C" void check_cx4_reference() {
     static Oracle oracle;
+#ifdef CX4_CACHE
+    for (unsigned i = 0; i < 1024; ++i) oracle.dataROM[i] = cx4_table[i];
+#endif
     unsigned count = 0;
     for (unsigned op = 0; op < 65536; ++op) {
-        if ((op & 0xf800) == 0x7000) continue; // data ROM arrives in G55
+#ifndef CX4_CACHE
+        if ((op & 0xf800) == 0x7000) continue;
+#endif
         oracle.check(op, op);
         ++count;
     }

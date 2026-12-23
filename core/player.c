@@ -14,10 +14,15 @@ static Snes *console;
 
 #ifdef CX4_STEP_PROBE
 #include "cx4.h"
-// G54 injects one word with the console clock frozen.
+// G54 injects one word. G55 fetches it through the cache.
 unsigned step_cx4(unsigned op) {
     if (!console || console->cart->type != 8) return 0;
+#ifdef CX4_CACHE
+    (void)op;
+    return cx4_step(console->cart);
+#else
     return cx4_execute(console->cart->deviceState, op);
+#endif
 }
 #endif
 

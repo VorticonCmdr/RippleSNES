@@ -2,7 +2,9 @@
 #include "cx4.h"
 #include <stddef.h>
 
-#ifdef CX4_CPU
+#ifdef CX4_CACHE
+#define CX4_VERSION 0x300
+#elif defined(CX4_CPU)
 #define CX4_VERSION 0x200
 #else
 #define CX4_VERSION 0x100
@@ -20,6 +22,13 @@ static void sync_board(Cart *c, uint64_t now) {
 
 static void state(Cart *c, StateHandler *sh) {
     Cx4 *d = c->deviceState;
+#ifdef CX4_CACHE
+    sh_handleByteArray(sh, d->code[0], 512);
+    sh_handleByteArray(sh, d->code[1], 512);
+    sh_handleInts(sh, &d->tag[0], &d->tag[1], NULL);
+    sh_handleBytes(sh, &d->valid, NULL);
+    sh_handleBools(sh, &d->rollover, NULL);
+#endif
 #ifdef CX4_CPU
     cx4_cpu_state(&d->cpu, sh);
 #endif
@@ -29,10 +38,10 @@ static void state(Cart *c, StateHandler *sh) {
     sh_handleByteArray(sh, d->gpr, sizeof d->gpr);
 }
 
-static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
+static uint8_t read_map(Cart *c, uint8_t bank, uint16_t a, uint8_t open) {
     const Cx4 *d = c->deviceState;
     if (bank >= 0x70 && bank <= 0x77 && a < 0x8000) return 0; // no SRAM
-    if ((bank & 0x40) || a < 0x6000) return c->snes->openBus;
+    if ((bank & 0x40) || a < 0x6000) return open;
     if (a >= 0x8000) {
         unsigned offset = ((bank & 63u) << 15) | (a & 0x7fff);
         // In single-chip mode only CE1 is asserted. The split board's
@@ -40,7 +49,7 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
         if (d->io[0x12]) {
             if (c->device->model == CX4_SPLIT) offset &= 0xfffff;
         } else if (c->device->model == CX4_SINGLE && offset >= 0x100000) {
-            return c->snes->openBus; // no second chip installed
+            return open; // no second chip installed
         }
         return c->rom[offset];
     }
@@ -52,6 +61,16 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
     return 0; // idle status and unused ports
 }
 
+static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
+    return read_map(c, bank, a, c->snes->openBus);
+}
+
+#ifdef CX4_CACHE
+uint8_t cx4_private_read(Cart *c, uint32_t address) {
+    return read_map(c, address >> 16, address, 0);
+}
+#endif
+
 static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t value) {
     if ((bank & 0x40) || a < 0x6000 || a >= 0x8000) return;
     Cx4 *d = c->deviceState;
@@ -59,7 +78,6 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t value) {
     if (a < 0xc00) {
         d->ram[a] = value;
     } else if (a >= 0xf40 && a <= 0xf52) {
-        // DMA bank, cache select and start PC latch without triggering work.
         switch (a) {
             case 0xf48: case 0xf51: case 0xf52: value &= 1; break;
             case 0xf4c: value &= 3; break;
@@ -67,6 +85,9 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t value) {
             case 0xf50: value &= 0x77; break;
         }
         d->io[a - 0xf40] = value;
+#ifdef CX4_CACHE
+        if (a == 0xf48 && !d->cpu.running) cx4_preload(c);
+#endif
 #ifdef CX4_CPU
         if (a == 0xf4f && !d->cpu.running) {
             d->cpu.pb = d->io[13] | ((d->io[14] & 127) << 8);
