@@ -15,6 +15,12 @@ static inline unsigned beam_h(const Snes *s, const Scope *g) {
 
 static inline void receiver_tick(Snes *s) {
     Scope *g=&s->input2->scope;
+#if OBC1 >= 96
+    if (g->next && !s->hPos && !s->vPos) {
+        scope_sample(g,g->next);
+        g->next=0;
+    }
+#endif
     if (!(g->armed | g->low)) return;
     g->low=0;
     if (!g->armed || !s->hPos || s->hPos!=beam_h(s,g)) return;

@@ -38,18 +38,19 @@ export function referencePorts(rom, pal, large = false) {
 // Consume the reference stream one picture at a time. Never write game
 // images, audio, states or cartridge bytes to disk or the player directory.
 export async function replay(rom, pads, onFrame, mode = false) {
+  const scope = mode === 'scope'
   const kart = mode === true, traceMode = mode === 'kirby' || mode === 'x2'
   const spc = mode === 'spc'
   const league = mode === 'league'
   const sharp = mode === 'sharp'
   const dungeon = mode === 'dungeon'
   const variable = mode === 'alpha' || league || sharp || dungeon
-  const head = sharp || dungeon ? 1072 : spc ? 1040 : variable ? 32 : kart ? 72 * 4 : traceMode ? 16 * 4 : 0
+  const head = scope ? 560 : sharp || dungeon ? 1072 : spc ? 1040 : variable ? 32 : kart ? 72 * 4 : traceMode ? 16 * 4 : 0
   const library = spc || league || sharp ? resolve('build/g74') : mode === 'alpha' ? resolve('build/g65') : traceMode ? resolve(mode === 'kirby' ? 'build/g50' : 'build/g58') : lib
   const binary = dungeon ? frontend('dungeon') : spc || variable || traceMode ? resolve(library, (league || sharp ? 'spc' : mode) + '-reference') : frontend(kart)
   const dual = mode === 'alpha' || mode === 'dual'
   if (dual) pads = Uint16Array.from(pads.flat())
-  const child = spawn(binary, [String(rom.length), ...(sharp ? ['sharp'] : league ? ['league'] : dual ? ['dual'] : [])], {
+  const child = spawn(binary, [String(rom.length), ...(scope ? ['scope'] : sharp ? ['sharp'] : league ? ['league'] : dual ? ['dual'] : [])], {
     stdio: ['pipe', 'ignore', 'inherit', 'pipe'],
     env: { ...process.env, DYLD_LIBRARY_PATH: library, LD_LIBRARY_PATH: library },
   })
@@ -77,14 +78,14 @@ export async function replay(rom, pads, onFrame, mode = false) {
       const start = buffer.byteOffset + prefix + 2
       const pixels = new Uint16Array(buffer.buffer, start, area)
       const pcm = new Int16Array(buffer.buffer, start + area * 2, n * 2)
-      const trace = spc || variable ? buffer.subarray(0,prefix) : prefix ? new Uint32Array(buffer.buffer.slice(buffer.byteOffset, start - 2)) : null
+      const trace = scope || spc || variable ? buffer.subarray(0,prefix) : prefix ? new Uint32Array(buffer.buffer.slice(buffer.byteOffset, start - 2)) : null
       onFrame(++index, pixels, pcm, trace)
       buffer = buffer.subarray(size)
     }
   }
   assert.equal((await exit)[0], 0, 'reference exited unsuccessfully')
   assert.equal(buffer.length, 0)
-  assert.equal(index, pads.length / (kart || dual ? 2 : 1))
+  assert.equal(index, pads.length / (scope ? 3 : kart || dual ? 2 : 1))
 }
 
 export async function independent(rom, pads, ripple, images) {

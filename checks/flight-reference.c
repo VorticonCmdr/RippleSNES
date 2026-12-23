@@ -31,7 +31,9 @@ void collect_dsp(KartTrace *);
 static unsigned pad[2], samples, pictures;
 static uint16_t screen[224][256];
 static int16_t pcm[4096];
-static bool rgb565, clock_set;
+static bool rgb565, clock_set, scope;
+static uint32_t gun;
+static unsigned toggle;
 
 static void require(bool ok, const char *why) {
     if (!ok) {
@@ -47,6 +49,10 @@ static bool environment(unsigned cmd, void *data) {
     }
     if (cmd == RETRO_ENVIRONMENT_GET_VARIABLE) {
         struct retro_variable *var = data;
+        if (scope && !strcmp(var->key, "snes9x_superscope_crosshair")) {
+            var->value = "0";
+            return true;
+        }
         if (!strcmp(var->key, "snes9x_overclock_superfx")) {
             var->value = "100%";
             clock_set = true;
@@ -79,6 +85,18 @@ static void sample(int16_t l, int16_t r) {
 
 static void poll(void) {}
 static int16_t input(unsigned port, unsigned device, unsigned index, unsigned id) {
+    if (scope && port == 1 && device == RETRO_DEVICE_LIGHTGUN) {
+        int x=(gun>>8)&255, y=((gun>>16)&255)-8;
+        switch (id) {
+            case RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X: return (2*x+1)*65535/512-32767;
+            case RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y: return (2*y+1)*65535/448-32767;
+            case RETRO_DEVICE_ID_LIGHTGUN_TRIGGER: return !!(gun&128);
+            case RETRO_DEVICE_ID_LIGHTGUN_CURSOR: return !!(gun&64);
+            case RETRO_DEVICE_ID_LIGHTGUN_TURBO: return !!toggle;
+            case RETRO_DEVICE_ID_LIGHTGUN_START: return !!(gun&16);
+            case RETRO_DEVICE_ID_LIGHTGUN_IS_OFFSCREEN: return !!(gun&2);
+        }
+    }
     return port < 2 && device == RETRO_DEVICE_JOYPAD && !index && id < 12 && (pad[port] & (1u << id));
 }
 
@@ -90,6 +108,7 @@ int main(int argc, char **argv) {
             size == (2 << 20) || size == (3 << 20) || size == (4 << 20) || size == sizeof rom, "ROM size");
     FILE *out = fdopen(3, "wb");
     require(out && fread(rom, 1, size, stdin) == size, "ROM input");
+    scope = argc == 3 && !strcmp(argv[2], "scope");
     retro_set_environment(environment);
     retro_set_video_refresh(video);
     retro_set_audio_sample(sample);
@@ -124,6 +143,11 @@ int main(int argc, char **argv) {
     memset(retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM),0,131072);
 #endif
     bool dual = argc == 3 && !strcmp(argv[2], "dual");
+    if (scope) {
+        retro_set_controller_port_device(1, (1 << 8) | RETRO_DEVICE_LIGHTGUN);
+        memset(retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM), 0, 131072);
+        memset(retro_get_memory_data(RETRO_MEMORY_SAVE_RAM), 0, 8192);
+    }
     if (dual) retro_set_controller_port_device(1, RETRO_DEVICE_JOYPAD);
 #ifdef KART
     retro_set_controller_port_device(1, RETRO_DEVICE_JOYPAD);
@@ -160,6 +184,12 @@ int main(int argc, char **argv) {
         int hi = getchar();
         require(hi != EOF, "pad input");
         pad[0] = lo | (hi << 8);
+        if (scope) {
+            uint32_t next;
+            require(fread(&next, sizeof next, 1, stdin)==1, "Scope input");
+            toggle=(gun ^ next)&32;
+            gun=next;
+        }
 #ifdef KART
         dual = true;
 #endif
@@ -174,6 +204,10 @@ int main(int argc, char **argv) {
 #endif
         samples = pictures = 0;
         retro_run();
+        if (scope) {
+            uint8_t *ram = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+            require(fwrite(ram+16, 1, 560, out)==560, "Scope report");
+        }
         require(pictures == 1, "expected one callback per frame");
 #ifdef DUNGEON
         uint8_t *work = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);

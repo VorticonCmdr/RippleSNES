@@ -1,5 +1,5 @@
 import { files, session } from './gsu-session.js'
-import { probe, wram } from './obc1-rom.js'
+import { probe, stage, wram } from './obc1-rom.js'
 import { mouseRom } from './mouse-rom.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -33,7 +33,10 @@ for (const file of files)
         for (const [buttons, expected] of reports) {
           c.run_frame(1, 0x40708000 | buttons)
           assert.equal(c.mouse_ports(), 4)
-          assert.deepEqual([...wram(p, 4, 4)], [auto ? previous : expected, 255, 255, 255])
+          assert.deepEqual(
+            [...wram(p, 4, 4)],
+            [auto || stage >= 96 ? previous : expected, 255, 255, 255],
+          )
           assert.equal(wram(p, 9, 1)[0], 1)
           if (!auto || previous) assert.equal(wram(p, 0, 1)[0], 128)
           previous = expected

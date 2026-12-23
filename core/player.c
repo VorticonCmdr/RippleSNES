@@ -276,6 +276,12 @@ unsigned run_frame(unsigned pad1, unsigned pad2) {
 #if OBC1 >= 93
     if ((pad2 >> 24) == 0x40) {
         connect_scope(console->input2);
+#if OBC1 >= 96
+        // run_frame starts at VBlank. Keep the report for the just
+        // completed scan intact until the next display field begins.
+        if (console->inVblank) console->input2->scope.next=pad2;
+        else
+#endif
         scope_sample(&console->input2->scope,pad2);
         console->clockEvent=0;
     } else

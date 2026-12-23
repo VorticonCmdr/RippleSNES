@@ -6,6 +6,9 @@ enum { SCOPE_DEVICE=3, GUN_FIRE=128, GUN_CURSOR=64, GUN_TURBO=32,
        GUN_PAUSE=16, GUN_MISS=2, GUN_ACTION=192 };
 typedef struct {
     uint8_t x, y, held, pending, armed, low;
+#if OBC1 >= 96
+    uint32_t next;
+#endif
 } Scope;
 
 static inline void scope_sample(Scope *g, unsigned word) {
@@ -14,11 +17,12 @@ static inline void scope_sample(Scope *g, unsigned word) {
     g->x=word >> 8;
     g->y=word >> 16;
     g->held=held;
-    g->pending |= edge & (GUN_ACTION|GUN_PAUSE);
+    unsigned action=edge & (GUN_ACTION|GUN_PAUSE);
     // Auto-repeat is driven by emulated frames. An extra latch in the
     // same frame must not create another shot.
-    if (held & GUN_TURBO) g->pending |= held & GUN_ACTION;
-    g->armed=!!(g->pending & GUN_ACTION) && !(held & GUN_MISS);
+    if (held & GUN_TURBO) action |= held & GUN_ACTION;
+    g->pending |= action;
+    g->armed=!!(action & GUN_ACTION) && !(held & GUN_MISS);
 }
 
 static inline uint8_t scope_report(const Scope *g) {
