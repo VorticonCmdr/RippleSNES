@@ -30,8 +30,17 @@ static inline void store32(uint8_t *p, uint32_t v) {
 #include "st010_math.h"
 #endif
 
+#if ST010 >= 102
+#include "st010_race.h"
+#endif
+
 static void st010_complete(uint8_t *out, const uint8_t *in, unsigned op) {
     switch (op) {
+#if ST010 >= 102
+        case 2: standings(out, in); break;
+        case 5: navigate(out + 0xc0, in + 0xc0); break;
+        case 7: raster(out, in[1]); break;
+#endif
 #if ST010 >= 101
         case 1:
             store16(out+16, heading(number(in), number(in+2), out));
