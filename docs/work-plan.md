@@ -1108,7 +1108,7 @@ Revisit dynamic compilation only if profiles justify it.
 
 ## BS-X and Satellaview MCC roadmap
 
-**Generated BS-X tests pass through G147.** Target the Japanese BS-X base cartridge
+**Generated BS-X tests pass through G148.** Target the Japanese BS-X base cartridge
 with an empty slot or one local 8 Mbit memory pack. The first useful
 result is a repeatable offline session. Boot the town, launch a
 pack program from the house, interact with it and reopen the same
@@ -1188,7 +1188,7 @@ SoundLink audio. Record any dependency on them in the compatibility report.
 | [G145 · Compatibility baseline and media selection](g145.md) | Record G124, G134 and G144 controls. Add an isolated BS-X loader and generated BIOS, blank pack and populated pack fixtures. | Match browser and core diagnostics. Test empty slots, wrong roles, malformed lengths, copier prefixes, ambiguous headers and failed swaps. Preserve ordinary and expansion cartridge behavior. |
 | [G146 · Boot map and SRAM](g146.md) | Implement power-on decoding, BIOS mirrors, town SRAM, PSRAM and empty-slot reads. | Trace reset through the first MCC access. Check every fixed window, bus speed, open bus, WRAM priority and memory retention across reset and power cycles. |
 | [G147 · MCC remapping](g147.md) | Implement pending and active registers, both bank modes, overlay priority and write controls. Invalidate affected [page mappings](../core/bus_map.h) and [DMA spans](../core/dma_span.h) on commit. | Compare generated register sequences and bus addresses with pinned ares and hand-computed cases. Exercise CPU fetch, DMA and HDMA across changes. Record the first difference from Snes9x. |
-| G148 · Pack reads and identification | Add flash array, identification, status, page buffer and return-to-array modes. | Compare command traces with ares. Check first and last blocks, mirrored addresses, absent versus erased media, disabled access, invalid sequences and reset. |
+| [G148 · Pack reads and identification](g148.md) | Add flash array, identification, status, page buffer and return-to-array modes. | Compare command traces with ares. Check first and last blocks, mirrored addresses, absent versus erased media, disabled access, invalid sequences and reset. |
 | G149 · Programming, erase and timing | Implement byte and page programming, block locks, erase, ready and error flags. Schedule completion on the [master clock](../core/quiet_clock.h). | Check one-to-zero programming, failed writes, erase confirmation, neighboring blocks and reset during work. Compare stepped and batched reads around each deadline. Label provisional latencies. |
 | G150 · Receiver and clock | Add separate B-bus routing, channel selection, packet counters, prefixes, data, status and a deterministic time channel. | Exercise both streams, empty queues, channel changes, partial reads, DMA, acknowledgement and midnight rollover. Verify unchanged B-bus behavior with BS-X disabled. |
 | G151 · System integration | Run a generated base program that remaps the pack, launches code, displays a result and updates SRAM and flash. Track retail town boot and pack launch separately. | Compare scalar and SIMD traces, WRAM, PSRAM, flash, video, PCM and sample counts. With local media, record BIOS revision, town navigation, an offline launch, input response and any missing broadcast dependency. |

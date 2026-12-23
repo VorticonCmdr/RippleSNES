@@ -5,6 +5,7 @@
 
 static void reset_board(Cart *c) {
     Bsx *d=c->deviceState;
+    d->io=(PackIO){.locks=65535};
     d->map=(Mcc){MCC_RESET,MCC_RESET};
     cart_schedule(c,UINT64_MAX);
 }
@@ -13,7 +14,7 @@ static uint8_t read_board(Cart *c,uint8_t bank,uint16_t a) {
     Bsx *d=c->deviceState;
     Window w=mcc_window(d->map.active,((unsigned)bank<<16)|a);
     switch (w.owner) {
-    case MCC_PACK: if (d->inserted) return d->flash[w.offset]; break;
+    case MCC_PACK: if (d->inserted) return flash_read(&d->io,d->flash,w.offset); break;
     case MCC_ROM: return c->rom[w.offset];
     case MCC_SAVE: return c->ram[w.offset];
     case MCC_PSRAM: return d->psram[w.offset];
@@ -25,6 +26,10 @@ static void write_board(Cart *c,uint8_t bank,uint16_t a,uint8_t v) {
     Bsx *d=c->deviceState;
     Window w=mcc_window(d->map.active,((unsigned)bank<<16)|a);
     switch (w.owner) {
+    case MCC_PACK:
+        if (d->inserted && (d->map.active&4096))
+            flash_write(&d->io,&d->info,d->flash,w.offset,v,d->map.active&8192);
+        break;
     case MCC_PORT: mcc_write(&d->map,w.offset,v); break;
     case MCC_SAVE: c->ram[w.offset]=v; break;
     case MCC_PSRAM: d->psram[w.offset]=v; break;
@@ -49,6 +54,8 @@ bool bsx_mount(Snes *s,uint8_t *input,unsigned length,unsigned pack,unsigned rec
     Bsx *d=calloc(1,sizeof *d);
     if (!d) return false;
     d->inserted=pack!=0;
+    d->info.locked=65535;
+    for(unsigned i=0;i<16;i++) d->info.erased[i]=1;
     d->receiver=receiver;
     d->seed=seed;
     if (pack) memcpy(d->flash,input+length,pack);
