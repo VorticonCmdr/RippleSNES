@@ -2,6 +2,7 @@
 // copies. Never infer the original cartridge size from the expanded copy.
 #include "srtc.h"
 #include <stddef.h>
+#include "rtc_time.h"
 
 // Fullsnes serial transactions. A zero index denotes the opening marker.
 // Reads outside read mode return zero. The upper bits follow the software
@@ -46,8 +47,64 @@ static void serial_write(SharpRtc *r, uint8_t v) {
     }
 }
 
+#if SRTC >= 79
+static unsigned month_days(unsigned m, unsigned y) {
+    static const unsigned days[] = {31,28,31,30,31,30,31,31,30,31,30,31};
+    return days[m-1] + (m==2 && !(y%4) && (y%100 || !(y%400)));
+}
+
+static void split(uint8_t *p, unsigned value) {
+    p[0] = value % 10;
+    p[1] = value / 10;
+}
+
+void srtc_advance(SharpRtc *r, uint32_t seconds) {
+    if (!seconds) return;
+    uint8_t *p = r->reg;
+    unsigned y = 1000 + pair(p+9) + 100*p[11], m = p[8], d = pair(p+6);
+    // Keep an incomplete/cleared date readable until the host sets one.
+    if (!m || m>12 || !d || d>month_days(m,y) || pair(p)>=60 ||
+        pair(p+2)>=60 || pair(p+4)>=24) return;
+    uint64_t t = (uint64_t)seconds + pair(p) + 60*pair(p+2) + 3600*pair(p+4);
+    split(p,t%60);
+    split(p+2,t/60%60);
+    split(p+4,t/3600%24);
+    unsigned days = t/86400;
+    if (!days) return;
+    p[12] = (p[12]+days)%7;
+    d += days;
+    while (d > month_days(m,y)) {
+        d -= month_days(m,y);
+        if (++m > 12) {
+            m = 1;
+            // D, E and F are serial control codes.
+            if (++y == 2300) y = 1000;
+        }
+    }
+    split(p+6,d);
+    p[8] = m;
+    split(p+9,y%100);
+    p[11] = (y-1000)/100;
+}
+
+void srtc_sync(Cart *c) {
+    SharpRtc *r = c->deviceState;
+    uint64_t now = c->snes->cycles;
+    if (now <= r->last) return;
+    uint32_t seconds = rtc_seconds(&r->phase,now-r->last,c->snes->palTiming);
+    r->last = now;
+    if (seconds) srtc_advance(r,seconds);
+}
+#endif
+
 static void reset(Cart *c) {
     SharpRtc *r = c->deviceState;
+#if SRTC >= 79
+    if (!r->initialized) {
+        *r = (SharpRtc){.reg={[6]=1,[8]=1,[11]=10,[12]=6}, .initialized=1};
+    }
+    r->last = 0;
+#endif
     r->mode = READ;
     r->index = 0;
 }
@@ -56,6 +113,11 @@ static void state(Cart *c, StateHandler *sh) {
     SharpRtc *r = c->deviceState;
     sh_handleByteArray(sh,r->reg,13);
     sh_handleBytes(sh,&r->mode,&r->index,NULL);
+#if SRTC >= 79
+    sh_handleBytes(sh,&r->initialized,NULL);
+    sh_handleInts(sh,&r->phase,NULL);
+    sh_handleLongLongs(sh,&r->last,NULL);
+#endif
 }
 
 static bool ram(unsigned bank, unsigned a) {
@@ -68,20 +130,30 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
             unsigned base = bank & 0x80 ? 0 : 0x400000;
             return c->rom[base + ((bank & 63) << 16) + a];
         }
-        if (a == 0x2800) return serial_read(c->deviceState);
+        if (a == 0x2800) {
+#if SRTC >= 79
+            srtc_sync(c);
+#endif
+            return serial_read(c->deviceState);
+        }
         if (ram(bank,a)) return c->ram[a & 8191];
     }
     return c->snes->openBus;
 }
 
 static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
-    if (!(bank & 0x40) && a == 0x2801) serial_write(c->deviceState,v);
+    if (!(bank & 0x40) && a == 0x2801) {
+#if SRTC >= 79
+        srtc_sync(c);
+#endif
+        serial_write(c->deviceState,v);
+    }
     if (ram(bank,a)) c->ram[a & 8191] = v;
 }
 
 const CartDevice *srtc_board(const uint8_t *h, unsigned offset, unsigned length) {
     static const CartDevice device = {
-        .mapper=11, .model=1, .version=2, .bytes=sizeof(SharpRtc), .ramBytes=8192, .battery=true,
+        .mapper=11, .model=1, .version=SRTC>=79 ? 0x4f01 : 2, .bytes=sizeof(SharpRtc), .ramBytes=8192, .battery=true,
         .reset=reset, .sync=sync_board, .read=read_board, .write=write_board, .state=state,
     };
     if (offset != 0x40ffc0 || length != 0x500000 || h[21] != 0x35 || h[22] != 0x55 ||

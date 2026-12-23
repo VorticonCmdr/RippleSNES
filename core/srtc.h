@@ -4,7 +4,13 @@
 
 typedef struct {
     uint8_t reg[13], mode, index;
+    uint8_t initialized;
+    uint32_t phase;
+    uint64_t last;
 } SharpRtc;
+
+void srtc_advance(SharpRtc *, uint32_t);
+void srtc_sync(Cart *);
 
 const CartDevice *srtc_board(const uint8_t *, unsigned, unsigned);
 

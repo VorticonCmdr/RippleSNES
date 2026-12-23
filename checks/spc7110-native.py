@@ -28,13 +28,17 @@ with TemporaryDirectory() as tmp:
         sources.append('spc7110_rtc')
     if version >= 75:
         sources.append('spc7110_state')
+    sharp = version >= 79
+    if sharp:
+        flags.append(f'-DSRTC={version}')
+        sources.append('srtc')
     results = []
     for span in ([True, False] if version >= 72 else [True]):
         if not span:
             flags.remove('-DDMA_SPAN')
         subprocess.run([os.environ.get('CC', 'cc'), '-O1', '-I', ROOT / 'core', '-I', core,
                         '-fsanitize=address,undefined', '-fno-sanitize-recover=all', *flags,
-                        ROOT / 'checks/spc7110-native.c', *(ROOT / f'core/{n}.c' for n in sources),
+                        ROOT / ('checks/srtc-native.c' if sharp else 'checks/spc7110-native.c'), *(ROOT / f'core/{n}.c' for n in sources),
                         *sorted(core.glob('*.c')), '-o', binary], check=True)
         results.append(subprocess.check_output([binary], timeout=30))
     assert results[0] == results[-1]

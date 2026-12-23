@@ -121,6 +121,9 @@ int load_rom(unsigned length) {
 
 #if SPC7110 >= 73
 #include "spc7110.h"
+#if SRTC >= 79
+#include "srtc.h"
+#endif
 static uint8_t calendar[16];
 
 static SpcRtc *clock_device(void) {
@@ -151,6 +154,9 @@ void reset(void) {
     if (!console) return;
 #if SPC7110 >= 73
     clock_device();
+#if SRTC >= 79
+    if (console->cart->type == 11) srtc_sync(console->cart);
+#endif
 #endif
     snes_reset(console, true);
     clear_output();
@@ -160,6 +166,9 @@ void reset(void) {
 static unsigned finish_frame(void) {
 #if SPC7110 >= 73
     clock_device();
+#if SRTC >= 79
+    if (console->cart->type == 11) srtc_sync(console->cart);
+#endif
 #endif
 #ifdef VIDEO_COMPACT
     compact = compact_frame(console->ppu);

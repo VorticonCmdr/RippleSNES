@@ -3,6 +3,7 @@
 // the caller. The console clock owns subsequent calendar progression.
 #include "spc7110.h"
 #include <stddef.h>
+#include "rtc_time.h"
 
 void spc_rtc_fields(SpcRtc *r, StateHandler *sh) {
     sh_handleByteArray(sh,r->reg,16);
@@ -68,10 +69,7 @@ void spc_rtc_sync(Cart *c) {
         r->wait = elapsed>=r->wait ? 0 : r->wait-elapsed;
         r->ready = !r->wait;
     }
-    unsigned rate = c->snes->palTiming ? 21281370 : 236250000;
-    uint64_t phase = r->phase+elapsed*(c->snes->palTiming ? 1 : 11);
-    r->phase = phase%rate;
-    spc_rtc_advance(r,phase/rate);
+    spc_rtc_advance(r,rtc_seconds(&r->phase,elapsed,c->snes->palTiming));
 }
 
 enum { MODE, SEEK, READ, WRITE };
