@@ -4,7 +4,7 @@
 // The low and high byte share one register, even when direction
 // changes between accesses. A complete transfer advances the command.
 enum { READY=128, BYTE_MODE=4, HIGH=16, NEED_INPUT=64, DELAY=8 };
-enum Phase { IDLE, RESULT, TEST, DIMENSIONS, DIRECTION, ADJACENT, OFFSET, VERSION, DUMP, ABSORB, ZERO_PAIR, COORD, GROUPS, PIXELS, PLANES, NEXT_GROUP, CODES, OUTPUTS, REFILL, RESUME };
+enum Phase { IDLE, RESULT, TEST, DIMENSIONS, DIRECTION, ADJACENT, OFFSET, VERSION, DUMP, ABSORB, ZERO_PAIR, COORD, GROUPS, PIXELS, PLANES, NEXT_GROUP, CODES, OUTPUTS, REFILL, RESUME, ORIGIN, RINGS, SEND_CELL, TERRAIN, COST, SEARCH_DONE, PATHS, SEND_PATH, SEND_WEIGHT };
 typedef struct {
     uint16_t data, status, phase, opcode;
 #if DSP3_STAGE >= 117
@@ -19,6 +19,12 @@ typedef struct {
     uint16_t lengths[8], starts[8], codes[512];
     uint16_t low, high;
 #endif
+#if DSP3_STAGE >= 121
+    uint16_t origin, lastInput, lastOutput;
+    uint16_t first, radius, limit, side, left, xy, current;
+    uint8_t terrain[8192], cost[8192];
+    uint16_t weight[8192];
+#endif
 } Dsp3;
 
 static void idle(Dsp3 *d) {
@@ -32,6 +38,9 @@ static void idle(Dsp3 *d) {
 #endif
 #if DSP3_STAGE >= 119
 #include "dsp3_decode.h"
+#endif
+#if DSP3_STAGE >= 121
+#include "dsp3_search.h"
 #endif
 static void advance(Dsp3 *d) {
     d->status=READY;
@@ -58,6 +67,10 @@ static void advance(Dsp3 *d) {
 #endif
 #if DSP3_STAGE >= 119
                 case 0x38: d->phase=CODES; break;
+#endif
+#if DSP3_STAGE >= 121
+                case 0x3e: d->phase=ORIGIN; break;
+                case 0x1e: d->phase=RINGS; break;
 #endif
                 case 0x0f: d->phase=TEST; break;
                 default:
@@ -121,6 +134,12 @@ static void advance(Dsp3 *d) {
             // fall through
         case RESUME:
             decode(d);
+            break;
+#endif
+#if DSP3_STAGE >= 121
+        case ORIGIN: case RINGS: case SEND_CELL: case TERRAIN: case COST:
+        case SEARCH_DONE: case PATHS: case SEND_PATH: case SEND_WEIGHT:
+            path_step(d);
             break;
 #endif
         case TEST:
