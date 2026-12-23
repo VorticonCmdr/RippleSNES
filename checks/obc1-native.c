@@ -26,6 +26,20 @@ static void check(bool pal, bool batch) {
             assert(s->cycles-start==(i==1 && mode ? 6 : 8));
         }
     }
+#if OBC1 >= 93
+    Input *p=s->input2;
+    p->type=SCOPE_DEVICE;
+    scope_sample(&p->scope,0x40708080);
+    scope_sample(&p->scope,0x40708000);
+    input_latch(p,true);
+    input_latch(p,true);
+    assert(input_read(p)==1 && input_read(p)==1);
+    input_latch(p,false);
+    assert(input_read(p)==1 && input_read(p)==0);
+    input_latch(p,true);
+    input_latch(p,false);
+    for (unsigned i=0;i<32;i++) assert(input_read(p)==(i>=8));
+#endif
     assert(s->cartEvent==UINT64_MAX && !s->cart->irq);
     printf("OBC-1 PAL=%u batch=%u FastROM and I/O clocks passed\n",pal,batch);
     snes_free(s);

@@ -1,0 +1,42 @@
+--- a/snes/input.h
++++ b/snes/input.h
+@@ -12,4 +12,5 @@
+ 
+ #include "mouse.h"
++#include "scope.h"
+ 
+ struct Input {
+@@ -22,4 +23,5 @@
+   uint16_t latchedState;
+   Mouse mouse;
++  Scope scope;
+ };
+ 
+--- a/snes/input.c
++++ b/snes/input.c
+@@ -25,4 +25,5 @@
+ void input_reset(Input* input) {
+   input->mouse = (Mouse){0};
++  input->scope = (Scope){0};
+   input->latchLine = false;
+   input->latchedState = 0;
+@@ -39,4 +40,8 @@
+   if(input->latchLine && !value) {
+     if(input->type == MOUSE_DEVICE) mouse_latch(&input->mouse, input->currentState);
++    else if(input->type == SCOPE_DEVICE) {
++      input->latchedState = (scope_report(&input->scope) << 8) | 255;
++      input->scope.pending = 0;
++    }
+     else input->latchedState = input->currentState;
+   }
+@@ -46,4 +51,10 @@
+ uint8_t input_read(Input* input) {
+   if(input->type == MOUSE_DEVICE) return mouse_read(&input->mouse, input->latchLine);
++  if(input->type == SCOPE_DEVICE) {
++    if(input->latchLine) return scope_report(&input->scope) >> 7;
++    uint8_t bit = input->latchedState >> 15;
++    input->latchedState = (input->latchedState << 1) | 1;
++    return bit;
++  }
+   if(input->latchLine) return input->currentState & 1;
+   uint8_t ret = input->latchedState & 1;

@@ -216,7 +216,11 @@ static unsigned finish_frame(void) {
 unsigned mouse_ports(void) {
     if (!console) return 0;
     return (console->input1->type == MOUSE_DEVICE) |
-           ((console->input2->type == MOUSE_DEVICE) << 1);
+           ((console->input2->type == MOUSE_DEVICE) << 1)
+#if OBC1 >= 93
+           | ((console->input2->type == SCOPE_DEVICE) << 2)
+#endif
+           ;
 }
 
 static void connect_port(Input *port, bool mouse) {
@@ -225,11 +229,29 @@ static void connect_port(Input *port, bool mouse) {
     port->type = type;
     port->currentState = port->latchedState = 0;
     port->mouse = (Mouse){0};
+#if OBC1 >= 93
+    port->scope = (Scope){0};
+    port->snes->clockEvent = 0;
+#endif
 }
+
+#if OBC1 >= 93
+static void connect_scope(Input *p) {
+    if (p->type == SCOPE_DEVICE) return;
+    connect_port(p,false);
+    p->type=SCOPE_DEVICE;
+    p->currentState=0;
+    p->latchedState=0xffff;
+    p->scope=(Scope){.held=GUN_MISS};
+}
+#endif
 
 void connect_mice(unsigned mask) {
     if (!console) return;
     connect_port(console->input1, mask & 1);
+#if OBC1 >= 93
+    if (mask & 4) { connect_scope(console->input2); return; }
+#endif
     connect_port(console->input2, mask & 2);
 }
 
@@ -248,6 +270,13 @@ unsigned run_frame(unsigned pad1, unsigned pad2) {
     if (!console) return 0;
 #ifdef SNES_MOUSE
     sample_port(console->input1, pad1);
+#if OBC1 >= 93
+    if ((pad2 >> 24) == 0x40) {
+        connect_scope(console->input2);
+        scope_sample(&console->input2->scope,pad2);
+        console->clockEvent=0;
+    } else
+#endif
     sample_port(console->input2, pad2);
 #else
     console->input1->currentState = pad1 & 0xfff;
