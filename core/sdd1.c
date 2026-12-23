@@ -13,14 +13,19 @@ static void sync_board(Cart *c, uint64_t now) {
     (void)now;
 }
 
-#ifdef SDD1_DMA
+#ifdef SDD1_STREAM
+#define SDD1_VERSION 3
+#elif defined(SDD1_DMA)
 #define SDD1_VERSION 2
 #else
 #define SDD1_VERSION 1
 #endif
 
 static void state(Cart *c, StateHandler *sh) {
-    Sdd1 *d = c->deviceState;
+    sdd1_fields(c->deviceState, sh);
+}
+
+void sdd1_fields(Sdd1 *d, StateHandler *sh) {
     sh_handleBytes(sh, &d->enable, &d->armed, NULL);
     sh_handleByteArray(sh, d->bank, 4);
 #ifdef SDD1_DMA
@@ -29,6 +34,16 @@ static void state(Cart *c, StateHandler *sh) {
         sh_handleWords(sh, &d->channel[i].count, NULL);
     }
     sh_handleBytes(sh, &d->selected, NULL);
+#ifdef SDD1_STREAM
+    Sdd1Stream *s = &d->stream;
+    sh_handleBytes(sh, &d->owner, NULL);
+    sh_handleInts(sh, &s->next, NULL);
+    sh_handleWordArray(sh, s->history, 8);
+    sh_handleByteArray(sh, s->run, 8);
+    sh_handleBytes(sh, &s->tail, NULL);
+    sh_handleByteArray(sh, s->context, 32);
+    sh_handleBytes(sh, &s->header, &s->input, &s->bits, &s->position, &s->partner, NULL);
+#endif
 #endif
 }
 

@@ -50,7 +50,7 @@ for (const file of files) {
     }
     const w = new Uint8Array(p.c.memory.buffer,p.c.wram()+0x1000,42)
     assert.deepEqual([...w.slice(36,39)],[0x37,0x37,0x37])
-    assert.deepEqual([...w.slice(39)],[...w.slice(3,6)])
+    assert.deepEqual([...w.slice(39)],[...w.slice(1,4)])
   })
   test(file+' CPU, HDMA, increment, decrement, reverse, low ROM and masks',()=>{
     const rom = host(true,true,({rom,dest,channel,write,read})=>{

@@ -1,6 +1,7 @@
 #ifndef RIPPLE_SDD1_H
 #define RIPPLE_SDD1_H
 #include "snes.h"
+#include "sdd1_decode.h"
 
 #ifdef SDD1_DMA
 typedef struct {
@@ -18,9 +19,14 @@ typedef struct {
 #ifdef SDD1_DMA
     Sdd1Channel channel[8];
     uint8_t selected;
+#ifdef SDD1_STREAM
+    uint8_t owner; // channel + 1, or zero when idle
+    Sdd1Stream stream;
+#endif
 #endif
 } Sdd1;
 
+void sdd1_fields(Sdd1 *d, StateHandler *sh);
 const CartDevice *sdd1_board(const uint8_t *header, unsigned offset, unsigned length);
 unsigned sdd1_offset(const Cart *c, uint32_t address);
 #endif

@@ -246,6 +246,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.append(ROOT / 'core/sdd1_decode.c')
         if sdd1 >= 63:
             sources.extend(['-DSDD1_DMA', ROOT / 'core/sdd1_dma.c'])
+        if sdd1 >= 64:
+            sources.append('-DSDD1_STREAM')
         if sdd1 in (63, 64):
             sources.extend(['-DSDD1_MONITOR', ROOT / 'checks/sdd1-monitor.c'])
             exports += ('sdd1_trace',)
@@ -490,6 +492,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g64', action='store_true', help='build the S-DD1 streaming DMA probe')
     parser.add_argument('--g63', action='store_true', help='build the S-DD1 DMA selection probe')
     parser.add_argument('--g62', action='store_true', help='build the isolated S-DD1 decoder')
     parser.add_argument('--g61', action='store_true', help='build the S-DD1 board probe')
@@ -574,7 +577,7 @@ if __name__ == '__main__':
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
     players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52, 60) if getattr(args, f'g{n}_pair')]
-    probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59), 61, 62, 63) if getattr(args, f'g{n}')]
+    probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59), 61, 62, 63, 64) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')
