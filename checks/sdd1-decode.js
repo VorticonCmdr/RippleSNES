@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { files } from './gsu-session.js'
-import { vectors } from './sdd1-vectors.js'
+import { vectors, digest } from './sdd1-vectors.js'
 import { cartridge } from './alpha-input.js'
 
 const args = process.argv.slice(2)
@@ -54,8 +54,7 @@ for (const [input,n] of vectors()) {
   hash.update(check(input,n))
   bytes += n
 }
-// Produced by the pinned G28 ares checkout through sdd1-ares.cpp.
-assert.equal(hash.digest('hex'),'938ec939b44e869f7490620f017e046b294c9e819b949fce8ab62c8ccf190f8c')
+assert.equal(hash.digest('hex'),digest)
 console.log('PASS 64 streams,', bytes, 'bytes, both Wasm builds, whole and split reads')
 if (path) {
   const input = cartridge(path).subarray(0x1a1c01,0x1a1c01+32768)

@@ -12,6 +12,8 @@ import { normalizedPixels } from './pixels.js'
 import { measure } from './measure.js'
 import * as flight from '../checks/flight-input.js'
 import * as kart from './race.js'
+import * as alpha from '../checks/alpha-input.js'
+import { stress as sdd1Stress } from '../checks/sdd1-stress.js'
 import * as x2 from '../checks/x2-input.js'
 import { stress, workloads } from '../checks/cx4-stress.js'
 import * as kirby from '../checks/kirby-input.js'
@@ -23,6 +25,9 @@ const { values, positionals } = parseArgs({
   options: {
     race: { type: 'boolean' },
     g42: { type: 'boolean' },
+    alpha: { type: 'boolean' },
+    sdd1: { type: 'boolean' },
+    g67: { type: 'boolean' },
     g60: { type: 'boolean' },
     x2: { type: 'boolean' },
     cx4: { type: 'boolean' },
@@ -36,12 +41,15 @@ const { values, positionals } = parseArgs({
   },
 })
 const { race, sa1, conversion, g52 } = values
+const sdd1Workload = values.alpha || values.sdd1
 const cx4Workload = values.x2 || values.cx4
 const sa1Workload = sa1 || conversion
-if ([race, sa1, conversion, values.x2, values.cx4, values.g42].filter(Boolean).length > 1 ||
-    [values.g60, g52, values.g42, cx4Workload].filter(Boolean).length > 1)
+if ([values.alpha, values.sdd1, race, sa1, conversion, values.x2, values.cx4, values.g42].filter(Boolean).length > 1 ||
+    [values.g60, g52, values.g42, sdd1Workload, values.g67 || cx4Workload].filter(Boolean).length > 1)
   throw Error('Choose one expansion workload')
-const [before, after] = cx4Workload ? [59, 60]
+const [before, after] = sdd1Workload ? [66,67]
+  : values.g67 ? [60,67]
+  : cx4Workload ? [59, 60]
   : values.g60 ? [52, 60]
   : sa1Workload ? [51, 52]
   : g52 ? [42, 52]
@@ -57,6 +65,11 @@ if (values.profile) {
 }
 function workloadsToRun() {
   const generated = (each) => ({ cartridge: each, route: () => new Uint16Array(1200) })
+  if (values.alpha) {
+    assert.equal(positionals.length,1)
+    return [['load',alpha,2600,positionals[0]], ['fight',alpha,3800,positionals[0]]]
+  }
+  if (values.sdd1) return [['decode',generated(sdd1Stress),600]]
   if (conversion || values.cx4) {
     assert.equal(positionals.length, 0, 'Generated input only')
     if (conversion) return [['tiles', generated(() => charProgram(false, true, 8, 0, true).rom), 600]]
@@ -139,6 +152,7 @@ async function compare(page, data) {
             rom: data.rom,
             frames: data.frames,
             warmup: data.start,
+            frameTimes: sdd1Workload,
             span: 100,
             round: 0,
             mapper: data.mapper,
@@ -181,11 +195,12 @@ for (const engine of values.webview ? ['android'] : values.engines.split(',')) {
     const rows = []
     for (const [id, game, start, path, players] of games) {
       const rom = game.cartridge(path).toString('base64')
-      const frames = race ? game.race(players) : Array.from(game.route(), (p) => [p, 0])
+      const frames = values.alpha ? alpha.route() : race ? game.race(players) : Array.from(game.route(), (p) => [p, 0])
       // Keep profile and paired windows identical, with complete 100-frame blocks.
+      if (values.alpha) frames.length = start + 600
       if (sa1) frames.length = 2100
       if (values.x2) frames.length = 3300
-      const data = { rom, frames, start, mapper: cx4Workload ? 8 : sa1Workload ? 7 : race ? 6 : 5 }
+      const data = { rom, frames, start, mapper: sdd1Workload ? 9 : cx4Workload ? 8 : sa1Workload ? 7 : race ? 6 : 5 }
       const page = await browser.newPage()
       await page.addScriptTag({ content: setup })
       const result = values.profile

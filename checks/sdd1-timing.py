@@ -1,5 +1,6 @@
 """Exercise the actual DMA byte path using generated S-DD1 cartridges."""
 import os
+import sys
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -15,6 +16,8 @@ with TemporaryDirectory() as tmp:
     flags += ['-D' + flag for flag in (
         'GSU_BATCH CLOCK_COMPARE SA1_CPU SA1_TIMING SA1_BOARD SA1_IRQ SA1_MATH SA1_DMA '
         'SA1_CHARS SA1_FAST_BUS CART_DEVICES SDD1_BOARD SDD1_DMA SDD1_STREAM').split()]
+    if '--pages' in sys.argv:
+        flags.append('-DSDD1_PAGES')
     binary = Path(tmp) / 'check'
     sources = ['expansion', 'sa1', 'sa1_cpu', 'sa1_irq', 'sa1_timing', 'sa1_math',
                'sa1_dma', 'sa1_chars', 'sdd1', 'sdd1_decode', 'sdd1_dma', 'sdd1_state']

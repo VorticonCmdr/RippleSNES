@@ -9,7 +9,7 @@ import { buildAdapter, replay } from './flight-snes9x.js'
 
 const args = process.argv.slice(2)
 const rom = cartridge(args.find(x => !x.startsWith('--'))), pads = route()
-const root = 'build/g65/probe'
+const root = args.includes('--fast') ? 'build/g67/probe' : 'build/g65/probe'
 const points = [10, 1000, 1500, 1900, 2000, 2500, 2900, 3100, 3300, 3500, walk, walk+30, attack+6, 4050, frames]
 const saved = f => points.includes(f) || [walk, attack].some(start => f >= start - 1 && f <= start + 40)
 

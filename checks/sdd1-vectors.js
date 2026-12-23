@@ -23,3 +23,6 @@ export function* vectors() {
     }
   }
 }
+
+// Produced by the pinned G28 ares checkout through sdd1-ares.cpp.
+export const digest = '938ec939b44e869f7490620f017e046b294c9e819b949fce8ab62c8ccf190f8c'

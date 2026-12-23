@@ -103,8 +103,10 @@ clocks agree through refresh, IRQ and HDMA.
 All 608 transfers matched ares. Stage selection differs from Snes9x
 with identical inputs.
 [G66](g66.md) enables both S-DD1 layouts experimentally with validated
-saves. The 6 MiB board has generated coverage only. The local player
-is on G66. GitHub Pages remains on G25.
+saves. The 6 MiB board has generated coverage only.
+[G67](g67.md) maps S-DD1 ROM pages directly. Fight throughput rose
+37–49% over G66 on desktop and 82% in an Android emulator. The
+local player is on G67. GitHub Pages remains on G25.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -366,19 +368,20 @@ when available. Publication requires a separate decision.
 
 ## S-DD1 roadmap
 
-Implement S-DD1 as a ROM mapper and a streaming decompressor on the
-cartridge bus. Keep the SNES DMA controller responsible for transfer
-order, destination writes and elapsed console time. For a qualifying
-fixed-source transfer, the host keeps reading the same address while
-the decoder advances its own compressed input cursor. Produce one
-output byte per eligible read. Keep all stream state on the cartridge.
-No graphics packs, external firmware or game-specific patches are needed.
+**G61–G67 are complete locally.** [The player](g66.md) supports
+two S-DD1 board layouts experimentally. The [4,400-frame replay](g65.md)
+covers **Street Fighter Alpha 2 USA revision 0** (4 MiB, no SRAM).
+The [6 MiB layout](g61.md) with 8 KiB of battery-backed SRAM has
+generated coverage. Add a **Star Ocean** retail replay when a local
+copy is available. The original payload length and winning header
+select the board. Cartridge digests stay in the replay harness.
 
-Start with the local **Street Fighter Alpha 2 USA revision 0** cartridge
-(4 MiB, no SRAM). Test the **Star Ocean** layout (6 MiB, 8 KiB of
-battery-backed SRAM) with generated cartridges. Add a retail replay
-when a local copy is available. Use the original payload length and
-winning header for board selection. Keep digests in the replay harness.
+S-DD1 maps ROM and streams decompressed bytes on the cartridge bus.
+The SNES DMA controller owns transfer order, destination writes and
+elapsed console time. For a qualifying fixed-source transfer, the
+host keeps reading the same address while the cartridge advances
+its own compressed input cursor and returns one byte per read.
+No graphics packs, external firmware or game-specific patches are needed.
 
 Use [Fullsnes](https://patrickjohnston.org/ASM/ROM%20data/snestek.htm)
 for the board and register overview, [Near's hardware observations](https://forums.nesdev.org/viewtopic.php?t=14156)
@@ -387,8 +390,11 @@ for the decoder. Compare generated streams with
 [pinned ares](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/sfc/coprocessor/sdd1)
 and gameplay with [pinned Snes9x](g31.md#repeat-the-checks).
 [Snes9x decodes a block up front](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/dma.cpp#L127-L158).
-Use hardware traces to resolve disputed channel, boundary and timing
-behavior. Document any assumptions that remain.
+The [decoder comparison](g62.md) and [gameplay replay](g65.md)
+cover independent software references. Hardware traces are still
+needed for disputed channel behavior, window boundaries and timing.
+The first stage draw differs from Snes9x with identical inputs.
+See [G65](g65.md) for the comparison with the same stage.
 
 | Step | Work | Evidence to advance |
 | --- | --- | --- |
@@ -398,7 +404,7 @@ behavior. Document any assumptions that remain.
 | [G64 · Bus integration and timing](g64.md) | Feed decoded bytes into the existing DMA byte path. Resolve compressed input through the current ROM map. Guard direct page reads and DMA spans against bypassing active streams. | Compare destination bytes in WRAM and VRAM, CPU stalls and event order with and without shortcuts. Exercise bank and window crossings, refresh, HDMA interruption, cancellation and reset. Verify unaffected transfers against G60. |
 | [G65 · System integration](g65.md) | Replay Street Fighter Alpha 2 through startup, character selection, the loading transition and a playable fight. Exercise movement and attacks. Add Star Ocean startup and gameplay when available. | Compare decompressed bytes, DMA requests, pictures, PCM, timing and input response with pinned references. Trace the first mismatch back to a source read or console event. Report coverage by revision and region. |
 | [G66 · Persistence and compatibility](g66.md) | Version mapper, channel and decoder state. Validate before restore. Enable only verified layouts in the local player with board diagnostics and the appropriate battery controls. | Restore partially consumed streams in the harness and frame saves across scalar and SIMD. Reject corrupt and mismatched saves. Check rewind, prediction, browser storage, SRAM isolation, replacement and other boards in Chrome, Firefox and WebKit. |
-| G67 · Profiling and optimization | Measure scene loads separately from steady gameplay. Profile ROM mapping, decompression and DMA on desktop and mobile. Optimize only measured bottlenecks. | Repeat byte and frame comparisons. Report load latency, worst frames, mean and p95, presentation, audio, size and memory against G66. Use G60 controls for existing boards and retain G25 for ordinary cartridges. |
+| [G67 · Profiling and optimization](g67.md) | Measure scene loads separately from steady gameplay. Profile ROM mapping, decompression and DMA on desktop and mobile. Optimize only measured bottlenecks. | Repeat byte and frame comparisons. Report load latency, worst frames, mean and p95, presentation, audio, size and memory against G66. Use G60 controls for existing boards and retain G25 for ordinary cartridges. |
 
 [G63](g63.md) observes DMA register writes once inside the controller.
 The [DMA span shortcut](../core/dma_span.h) excludes fixed high-ROM

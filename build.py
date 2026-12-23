@@ -43,7 +43,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           dsp1_sync_row=False, dsp1_trace=False, dsp1_rom_pages=False, sa1=False, sa1_cpu=False, sa1_step=False,
           sa1_timing=False, sa1_irq=False, sa1_math=False, sa1_dma=False, sa1_chars=False,
           sa1_trace=False, sa1_player=False, sa1_fast=False, cx4=False, cx4_cpu=False, cx4_step=False,
-          cx4_cache=False, cx4_timing=False, cx4_dma=False, cx4_trace=False, cx4_player=False, cx4_fast=False, sdd1=0,
+          cx4_cache=False, cx4_timing=False, cx4_dma=False, cx4_trace=False, cx4_player=False, cx4_fast=False, sdd1=0, sdd1_trace=False,
           line_probe=None, symbols=None, trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
@@ -253,9 +253,11 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         if sdd1 in (63, 64):
             sources.extend(['-DSDD1_MONITOR', ROOT / 'checks/sdd1-monitor.c'])
             exports += ('sdd1_trace',)
+        if sdd1 >= 67:
+            sources.append('-DSDD1_PAGES')
         if sdd1 >= 66:
             sources.extend(['-DSDD1_PLAYER', ROOT / 'core/sdd1_state.c'])
-        if sdd1 == 65:
+        if sdd1 == 65 or sdd1_trace:
             sources.extend([ROOT / 'checks/alpha-trace.c',
                             '-Wl,--wrap=ppu_write,--wrap=snes_runFrame,--wrap=sdd1_dma_read'])
             exports += ('alpha_trace', 'alpha_full_brightness')
@@ -372,7 +374,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
 
 
 def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=False,
-              line_probe=None, scalar_trial=None, test_device=False):
+              line_probe=None, scalar_trial=None, test_device=False, sdd1_trace=False):
     config = dict(tools=version >= 11, compat=version >= 12, shortcuts=version >= 13,
                   bulk=version >= 14, blank=version >= 15, sprite_groups=version >= 16,
                   palette=version >= 17, mapped_reads=version >= 19,
@@ -389,7 +391,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   sa1_fast=version >= 52, cx4=version >= 53,
                   cx4_cpu=version >= 54, cx4_step=version in (54, 55), cx4_cache=version >= 55,
                   cx4_timing=version >= 56, cx4_dma=version >= 57, cx4_trace=version == 58, cx4_player=version >= 59,
-                  cx4_fast=version >= 60, sdd1=version if version >= 61 else 0,
+                  cx4_fast=version >= 60, sdd1=version if version >= 61 else 0, sdd1_trace=sdd1_trace,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -502,6 +504,8 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g67', action='store_true', help='build the player with mapped S-DD1 ROM reads')
+    parser.add_argument('--g67-pair', action='store_true', help='build G25, G60, G66 and G67 benchmarks')
     parser.add_argument('--g66', action='store_true', help='build the player with experimental S-DD1 support')
     parser.add_argument('--g65', action='store_true', help='build the S-DD1 replay probe')
     parser.add_argument('--g64', action='store_true', help='build the S-DD1 streaming DMA probe')
@@ -587,8 +591,8 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60, 66) if getattr(args, f'g{n}')]
-    pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52, 60) if getattr(args, f'g{n}_pair')]
+    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60, 66, 67) if getattr(args, f'g{n}')]
+    pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52, 60, 67) if getattr(args, f'g{n}_pair')]
     probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59), 61, 62, 63, 64, 65) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
@@ -625,9 +629,17 @@ if __name__ == '__main__':
         root = ROOT / f'build/g{version}'
         if args.g26_pair:
             worker_site(root / 'fixture', version, test_device=True)
-        profile_pair = version in (34, 42, 52, 60)
+        profile_pair = version in (34, 42, 52, 60, 67)
         if profile_pair:
             worker_site(root / 'g25', 25)
+        if args.g67_pair:
+            worker_site(root / 'g60', 60)
+            with TemporaryDirectory() as tmp:
+                simd_site(Path(tmp), 'full', bus.FAST, 'batch', version=67, sdd1_trace=True)
+                probe = root / 'probe'
+                probe.mkdir(parents=True, exist_ok=True)
+                for file in ('player.wasm', 'player-simd.wasm'):
+                    shutil.copyfile(Path(tmp) / file, probe / file)
         if args.g60_pair:
             worker_site(root / 'g52', 52)
         if args.g52_pair:

@@ -60,11 +60,13 @@ The [S-DD1 roadmap](work-plan.md#s-dd1-roadmap) covers a 4 MiB ROM
 and a 6 MiB board with 8 KiB of battery RAM. [G65](g65.md) checks
 Street Fighter Alpha 2 USA revision 0 through a Versus fight.
 [G66](g66.md) enables both layouts experimentally in the local player.
-Star Ocean and retail PAL games remain untested.
+[G67](g67.md) maps ROM pages directly and compares the loading
+transition and the fight separately. Star Ocean and retail PAL games
+remain untested.
 
 ## Touch and mouse pointing
 
-Build the current player with `npm run g66:build` and start it with
+Build the current player with `npm run g67:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,

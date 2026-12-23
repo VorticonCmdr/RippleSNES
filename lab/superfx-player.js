@@ -5,6 +5,7 @@ import { launch } from './engine.js'
 import { serve } from './serve.js'
 import * as flight from '../checks/flight-input.js'
 import * as kart from './race.js'
+import * as alpha from '../checks/alpha-input.js'
 import * as x2 from '../checks/x2-input.js'
 import * as kirby from '../checks/kirby-input.js'
 import * as doom from '../checks/doom-input.js'
@@ -12,26 +13,28 @@ import * as doom from '../checks/doom-input.js'
 const race = process.argv[2] === '--race'
 const sa1 = process.argv[2] === '--sa1'
 const cx4 = process.argv[2] === '--x2'
-const root = cx4 ? 'build/g60' : sa1 ? 'build/g52' : race ? 'build/g42' : 'build/g34'
+const sdd1 = ['--alpha','--alpha-g66'].includes(process.argv[2])
+const baseline = process.argv[2] === '--alpha-g66'
+const root = sdd1 ? 'build/g67' : cx4 ? 'build/g60' : sa1 ? 'build/g52' : race ? 'build/g42' : 'build/g34'
 function movieText(rom, players) {
-  const frames = sa1 || cx4 ? Array.from((cx4 ? x2 : kirby).route(), p => [p, 0]) : kart.race(players)
+  const frames = sdd1 ? alpha.route() : sa1 || cx4 ? Array.from((cx4 ? x2 : kirby).route(), p => [p, 0]) : kart.race(players)
   const inputs = frames.map((pads) =>
     pads.map((v) => v.toString(16).padStart(3, '0')).join(' ')).join('\n')
-  return JSON.stringify([{ sha256: flight.digest(rom), mapper: cx4 ? 8 : sa1 ? 7 : 6, pal: false, inputs }])
+  return JSON.stringify([{ sha256: flight.digest(rom), mapper: sdd1 ? 9 : cx4 ? 8 : sa1 ? 7 : 6, pal: false, inputs }])
 }
-const { server, url } = await serve(root + '/site')
+const { server, url } = await serve(root + (baseline ? '/g66' : '/site'))
 const file = (name, buffer) => ({ name, buffer, mimeType: 'application/octet-stream' })
 try {
   for (const engine of (process.env.RIPPLE_ENGINES || 'chrome').split(',')) {
     const browser = await launch(engine, root)
     try {
-      const games = cx4 ? [['x2', x2, process.argv[3], 2300]] : sa1 ? [['kirby', kirby, process.argv[3], 1400]] : race ? [1, 2].map((p) => ['race' + p, kart, process.argv[3], kart.start, p]) : [
+      const games = sdd1 ? [[baseline ? 'alpha-g66' : 'alpha', alpha, process.argv[3], 2600]] : cx4 ? [['x2', x2, process.argv[3], 2300]] : sa1 ? [['kirby', kirby, process.argv[3], 1400]] : race ? [1, 2].map((p) => ['race' + p, kart, process.argv[3], kart.start, p]) : [
         ['doom', doom, process.argv[3], 900],
         ['flight', flight, process.argv[2], 5600],
       ]
       for (const [id, game, path, start, players] of games) {
         const rom = game.cartridge(path)
-        const movie = Buffer.from(cx4 || sa1 || race ? movieText(rom, players) : flight.recording(rom, game.route()))
+        const movie = Buffer.from(sdd1 || cx4 || sa1 || race ? movieText(rom, players) : flight.recording(rom, game.route()))
         const page = await browser.newPage()
         const errors = []
         page.on('pageerror', (err) => errors.push(err.message))

@@ -3,8 +3,39 @@
 #include "sdd1.h"
 #include <string.h>
 
+static unsigned boot_offset(const Sdd1 *d, unsigned bank, unsigned a) {
+    unsigned mask = d->bank[bank & 0x80 ? 3 : 1] & 0x80 ? 31 : 63;
+    return ((bank & mask) << 15) | (a & 0x7fff);
+}
+
+#ifdef SDD1_PAGES
+// Each high window contains 128 whole ROM pages. Bit 7 on the odd
+// selectors independently controls a low LoROM mirror. The DMA span
+// guard still routes fixed high-bank transfers through the decoder.
+static void map_window(Cart *c, unsigned window) {
+    const Sdd1 *d = c->deviceState;
+    for (unsigned i=0; i<128; ++i) {
+        unsigned page = 0x600 + (window << 7) + i;
+        unsigned offset = sdd1_offset(c, page << 13);
+        c->pages[page].read = offset < c->romSize ? c->rom + offset : NULL;
+    }
+    if (!(window & 1)) return;
+    unsigned first = window == 1 ? 0 : 128;
+    for (unsigned bank=first; bank<first+64; ++bank)
+        for (unsigned i=4; i<8; ++i)
+            c->pages[(bank << 3) + i].read = c->rom + boot_offset(d, bank, i << 13);
+}
+
+static void map_all(Cart *c) {
+    for (unsigned i=0; i<4; ++i) map_window(c, i);
+}
+#endif
+
 static void reset(Cart *c) {
     *(Sdd1 *)c->deviceState = (Sdd1){.bank = {0, 1, 2, 3}};
+#ifdef SDD1_PAGES
+    map_all(c);
+#endif
 }
 
 static void sync_board(Cart *c, uint64_t now) {
@@ -23,6 +54,9 @@ static void sync_board(Cart *c, uint64_t now) {
 
 static void state(Cart *c, StateHandler *sh) {
     sdd1_fields(c->deviceState, sh);
+#ifdef SDD1_PAGES
+    if (!sh->saving) map_all(c);
+#endif
 }
 
 void sdd1_fields(Sdd1 *d, StateHandler *sh) {
@@ -67,10 +101,7 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
     }
     if (c->ramSize && sram(bank, a)) return c->ram[a & 0x1fff];
     if (bank & 0x40) return c->snes->openBus;
-    if (a >= 0x8000) {
-        unsigned mask = d->bank[bank & 0x80 ? 3 : 1] & 0x80 ? 31 : 63;
-        return c->rom[((bank & mask) << 15) | (a & 0x7fff)];
-    }
+    if (a >= 0x8000) return c->rom[boot_offset(d, bank, a)];
     if (a == 0x4800) return d->enable;
     if (a == 0x4801) return d->armed;
     if (a >= 0x4804 && a <= 0x4807) return d->bank[a & 3];
@@ -84,7 +115,14 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
     if (bank & 0x40) return;
     if (a == 0x4800) d->enable = v;
     if (a == 0x4801) d->armed = v;
+#ifdef SDD1_PAGES
+    if (a >= 0x4804 && a <= 0x4807 && d->bank[a & 3] != (v & 0x8f)) {
+        d->bank[a & 3] = v & 0x8f;
+        map_window(c, a & 3);
+    }
+#else
     if (a >= 0x4804 && a <= 0x4807) d->bank[a & 3] = v & 0x8f;
+#endif
 }
 
 const CartDevice *sdd1_board(const uint8_t *h, unsigned offset, unsigned length) {

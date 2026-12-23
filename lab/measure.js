@@ -13,6 +13,7 @@ export async function measure({
   original,
   overall,
   comparePlayback,
+  frameTimes,
 }) {
   const decode = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0))
   const cart = decode(rom)
@@ -71,6 +72,7 @@ export async function measure({
         load: loaded - ready,
         memory: memory.byteLength,
         times: [],
+        ...(frameTimes && { frames: [] }),
       },
     })
   }
@@ -85,7 +87,15 @@ export async function measure({
       const run = p.run
       let count = 0
       const t = now()
-      for (let j = start; j < start + span; j++) count = run(frames[j][0], frames[j][1])
+      if (frameTimes && start >= warmup) {
+        let previous = t
+        for (let j = start; j < start + span; j++) {
+          count = run(frames[j][0],frames[j][1])
+          const finish = now()
+          p.stats.frames.push(finish - previous)
+          previous = finish
+        }
+      } else for (let j = start; j < start + span; j++) count = run(frames[j][0], frames[j][1])
       const ms = now() - t
       if (start >= warmup) p.stats.times.push(ms / span)
       p.count = count
