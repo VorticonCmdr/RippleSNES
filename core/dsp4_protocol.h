@@ -2,8 +2,21 @@
 #define RIPPLE_DSP4_PROTOCOL_H
 // One command step becomes visible after eight master clocks. This is
 // a compatibility estimate. The Snes9x reference responds synchronously.
-enum { DELAY = 8, MAX_PACKET = 90, MAX_RESULT = 2048 };
-enum Step { COMMAND, START, DISTANCE, BRANCH, UPDATE };
+enum { DELAY = 8, MAX_PACKET = 90, MAX_RESULT = 2052 };
+enum Step { COMMAND, START, DISTANCE, BRANCH, UPDATE,
+            OBJECT, VEHICLE, ATTR, TERRAIN, HEADER, TILE };
+#if DSP4_STAGE >= 110
+typedef struct { int16_t left,right,center; } Edge;
+typedef struct {
+    Edge edge[2];
+    int16_t x,last,top,plane;
+    uint16_t ptr;
+} Shape;
+typedef struct {
+    int16_t cx,cy,left,right,top,bottom,lowest,clip,row,x,y;
+    uint16_t delta,attr,large;
+} View;
+#endif
 #if DSP4_STAGE >= 109
 typedef struct {
     uint32_t x,y,dx,dy,extra;
@@ -20,6 +33,11 @@ typedef struct {
 #endif
 #if DSP4_STAGE >= 109
     Road road;
+#endif
+#if DSP4_STAGE >= 110
+    Shape shapes[2];
+    View view;
+    int16_t depth;
 #endif
 } Dsp4;
 
@@ -47,12 +65,20 @@ static void pair(Dsp4 *d, uint32_t v) {
 #include "dsp4_road.h"
 #endif
 
+#if DSP4_STAGE >= 110
+#include "dsp4_shapes.h"
+#endif
+
 // There is only one byte stream. An output packet may be followed by a
 // continuation of the current command or by the next opcode.
 static int needed(unsigned op, unsigned step) {
     if (step == COMMAND) return 2;
 #if DSP4_STAGE >= 109
     if (op == 1 || op == 7) return road_input(op,step);
+#endif
+#if DSP4_STAGE >= 110
+    if (op == 8) return polygon_input(step);
+    if (op == 9) return object_input(step);
 #endif
     if (step != START) return -1;
     switch (op) {
@@ -68,6 +94,10 @@ static int needed(unsigned op, unsigned step) {
 
 static unsigned execute(Dsp4 *d) {
     switch (d->op) {
+#if DSP4_STAGE >= 110
+        case 8: return polygon(d);
+        case 9: return project_objects(d);
+#endif
 #if DSP4_STAGE >= 109
         case 1: case 7: return road_step(d);
 #endif

@@ -211,6 +211,8 @@
     "g43:kirby": "node checks/sa1-local.js",
     "g91:reference": "node -e \"import('./checks/flight-snes9x.js').then(m=>m.buildAdapter())\"",
     "g101:reference": "python3 checks/st010-reference.py",
+    "g110:build": "python3 build.py --g110",
+    "g110:check": "RIPPLE_DSP4=110 node --test checks/dsp4.js checks/dsp4-protocol.js checks/dsp4-objects.js checks/dsp4-road.js checks/dsp4-shapes.js && python3 checks/spc7110-native.py 110",
     "g109:build": "python3 build.py --g109",
     "g109:check": "RIPPLE_DSP4=109 node --test checks/dsp4.js checks/dsp4-protocol.js checks/dsp4-objects.js checks/dsp4-road.js && python3 checks/spc7110-native.py 109",
     "g108:build": "python3 build.py --g108",
