@@ -221,6 +221,7 @@ int main(int argc, char **argv) {
         samples = pictures = 0;
         retro_run();
 #ifdef RACE
+        race->reserved[5] = pictures;
         require(!race->overflow && fwrite(race,32+race->size,1,out)==1 &&
                 fwrite(shared,4096,1,out)==1 && fwrite(work,131072,1,out)==1,"ST010 trace");
         race->size = 0;
@@ -229,7 +230,9 @@ int main(int argc, char **argv) {
             uint8_t *ram = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
             require(fwrite(ram+16, 1, 560, out)==560, "Scope report");
         }
+#ifndef RACE
         require(pictures == 1, "expected one callback per frame");
+#endif
 #ifdef DUNGEON
         uint8_t *work = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
         memcpy(dungeon->reserved, work, sizeof dungeon->reserved);

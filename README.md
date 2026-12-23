@@ -170,8 +170,9 @@ sort the drivers and calculate how the track should look on each
 scanline. I built a [small test race](docs/g103.md) to check those
 jobs together. Pressing a button changes the view and lets the player
 overtake an opponent. The local build runs all eight known ST010
-commands without a firmware file. Timing is approximate. Both
-*F1 ROC II* and *Exhaust Heat II* still need testing with retail games.
+commands without a firmware file. The [USA replay](docs/roc.md) of *F1 ROC II*
+reaches the Moon City final. Timing is approximate. *Exhaust Heat II*
+still needs retail testing.
 
 ### First start in Super Power League 4
 

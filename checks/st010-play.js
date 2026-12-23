@@ -43,6 +43,7 @@ for (const pal of [false, true])
       }
       stats.ripplePairs += pcm.length / 2
       if (!t) return
+    assert.equal(t.readUInt32LE(28), 1)
       assert.deepEqual(t.subarray(32, -135168), commands)
       const ram = t.subarray(-135168, -131072)
       if (ram[32] !== battery(a)[32]) firstShadow ??= i

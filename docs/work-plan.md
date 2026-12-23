@@ -141,8 +141,8 @@ remain pending.
 [G99–G105](#st010-roadmap) add the ST010 board and all eight known
 commands. The [generated race](g103.md) matches Snes9x on pictures
 and standings in both regions. [G104](g104.md) adds persistence and
-[G105](g105.md) measures fixed ROM mapping. Retail testing and hardware
-timing remain pending.
+[G105](g105.md) measures fixed ROM mapping. The [USA retail replay](roc.md)
+reaches the Moon City final. Hardware timing remains pending.
 
 Next, the [DSP-4 roadmap](#dsp-4-roadmap) targets **Top Gear 3000**
 in G106–G114. The main challenge is resuming a projection command
@@ -692,9 +692,8 @@ decision.
 
 ## ST010 roadmap
 
-**G99–G105 are complete locally with generated cartridges.** Retail
-checks remain pending for **F1 ROC II: Race of Champions** (USA) and
-**Exhaust Heat II** (Japan). No matching cartridge was available.
+**G99–G105 are complete locally.** [F1 ROC II: Race of Champions](roc.md)
+(USA) now has retail coverage. **Exhaust Heat II** (Japan) remains pending.
 The C implementation uses the [G26 cartridge interface](g26.md)
 without an external firmware file. G99–G103 used isolated scalar
 and SIMD probes. G104 enabled experimental support. The following
@@ -752,8 +751,8 @@ traces.
 | [G104 · Persistence and compatibility](g104.md) | Enable verified layouts experimentally. Version shared RAM, control state and pending work. Define the raw battery format and player diagnostics. | Verify reset, power cycles, battery export, import and reopen. Restore mid-command across scalar and SIMD without repeating work. Reject corrupt states atomically. Check rewind, prediction, movies, hot swaps and older saves in Chrome, Firefox and WebKit. |
 | [G105 · Profiling and optimization](g105.md) | Measure startup, polling, arithmetic, opponent updates, raster generation and racing separately. Profile before optimizing. Preserve observable accesses and deadlines. | Compare against G104, G98 for existing boards and input paths, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile coverage, disabled overhead, size and memory under the [measurement policy](#measurement-policy). |
 
-Use generated fixtures throughout. Retail gameplay and battery-backed
-progress remain pending until local cartridges are available. Keep ROMs,
+The [USA follow-up](roc.md) covers a qualifying lap, overtaking and
+profile reopen. Reference timing differences remain unresolved. Keep ROMs,
 firmware, saves, captures and traces outside Git and the served site.
 Publication remains a separate decision.
 

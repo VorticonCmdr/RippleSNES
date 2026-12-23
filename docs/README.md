@@ -100,7 +100,8 @@ FastROM board, all eight known commands and a [generated Mode 7
 race](g103.md). The player uses a provisional 64-clock command delay.
 [G104](g104.md) documents the 4 KiB battery file and pending requests
 in save states. [G105](g105.md) compares ROM access and frame times.
-Retail runs of F1 ROC II and Exhaust Heat II remain pending.
+The [F1 ROC II USA replay](roc.md) covers qualification and the
+start of the final. Exhaust Heat II remains untested.
 
 ## Touch and mouse pointing
 
