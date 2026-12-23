@@ -4,15 +4,29 @@
 #include <string.h>
 
 static void reset_board(Cart *c) {
+    Bsx *d=c->deviceState;
+    d->map=(Mcc){MCC_RESET,MCC_RESET};
     cart_schedule(c,UINT64_MAX);
 }
 static void sync_board(Cart *c,uint64_t now) { (void)c; (void)now; }
 static uint8_t read_board(Cart *c,uint8_t bank,uint16_t a) {
-    if (!(bank&64) && a>=0x8000) return c->rom[((bank&31)<<15)|(a&32767)];
+    Bsx *d=c->deviceState;
+    Window w=mcc_window(d->map.active,((unsigned)bank<<16)|a);
+    switch (w.owner) {
+    case MCC_ROM: return c->rom[w.offset];
+    case MCC_SAVE: return c->ram[w.offset];
+    case MCC_PSRAM: return d->psram[w.offset];
+    case MCC_PORT: return ((d->map.active>>w.offset)&1)<<7;
+    }
     return c->snes->openBus;
 }
 static void write_board(Cart *c,uint8_t bank,uint16_t a,uint8_t v) {
-    (void)c; (void)bank; (void)a; (void)v;
+    Bsx *d=c->deviceState;
+    Window w=mcc_window(d->map.active,((unsigned)bank<<16)|a);
+    switch (w.owner) {
+    case MCC_SAVE: c->ram[w.offset]=v; break;
+    case MCC_PSRAM: d->psram[w.offset]=v; break;
+    }
 }
 static void state(Cart *c,StateHandler *sh) {
     Bsx *d=c->deviceState;

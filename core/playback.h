@@ -48,6 +48,14 @@ void power_on(void) {
         memset(d->bus.ram,0,ST018_RAM);
     }
 #endif
+#ifdef BSX_STAGE
+    if (console->cart->type==19) {
+        Bsx *d=console->cart->deviceState;
+        memset(d->psram,0,BSX_PSRAM);
+        reset();
+        return;
+    }
+#endif
     if (console->cart->ram) memset(console->cart->ram, 0, console->cart->ramSize);
     reset();
 }

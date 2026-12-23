@@ -214,6 +214,8 @@
     "g115:retail": "node checks/gx-first.js",
     "g116:reference": "python3 checks/dsp3-reference.py",
     "g132:check": "node --test checks/st011-clock.js checks/st011-system.js",
+    "g153:build": "python3 build.py --g153",
+    "bsx:native": "python3 checks/spc7110-native.py 153",
     "g145:build": "python3 build.py --g145",
     "g145:check": "RIPPLE_BSX=145 node --test checks/bsx-media.js && node checks/bsx-controls.js build/g145/probe",
     "g144:build": "python3 build.py --g144",
