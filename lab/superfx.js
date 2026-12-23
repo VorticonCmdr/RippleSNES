@@ -1,3 +1,5 @@
+import * as dungeon from '../checks/dungeon-input.js'
+import { scene as dsp2Scene } from '../checks/dsp2-scene.js'
 import * as daikaijuu from '../checks/daikaijuu-input.js'
 import { scene as sharpScene } from '../checks/srtc-scene.js'
 import * as league from '../checks/league-input.js'
@@ -32,6 +34,9 @@ const { values, positionals } = parseArgs({
     alpha: { type: 'boolean' },
     sdd1: { type: 'boolean' },
     spc: { type: 'boolean' },
+    dsp2: { type: 'boolean' },
+    dungeon: { type: 'boolean' },
+    g89: { type: 'boolean' },
     sharp: { type: 'boolean' },
     daikaijuu: { type: 'boolean' },
     g82: { type: 'boolean' },
@@ -54,19 +59,24 @@ const { values, positionals } = parseArgs({
 const { race, sa1, conversion, g52, component } = values
 if (component && (!values.spc || values.profile || !['colors','both'].includes(component)))
   throw Error('Use --spc --component both or --spc --component colors for an isolated pair')
+const dsp2Workload = values.dsp2 || values.dungeon
+if (values.g89 && (dsp2Workload || component || values.g82) || dsp2Workload && values.g82)
+  throw Error('Use --g89 for earlier boards only')
 const sharpWorkload = values.sharp || values.daikaijuu
 const spcWorkload = values.league || values.spc
 if (values.g82 && (sharpWorkload || component))
   throw Error('Use --g82 for earlier boards only')
-if ([values.g82 || sharpWorkload || spcWorkload, values.g76, values.g67, values.g60, values.g52, values.g42].filter(Boolean).length > 1)
+if ([values.g89 || dsp2Workload || values.g82 || sharpWorkload || spcWorkload, values.g76, values.g67, values.g60, values.g52, values.g42].filter(Boolean).length > 1)
   throw Error('Choose a single benchmark generation')
 const sdd1Workload = values.alpha || values.sdd1
 const cx4Workload = values.x2 || values.cx4
 const sa1Workload = sa1 || conversion
-if ([values.sharp, values.daikaijuu, values.league, values.spc, values.alpha, values.sdd1, race, sa1, conversion, values.x2, values.cx4, values.g42].filter(Boolean).length > 1 ||
+if ([values.dsp2, values.dungeon, values.sharp, values.daikaijuu, values.league, values.spc, values.alpha, values.sdd1, race, sa1, conversion, values.x2, values.cx4, values.g42].filter(Boolean).length > 1 ||
     [values.g60, g52, values.g42, sdd1Workload, values.g67 || cx4Workload].filter(Boolean).length > 1)
   throw Error('Choose one expansion workload')
-const [before, after] = sharpWorkload ? [81, 82]
+const [before, after] = dsp2Workload ? [88, 89]
+  : values.g89 ? [82, 89]
+  : sharpWorkload ? [81, 82]
   : values.g82 ? [76, 82]
   : spcWorkload ? [75, 76]
   : values.g76 ? [67,76]
@@ -88,6 +98,20 @@ if (values.profile) {
 }
 function workloadsToRun() {
   const generated = (each) => ({ cartridge: each, route: () => new Uint16Array(1200) })
+  if (values.dungeon) {
+    assert.equal(positionals.length, 1)
+    return [['entry', dungeon, 1000, positionals[0]], ['walk', dungeon, 1900, positionals[0]]]
+  }
+  if (values.dsp2) {
+    assert.equal(positionals.length, 0)
+    return ['poll','bitmap','dma','play'].map(id => [
+      'dsp2-' + id,
+      {
+        cartridge: () => dsp2Scene(id),
+        route: () => Uint16Array.from({ length: 1200 }, (_, i) => (i >> 4) & 1),
+      }, 600,
+    ])
+  }
   if (values.daikaijuu) {
     assert.equal(positionals.length, 1)
     return [['setup', daikaijuu, 1200, positionals[0]], ['cave', daikaijuu, 11800, positionals[0]]]
@@ -210,7 +234,7 @@ async function compare(page, data) {
             rom: data.rom,
             frames: data.frames,
             warmup: data.start,
-            frameTimes: sharpWorkload || spcWorkload || sdd1Workload,
+            frameTimes: dsp2Workload || sharpWorkload || spcWorkload || sdd1Workload,
             resets: data.resets,
             span: 100,
             round: 0,
@@ -256,11 +280,11 @@ for (const engine of values.webview ? ['android'] : values.engines.split(',')) {
       const rom = game.cartridge(path).toString('base64')
       const frames = values.alpha ? alpha.route() : race ? game.race(players) : Array.from(game.route(), (p) => [p, 0])
       // Keep profile and paired windows identical, with complete 100-frame blocks.
-      if (values.league || values.daikaijuu) frames.length = start + 600
+      if (values.dungeon || values.league || values.daikaijuu) frames.length = start + 600
       if (values.alpha) frames.length = start + 600
       if (sa1) frames.length = 2100
       if (values.x2) frames.length = 3300
-      const data = { rom, frames, start, resets: values.league ? league.resets : undefined, mapper: sharpWorkload ? 11 : spcWorkload ? 10 : sdd1Workload ? 9 : cx4Workload ? 8 : sa1Workload ? 7 : race ? 6 : 5 }
+      const data = { rom, frames, start, resets: values.league ? league.resets : undefined, mapper: dsp2Workload ? 12 : sharpWorkload ? 11 : spcWorkload ? 10 : sdd1Workload ? 9 : cx4Workload ? 8 : sa1Workload ? 7 : race ? 6 : 5 }
       const page = await browser.newPage()
       await page.addScriptTag({ content: setup })
       const result = values.profile
@@ -275,7 +299,7 @@ for (const engine of values.webview ? ['android'] : values.engines.split(',')) {
         console.log(engine, id, result.summary, result.speedup, result.wins, result.pairs)
         rows.push(result)
       }
-      const window = (values.g76 || values.g82) && values.alpha ? 'alpha-' + id : id
+      const window = (values.g89 || values.g76 || values.g82) && values.alpha ? 'alpha-' + id : id
       const filename = [engine, values.profile || component || 'pair', mode, window].join('-')
       writeFileSync(
         root + '/' + filename + '.json',

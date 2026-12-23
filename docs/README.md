@@ -79,9 +79,16 @@ on the first clock read. Later events remain untested. [G81](g81.md)
 keeps the Sharp and Epson save formats separate. [G82](g82.md) maps
 the fixed ROM pages and measures setup and gameplay separately.
 
+The [DSP-2 roadmap](work-plan.md#dsp-2-roadmap) covers 1 MiB LoROM
+with 32 KiB of battery RAM. The [US replay](g87.md) tracks controller
+input through the first resurrection. [G88](g88.md) saves partial
+requests and unread results. [G89](g89.md) measures the fixed ROM
+mapping. Status timing, scaling edges and the multiply quirk remain
+unverified. Commands `$07` and `$08` are unsupported.
+
 ## Touch and mouse pointing
 
-Build the current player with `npm run g82:build` and start it with
+Build the current player with `npm run g89:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,

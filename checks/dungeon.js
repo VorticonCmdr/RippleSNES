@@ -1,3 +1,4 @@
+import { transfers } from './dungeon-transfers.js'
 import assert from 'node:assert/strict'
 import { session, sameState, files, site } from './gsu-session.js'
 import { cartridge, route, frames } from './dungeon-input.js'
@@ -165,10 +166,16 @@ function transactions(log, id) {
   assert.deepEqual(
     ops,
     id === 0
-      ? { 1: 133746, 3: 2919, 5: 226939, 6: 303, 9: 3549, 13: 95, 15: 21013 }
+      ? { 1: 133746, 3: 2919, 5: 226939, 6: 303, 9: 3549, 13: 1287, 15: 21108 }
       : { 1: 133746, 3: 2922, 5: 227050, 6: 312, 9: 3553, 13: 1295, 15: 21123 },
   )
   for (let i = 0; i < stream.length; i += 2) if (stream[i] === 3) stream[i] = 1
+  const decoded = transfers(stream)
+  assert.deepEqual(decoded.ops, ops)
+  assert.equal(decoded.reads, tags[0])
+  assert.equal(decoded.interrupted, id === 0 ? 1287 : 1296)
+  assert.deepEqual(decoded.mismatches, {})
+  console.log(decoded)
   return stream
 }
 const [a, b] = logs.map(transactions)

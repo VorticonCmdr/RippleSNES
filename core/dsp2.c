@@ -67,7 +67,9 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
         if (!league.reserved[0] && v != 0x80) league.reserved[0] = ((unsigned)bank << 16) | a;
         league_sample(1,v);
 #elif DSP2 == 87
-        league_sample(((Dsp2 *)c->deviceState)->phase == COMMAND ? 3 : 1,v);
+        // An accepted write during output starts the next command.
+        unsigned phase = ((Dsp2 *)c->deviceState)->phase;
+        league_sample(status(c) != 4 && (phase == COMMAND || phase == OUTPUT) ? 3 : 1,v);
 #endif
         put(c,v);
     }

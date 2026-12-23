@@ -124,9 +124,14 @@ The [S-RTC roadmap](#s-rtc-roadmap) adds the standalone Sharp clock.
 Daikaijuu Monogatari II passes setup and reaches the waterfall cave.
 [G82](g82.md) maps fixed ROM pages. Cave throughput improved by
 50% in Chrome, 57% in Firefox, 41% in WebKit and 73% on an Android
-emulator compared with G81. The local player is on G82. GitHub Pages
-remains on G25. The [DSP-2 roadmap](#dsp-2-roadmap) plans G83–G89
-for the bitmap processor in Dungeon Master.
+emulator compared with G81.
+The [DSP-2 roadmap](#dsp-2-roadmap) adds cartridge mapping, command
+transfers, bitmap operations and arithmetic in G83–G86. The [G87
+replay](g87.md) reaches the Hall of Champions and resurrects Iaido
+in Dungeon Master USA. [G88](g88.md) enables the board and validates
+partial transfers across saves. [G89](g89.md) maps fixed ROM pages and
+compares both players. The local player is on G89. GitHub Pages remains
+on G25 pending a separate release decision.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -534,19 +539,17 @@ served site. Publication requires a separate decision.
 
 ## DSP-2 roadmap
 
-**G83–G88 are complete. G89 is planned.** Target **Dungeon Master** with a command-level
-DSP-2 implementation in C. Reuse the [cartridge interface](g26.md),
-master-clock scheduler and [DSP-1 test approach](g36.md). Give DSP-2
-its own address decoder, command state, transfer rules and timing.
-The player and generated tests should run without DSP firmware.
-Keep G82 as the local player through G87. Use isolated scalar and SIMD
-probes until the board passes the G88 compatibility checks.
+**G83–G89 are complete locally.** The local player runs **Dungeon Master**
+with a command-level implementation in C. It uses the [cartridge
+interface](g26.md) and master-clock scheduler with a separate DSP-2
+decoder, command state, transfer rules and timing. It requires no
+DSP firmware. G83–G87 use isolated probes. G88 and G89 are experimental.
 
 ### Board and port selection
 
 Start with the [SHVC-1B5B-02 boards documented for the US and PAL releases](https://snescentral.com/article.php?id=0322)
 and the [reported cartridge capacities](https://superfamicom.org/info/dungeon-master).
-Treat the following as a candidate layout. Verify the winning header
+The local USA image confirms the layout below. Verify the winning header
 after removing any copier prefix and before padding the payload.
 
 | Winning header | Mode / type | Original payload | Battery RAM |
@@ -554,9 +557,9 @@ after removing any copier prefix and before padding the payload.
 | LoROM at `$7FC0` | `$20 / $05` | 1 MiB | 32 KiB |
 
 The [loader](../web/loader.js) already labels this signature DSP-2.
-The [registry](../core/expansion.c) currently sends type `$05` to
-DSP-1. Dispatch the DSP-2 candidate before that fallback and reject
-invalid layouts without changing the running cartridge. Preserve the
+The [registry](../core/expansion.c) checks DSP-2 before falling back to
+DSP-1 for type `$05`. Invalid layouts leave the running cartridge
+intact. Preserve the
 [DSP-1 maps](g35.md) and rejection of DSP-3 and DSP-4. Keep titles
 and hashes out of board selection.
 
@@ -586,12 +589,14 @@ for hardware accuracy claims. Label estimates and unresolved commands.
 | [G86 · Scaling and arithmetic](g86.md) | Implement `$0D` fixed-point scaling and investigate `$07` add, `$08` subtract and `$09` multiply. Specify length units, packing, widths, rounding and overflow. | Compare odd and even pixel counts, zero lengths, extreme ratios, signed boundaries and randomized vectors. Test a new command after each result. Record unsupported cases and reference disagreements by opcode. |
 | [G87 · System integration](g87.md) | Run a generated scene that combines DSP output, VRAM DMA and controller input. When available, replay a local Dungeon Master cartridge from reset through party selection, movement and turns. | Compare command traffic, WRAM, pictures, PCM, frame timing and input response with pinned references. Locate the first divergence. Report retail region, revision and commands observed separately from generated coverage. |
 | [G88 · Persistence and compatibility](g88.md) | Version and validate partial transfers, pending deadlines, unread results and transparent color. Enable verified layouts experimentally with player diagnostics and 32 KiB SRAM support. | Restore across scalar and SIMD at each phase. Reject corrupt states atomically. Check battery reopen, raw `.srm` round trips, rewind, prediction, movies and swaps with DSP-1 and ordinary boards in Chrome, Firefox and WebKit. |
-| G89 · Profiling and optimization | Measure startup, polling, bitmap processing, transfers and active play separately. Profile before changing the implementation. Keep side-effecting ports on the bus. | Repeat byte, frame and state comparisons after each change. Compare against G88, use G82 for existing boards and retain G25 for ordinary cartridges. Report desktop and mobile coverage, latency, throughput, audio, presentation, size and memory under the [measurement policy](#measurement-policy). |
+| [G89 · Profiling and optimization](g89.md) | Measure startup, polling, bitmap processing, transfers and active play separately. Profile before changing the implementation. Keep side-effecting ports on the bus. | Repeat byte, frame and state comparisons after each change. Compare against G88, use G82 for existing boards and retain G25 for ordinary cartridges. Report desktop and mobile coverage, latency, throughput, audio, presentation, size and memory under the [measurement policy](#measurement-policy). |
 
-Use generated fixtures at every stage. Keep retail checks pending
-until a local cartridge is available. Keep private inputs, saves,
-traces and screenshots outside Git and the served site. Publication
-requires a separate decision.
+The [US replay](g87.md) covers early play. PAL has generated coverage
+only. [Command timing](g84.md) remains approximate. The [arithmetic
+tests](g86.md) leave `$07` and `$08` unsupported. Scaling beyond the
+input and the reported multiply quirk still need hardware evidence.
+Keep private inputs, saves, traces and screenshots outside Git and the
+served site. Publication requires a separate decision.
 
 After DSP-2, prioritize OBC-1 alongside Super Scope input.
 Track the [remaining expansion families](g12.md#expansion-board-decisions) separately.

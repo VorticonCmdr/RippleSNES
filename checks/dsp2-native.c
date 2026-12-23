@@ -16,6 +16,22 @@ static void check(bool pal, bool batch) {
     Snes *s=snes_init();
     assert(snes_loadRom(s,rom,length) && s->cart->type==12);
     free(rom);
+#if DSP2 >= 89
+    Cart *cart=s->cart;
+    for (unsigned i=0; i<2048; ++i) {
+        unsigned bank=i>>3, addr=(i&7)<<13;
+        const BusPage *p=&cart->pages[i];
+        if (bank==0x7e || bank==0x7f || (!(bank&64) && addr==0)) continue;
+        if ((bank&0x60) || addr<0x8000) {
+            assert(!p->read && !p->write);
+            continue;
+        }
+        assert(p->read && !p->write && p->mask==8191);
+        assert(p->read==cart->rom+((bank&31)<<15)+(addr&0x7fff));
+        for (unsigned j=0; j<8192; j+=8191)
+            assert(p->read[j]==cart->device->read(cart,bank,addr+j));
+    }
+#endif
     assert(snes_read(s,0xbfffff)==0x84);
     snes_write(s,0x3f8000,3);
     uint64_t start=s->cycles;
