@@ -57,6 +57,8 @@ typedef struct {
     uint8_t gpr[16 * 3];
 } Cx4;
 
+void cx4_fields(Cx4 *d, StateHandler *sh);
+bool cx4_valid_state(uint8_t *state, unsigned length);
 const CartDevice *cx4_board(const uint8_t *header, unsigned offset, unsigned length);
 #ifdef CX4_CPU
 unsigned cx4_execute(Cx4 *d, uint16_t op);
@@ -78,6 +80,7 @@ unsigned cx4_wait(const Cx4 *d, unsigned address);
 bool cx4_active(const Cx4 *d);
 #endif
 #ifdef CX4_DMA
+bool cx4_dma_valid(const Cx4Control *m);
 void cx4_control_state(Cx4Control *m, StateHandler *sh);
 void cx4_control(Cart *c, unsigned port);
 void cx4_dma_tick(Cart *c);

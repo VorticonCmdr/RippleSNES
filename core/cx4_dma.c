@@ -18,15 +18,27 @@ static unsigned device(unsigned a) {
     return GAP;
 }
 
+static bool route(const Cx4Control *m) {
+    unsigned src = device(m->source), dst = device(m->target);
+    return src && dst && dst != ROM && src != dst;
+}
+
+bool cx4_dma_valid(const Cx4Control *m) {
+    if ((m->source | m->target) > 0xffffff || m->wait > 8) return false;
+    if (!m->left) return !(m->wait || m->writing || m->locked);
+    if (!route(m)) return m->locked && !m->wait && !m->writing;
+    if (m->locked || !m->wait) return false;
+    return m->writing ? device(m->target) == SRAM : device(m->source) != SHARED;
+}
+
 static void prepare(Cx4 *d) {
     Cx4Control *m = &d->control;
-    unsigned src = device(m->source), dst = device(m->target);
-    if (!src || !dst || dst == ROM || src == dst) {
+    if (!route(m)) {
         m->locked = true;
         return;
     }
     // Shared RAM can be sampled at the beginning of a cart write.
-    m->writing = src == SHARED;
+    m->writing = device(m->source) == SHARED;
     if (m->writing) m->data = d->ram[m->source & 0xfff];
     m->wait = cx4_wait(d, m->writing ? m->target : m->source);
 }

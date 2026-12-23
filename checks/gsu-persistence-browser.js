@@ -4,16 +4,18 @@ import { serve } from '../lab/serve.js'
 import { concurrent, variant } from './gsu-compat-rom.js'
 import { layouts, portRom } from './dsp1-rom.js'
 import { storageRom } from './sa1-rom.js'
+import { storageRom as cx4Rom } from './cx4-rom.js'
 import { site } from './gsu-session.js'
 
 const { server, url } = await serve(site)
 async function exercise(browser, pal, model = 0, layout) {
   const sa1 = layout?.sa1
-  const name = sa1 ? 'SA-1' : layout
+  const cx4 = layout?.cx4
+  const name = cx4 ? 'CX4' : sa1 ? 'SA-1' : layout
     ? 'DSP-1 · ' + ['', 'Small LoROM', 'Large LoROM', 'HiROM'][layout.model]
     : 'Super FX · ' + (model ? 'GSU-' + model : 'MARIO')
   const battery = layout?.ram ? 1024 << layout.ram : 0
-  const cartridge = (region) => sa1 ? storageRom(region, !!battery) : layout ? portRom(layout, region) : model
+  const cartridge = (region) => cx4 ? cx4Rom(region, layout.split) : sa1 ? storageRom(region, !!battery) : layout ? portRom(layout, region) : model
     ? variant(concurrent(region, model === 1 ? 10 : 11), { ram: 6 })
     : concurrent(region)
   const page = await browser.newPage()
@@ -38,11 +40,18 @@ async function exercise(browser, pal, model = 0, layout) {
     // A delayed AudioContext interruption can pause after autoplay starts.
     // Wait for either outcome and explicitly unlock audio on a visible tab.
     await page.bringToFront()
-    await page.waitForFunction(() => {
-      const { state, frame } = document.querySelector('#screen').dataset
-      return state === 'paused' || +frame >= 8
-    })
-    if (await page.isVisible('#resume')) await click('resume')
+    // Let autoplay settle before treating the initial paused state as
+    // an audio interruption. Firefox can interrupt twice across reloads.
+    for (let attempt = 0; attempt < 3; ++attempt) {
+      try {
+        await page.waitForFunction(() => +document.querySelector('#screen').dataset.frame >= 8,
+          null, { timeout: 1500 })
+        break
+      } catch (error) {
+        if (error.name !== 'TimeoutError') throw error
+        if (await page.isVisible('#resume')) await click('resume')
+      }
+    }
     await until(8)
     const info = await page.locator('#screen').evaluate((e) => ({ ...e.dataset }))
     assert.equal(info.thread, scalar ? 'main' : 'worker')
@@ -50,7 +59,7 @@ async function exercise(browser, pal, model = 0, layout) {
     await click('tools')
     await page.waitForSelector('#playback[open]')
     assert.equal(await page.isVisible('#exportRam'), !!battery)
-    if (layout) assert.match(await page.textContent('#expansions'), sa1 ? /SA-1/ : /DSP-1/)
+    if (layout) assert.match(await page.textContent('#expansions'), cx4 ? /CX4/ : sa1 ? /SA-1/ : /DSP-1/)
   }
   async function exported() {
     const [download] = await Promise.all([page.waitForEvent('download'), click('exportRam')])
@@ -86,7 +95,7 @@ async function exercise(browser, pal, model = 0, layout) {
     await until(40)
     await click('pause')
     await page.waitForSelector('#resume')
-    // Frame one has a pixel transfer, partial raster word or pending SA-1 IRQ.
+    // Frame one has a pixel transfer, partial raster word or pending chip IRQ.
     while ((await frame()) > 1) {
       const current = await frame()
       await click('rewind')
@@ -140,7 +149,7 @@ async function exercise(browser, pal, model = 0, layout) {
       await page.setInputFiles('#rom', {
         name: 'invalid.sfc', buffer: invalid, mimeType: 'application/octet-stream',
       })
-      await page.locator('#error').filter({ hasText: sa1 ? 'Unsupported SA-1 layout' : 'Unsupported DSP-1 layout' }).waitFor()
+      await page.locator('#error').filter({ hasText: cx4 ? 'Unsupported CX4 layout' : sa1 ? 'Unsupported SA-1 layout' : 'Unsupported DSP-1 layout' }).waitFor()
       assert.equal(await frame(), 3)
     }
     assert.deepEqual(errors, [])
@@ -158,6 +167,10 @@ try {
   for (const engine of (process.env.RIPPLE_ENGINES || 'chrome').split(',')) {
     const browser = await launch(engine, 'build/g32')
     try {
+      if (process.argv.includes('--cx4')) {
+        for (const pal of [false, true]) await exercise(browser, pal, 0, { cx4: true, split: !pal })
+        continue
+      }
       if (process.argv.includes('--sa1')) {
         for (const pal of [false, true]) await exercise(browser, pal, 0, { sa1: true, ram: 3 })
         await exercise(browser, false, 0, { sa1: true, ram: 0 })

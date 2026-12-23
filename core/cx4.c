@@ -31,15 +31,12 @@ static void sync_board(Cart *c, uint64_t now) {
 #endif
 }
 
-static void state(Cart *c, StateHandler *sh) {
-    Cx4 *d = c->deviceState;
+void cx4_fields(Cx4 *d, StateHandler *sh) {
 #ifdef CX4_DMA
     cx4_control_state(&d->control, sh);
 #endif
 #ifdef CX4_TIMING
     cx4_clock_state(&d->clock, sh);
-    if (!sh->saving && (d->clock.slot > 1 || d->clock.remaining > 512))
-        d->clock = (Cx4Clock){0};
 #endif
 #ifdef CX4_CACHE
     sh_handleByteArray(sh, d->code[0], 512);
@@ -55,7 +52,14 @@ static void state(Cart *c, StateHandler *sh) {
     sh_handleByteArray(sh, d->io, sizeof d->io);
     sh_handleByteArray(sh, d->vectors, sizeof d->vectors);
     sh_handleByteArray(sh, d->gpr, sizeof d->gpr);
+}
+
+static void state(Cart *c, StateHandler *sh) {
+    Cx4 *d = c->deviceState;
+    cx4_fields(d, sh);
 #ifdef CX4_TIMING
+    if (!sh->saving && (d->clock.slot > 1 || d->clock.remaining > 512))
+        d->clock = (Cx4Clock){0};
     if (!sh->saving) d->clock.last = cx4_active(d) ? c->snes->cycles : 0;
 #endif
 }

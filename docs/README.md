@@ -48,9 +48,15 @@ from Snes9x. Other layouts have generated test coverage only.
 [G52](g52.md) speeds up SA-1 memory reads and clock synchronization.
 The report includes the cost to ordinary games and other expansion boards.
 
+The [CX4 roadmap](work-plan.md#cx4-roadmap) covers two LoROM layouts,
+the HG51B interpreter, program cache, clock, DMA and interrupts.
+[G58](g58.md) compares Mega Man X2 USA revision 0 with Snes9x through
+the factory entrance. [G59](g59.md) enables experimental CX4 support
+in the local player. Retail PAL games and Mega Man X3 remain untested.
+
 ## Touch and mouse pointing
 
-Build the current player with `npm run g52:build` and start it with
+Build the current player with `npm run g59:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,

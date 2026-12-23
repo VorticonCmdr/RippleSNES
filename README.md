@@ -107,6 +107,14 @@ I tested the original US release through the opening of Green Greens.
 Walking and jumping showed up one frame later than in Snes9x in the
 [same short replay](docs/g50.md).
 
+In *Mega Man X2*, the cartridge carries programs for another processor,
+the CX4. The SNES tells it which program to run, then checks whether
+the results are ready. Watching those requests led to a new test for
+rewind. Could it pick up halfway through moving a sprite or loading
+code? The [local player](docs/g59.md) now saves that work too. I tested
+the original US release through the factory entrance. *Mega Man X3*
+is still untested.
+
 ## Build and play
 
 You'll need Node.js, Python 3.10+, `patch` and the WASI SDK. From the
@@ -116,7 +124,7 @@ The [toolchain guide](docs/README.md#build-and-play) also covers separate
 
 ```sh
 export WASI_SDK_PATH=/absolute/path/to/wasi-sdk
-npm run g52:build
+npm run g59:build
 npm run start:isolated
 ```
 

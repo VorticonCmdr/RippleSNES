@@ -43,7 +43,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           dsp1_sync_row=False, dsp1_trace=False, dsp1_rom_pages=False, sa1=False, sa1_cpu=False, sa1_step=False,
           sa1_timing=False, sa1_irq=False, sa1_math=False, sa1_dma=False, sa1_chars=False,
           sa1_trace=False, sa1_player=False, sa1_fast=False, cx4=False, cx4_cpu=False, cx4_step=False,
-          cx4_cache=False, cx4_timing=False, cx4_dma=False, cx4_trace=False, line_probe=None, symbols=None,
+          cx4_cache=False, cx4_timing=False, cx4_dma=False, cx4_trace=False, cx4_player=False, line_probe=None, symbols=None,
           trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
@@ -251,6 +251,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.extend(['-DCX4_TIMING', ROOT / 'core/cx4_timing.c'])
         if cx4_dma:
             sources.extend(['-DCX4_DMA', ROOT / 'core/cx4_dma.c'])
+        if cx4_player:
+            sources.extend(['-DCX4_PLAYER', ROOT / 'core/cx4_state.c'])
         if cx4_trace:
             sources.extend(['-DCX4_TRACE', ROOT / 'checks/x2-trace.c',
                             '-Wl,--wrap=ppu_write,--wrap=snes_runFrame'])
@@ -355,7 +357,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   sa1_chars=version >= 49, sa1_trace=version == 50, sa1_player=version >= 51,
                   sa1_fast=version >= 52, cx4=version >= 53,
                   cx4_cpu=version >= 54, cx4_step=version in (54, 55), cx4_cache=version >= 55,
-                  cx4_timing=version >= 56, cx4_dma=version >= 57, cx4_trace=version == 58,
+                  cx4_timing=version >= 56, cx4_dma=version >= 57, cx4_trace=version == 58, cx4_player=version >= 59,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -380,6 +382,8 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
             attributes += ' data-dsp1'
         if version >= 51:
             attributes += ' data-sa1'
+        if version >= 59:
+            attributes += ' data-cx4'
         index.write_text(index.read_text().replace('<html ', f'<html {attributes} ', 1))
     if profile and version == 12:
         # Keep all experimental players separate from the G12 control.
@@ -464,6 +468,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g59', action='store_true', help='build the player with experimental CX4 support')
     parser.add_argument('--g58', action='store_true', help='build the CX4 integration probe')
     parser.add_argument('--g57', action='store_true', help='build the CX4 DMA and interrupt probe')
     parser.add_argument('--g56', action='store_true', help='build the timed CX4 probe')
@@ -540,7 +545,7 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52) if getattr(args, f'g{n}')]
+    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52) if getattr(args, f'g{n}_pair')]
     probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59)) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
@@ -568,6 +573,8 @@ if __name__ == '__main__':
             worker_site(ROOT / 'build/g41/g34', 34)
         if players[0] >= 51:
             worker_site(ROOT / 'build/g51/g42', 42)
+        if players[0] >= 59:
+            worker_site(ROOT / 'build/g59/g52', 52)
         worker_site(site, players[0])
     elif pairs:
         version = pairs[0]

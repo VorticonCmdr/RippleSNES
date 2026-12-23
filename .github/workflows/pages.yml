@@ -33,9 +33,9 @@ jobs:
           echo "WASI_SDK_PATH=$PWD/wasi-sdk" >> "$GITHUB_ENV"
       - name: Build and test the player
         run: |
-          npm run g52:build
+          npm run g59:build
           npm test
-          npm run g52:check
+          npm run g59:check
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: build/site

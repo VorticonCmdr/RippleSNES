@@ -2,7 +2,7 @@ import { cartridge } from './cartridge.js'
 
 const root = process.env.RIPPLE_CX4_PROBE || 'build/g53'
 export const control = root + '/g52'
-export const probe = root + '/probe'
+export const probe = process.env.RIPPLE_CX4_PLAYER ? process.env.RIPPLE_SITE || 'build/site' : root + '/probe'
 
 export function image(pal = false, split = true) {
   const rom = cartridge(1, pal, 0, split ? 0x180000 : 0x200000)
@@ -120,5 +120,20 @@ export function transfer(pal, length, suspend = false) {
     read(0x7f5e,2)
   }, [])
   for (let i=0; i<length; ++i) rom[0x11000+i] = (i*37 + 19) & 255
+  return rom
+}
+
+// Launch from WRAM, return to the pad test only after the bus is free.
+// Leave the completion IRQ asserted with the host interrupt mask set.
+export function storageRom(pal, split) {
+  const rom = host(pal, ({code, write, wait}) => {
+    write(0x7f51, 0)
+    write(0x7f4f, 0)
+    wait()
+    code.push(0x4c, 0, 0x80)
+  }, [[0x8401, 0xe060, 0xfc00]], split)
+  rom.copy(rom, 0x100, 0, 16)
+  rom.set([0, 0x81], 0x7ffc)
+  rom.set(cartridge().subarray(0, 0x100))
   return rom
 }
