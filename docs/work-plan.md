@@ -107,8 +107,8 @@ saves. The 6 MiB board has generated coverage only.
 [G67](g67.md) maps S-DD1 ROM pages directly. Fight throughput rose
 37–49% over G66 on desktop and 82% in an Android emulator. The
 local player is on G67. GitHub Pages remains on G25.
-The [SPC7110 roadmap](#spc7110-roadmap) is next. G68–G76 cover
-both cartridge variants, including the optional real-time clock.
+[G68](g68.md) starts the [SPC7110 roadmap](#spc7110-roadmap) with
+three generated cartridge sizes, two board types and gated SRAM.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -416,9 +416,8 @@ Publication requires a separate decision.
 
 ## SPC7110 roadmap
 
-**Planned for G68–G76.** Start with generated cartridges for both
-variants. The [loader](../web/loader.js) already names both header
-types. The [cartridge registry](../core/expansion.c) still rejects them.
+The [loader](../web/loader.js) identifies both headers. The
+[cartridge registry](../core/expansion.c) gates each layout by build.
 Use the winning HiROM header, original payload length and verified
 program ROM, data ROM and SRAM layout for admission. Keep game names
 and digests in the replay harness.
@@ -446,7 +445,7 @@ side effects, invalid modes and timing pending hardware traces.
 
 | Step | Work | Evidence to advance |
 | --- | --- | --- |
-| G68 · Cartridge detection and memory mapping | Probe both headers. Separate program ROM and data ROM, map the three selectable windows at `$D0–FF` and implement SRAM and mapping controls at `$4830–34`. | Check mirrors, bank boundaries, missing pages, SRAM protection, reset, invalid headers and cartridge swaps. Confirm G67 still rejects both variants. |
+| [G68 · Cartridge detection and memory mapping](g68.md) | Probe both headers. Separate program ROM and data ROM, map the three selectable windows at `$D0–FF` and implement SRAM and mapping controls at `$4830–34`. | Check mirrors, bank boundaries, missing pages, SRAM protection, reset, invalid headers and cartridge swaps. Confirm G67 still rejects both variants. |
 | G69 · Data ports and address generation | Implement `$4810–1A`, including the 24-bit pointer, adjustment, increment and control modes. | Compare bytes and register values after each access. Cover partial writes in both orders, signed steps, wrapping and differences between `$4810` and `$481A`. |
 | G70 · Arithmetic unit | Implement signed and unsigned 16 × 16 multiplication and 32 ÷ 16 division at `$4820–2F`. Model completion on the shared clock. | Check product, quotient, remainder and status before and after completion. Exercise zero divisors, signed overflow, reset and overlapping requests. |
 | G71 · Streaming decompression | Build a standalone decoder with bounded input, adaptive contexts and 1, 2 and 4 bits per pixel output. Preserve partially emitted tiles. | Match independent byte vectors for all three modes. Test tile boundaries, uneven reads, restart, truncated input and reserved mode 3. |

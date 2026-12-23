@@ -1,0 +1,67 @@
+// G68. Register semantics follow the pinned ares model (core/ares.license.txt).
+#include "spc7110.h"
+#include <stddef.h>
+
+static void reset(Cart *c) {
+    *(Spc7110 *)c->deviceState = (Spc7110){.map = {0,0,1,2,0}};
+}
+
+static void sync_board(Cart *c, uint64_t now) {
+    (void)c;
+    (void)now;
+}
+
+static void state(Cart *c, StateHandler *sh) {
+    Spc7110 *d = c->deviceState;
+    sh_handleByteArray(sh, d->map, 5);
+}
+
+// Decode the configured address lines before mirroring within the
+// physical chip. Never index the padding in LakeSnes's expanded image.
+uint8_t spc7110_data(const Cart *c, uint32_t address) {
+    const Spc7110 *d = c->deviceState;
+    unsigned width = d->map[4] & 3;
+    if (width < 3 && (address & 0x400000)) return 0;
+    unsigned mask = ((1u << width) << 20) - 1;
+    unsigned physical = ((unsigned)c->device->model << 20) - 1;
+    return c->rom[0x100000 + (address & mask & physical)];
+}
+
+static uint8_t rom_read(Cart *c, unsigned bank, unsigned a) {
+    const Spc7110 *d = c->deviceState;
+    unsigned slot = (bank >> 4) & 3;
+    unsigned offset = ((bank & 15) << 16) | a;
+    if (!slot || (slot == 1 && (d->map[4] & 4))) return c->rom[offset];
+    return spc7110_data(c, (d->map[slot] << 20) | offset);
+}
+
+static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
+    Spc7110 *d = c->deviceState;
+    if (bank >= 0xc0 || (!(bank & 0x40) && a >= 0x8000)) return rom_read(c,bank,a);
+    if (!(bank & 0x40)) {
+        if (a >= 0x6000) return d->map[0] & 0x80 ? c->ram[a & 8191] : 0;
+        if (a >= 0x4830 && a <= 0x4834) return d->map[a-0x4830];
+    }
+    return c->snes->openBus;
+}
+
+static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
+    Spc7110 *d = c->deviceState;
+    if ((bank & 0x40) || a >= 0x8000) return;
+    if (a >= 0x6000 && (d->map[0] & 0x80)) c->ram[a & 8191] = v;
+    if (a >= 0x4830 && a <= 0x4834) d->map[a-0x4830] = v & (a == 0x4830 ? 0x87 : 7);
+}
+
+const CartDevice *spc7110_board(const uint8_t *h, unsigned offset, unsigned length) {
+    if (offset != 0xffc0 || h[21] != 0x3a || h[24] != 3 || h[61] < 128 ||
+        (h[28] ^ h[30]) != 255 || (h[29] ^ h[31]) != 255) return NULL;
+#define BOARD(n) { .mapper=10, .model=n, .bytes=sizeof(Spc7110), .version=(SPC7110 << 8) | n, \
+    .ramBytes=8192, .battery=true, .reset=reset, .sync=sync_board, \
+    .read=read_board, .write=write_board, .state=state }
+    static const CartDevice small = BOARD(1), medium = BOARD(2), rtc = BOARD(4);
+#undef BOARD
+    if (h[22] == 0xf5 && length == 0x200000 && h[23] == 11) return &small;
+    if (h[22] == 0xf5 && length == 0x300000 && h[23] == 12) return &medium;
+    if (h[22] == 0xf9 && length == 0x500000 && h[23] == 13) return &rtc;
+    return NULL;
+}
