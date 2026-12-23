@@ -1,0 +1,28 @@
+--- a/snes/dma.c
++++ b/snes/dma.c
+@@ -11,2 +11,3 @@
+ #include "sa1.h"
++#include "sdd1.h"
+ 
+@@ -151,2 +152,3 @@
+ void dma_write(Dma* dma, uint16_t adr, uint8_t val) {
++  if(dma->snes->cart->type == 9) sdd1_observe(dma->snes->cart, adr, val);
+   uint8_t c = (adr & 0x70) >> 4;
+@@ -231,2 +233,3 @@
+ static void dma_stop(Dma *dma, unsigned i) {
++  if(dma->snes->cart->type == 9) sdd1_stop(dma->snes->cart, i);
+   dma->channel[i].dmaActive = false;
+@@ -265,4 +268,7 @@
+       uint8_t value;
+-      if(dma->snes->cart->type == 7 && !channel->fromB &&
+-          sa1_char_read(dma->snes->cart, (channel->aBank << 16) | channel->aAdr, &value)) {
++      Cart* cart = dma->snes->cart;
++      if(cart->type == 9 && !channel->dmaActive) break; // HDMA took this channel
++      if((cart->type == 9 && sdd1_dma_read(cart, i, channel, &value)) ||
++          (cart->type == 7 && !channel->fromB &&
++           sa1_char_read(cart, (channel->aBank << 16) | channel->aAdr, &value))) {
+         dma->snes->openBus = value;
+@@ -454,2 +460,3 @@
+ void dma_startDma(Dma* dma, uint8_t val, bool hdma) {
++  if(!hdma && dma->snes->cart->type == 9) sdd1_launch(dma->snes->cart, val);
+ #ifdef DMA_MASK
