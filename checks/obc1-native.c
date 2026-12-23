@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static bool fast;
 bool clock_candidate(const Snes *s) { (void)s; return fast; }
@@ -31,4 +32,23 @@ static void check(bool pal, bool batch) {
 }
 int main(void) {
     for (unsigned i=0;i<4;i++) check(i&1,i>>1);
+#if OBC1 >= 92
+    unsigned n=1<<21;
+    uint8_t *rom=malloc(n);
+    assert(fread(rom,1,n,stdin)==n);
+    for (int batch=0;batch<=1;batch++) {
+        fast=batch;
+        Snes *s=snes_init();
+        assert(snes_loadRom(s,rom,n));
+        for (int i=0;i<6;i++) snes_runFrame(s);
+        assert(!memcmp(s->ram+16,s->cart->ram+0x1c00,544));
+        assert(!memcmp(s->ram+560,s->cart->ram+0x1800,544));
+        assert(!memcmp(s->ppu->oam,s->ram+560,512));
+        assert(!memcmp(s->ppu->highOam,s->ram+1072,32));
+        assert(!memcmp(s->ram+1104,(uint8_t[]){0,252,72,2,48,24,1,2,0},9));
+        printf("OAM clocks %llu\n",(unsigned long long)s->cycles);
+        snes_free(s);
+    }
+    free(rom);
+#endif
 }

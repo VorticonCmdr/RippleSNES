@@ -602,7 +602,7 @@ served site. Publication requires a separate decision.
 
 ## OBC-1 and Super Scope roadmap
 
-**G90–G91 are complete. G92–G98 are planned.** Target **Metal Combat: Falcon’s Revenge**.
+**G90–G92 are complete. G93–G98 are planned.** Target **Metal Combat: Falcon’s Revenge**.
 The [OBC-1](https://sneslab.net/wiki/OBC-1) helps the game build sprite
 tables in cartridge RAM. The [Super Scope](https://snes.nesdev.org/wiki/Super_Scope)
 reports buttons through the controller port and aim through the PPU
@@ -656,7 +656,7 @@ exact CRT timing need independent evidence.
 | --- | --- | --- |
 | [G90 · Board detection and mapping](g90.md) | Add an isolated OBC-1 device to the [registry](../core/expansion.c). Resolve ROM, RAM, register windows and mirrors. | Confirm G89 rejects the candidate. Test NTSC and PAL, copier prefixes, malformed and ambiguous headers, reset vectors, FastROM timing, WRAM priority, open bus and replacement without disturbing the current game. |
 | [G91 · Object addressing and attributes](g91.md) | Use `$7FF5` bit 0 to select RAM offset `$1C00` or `$1800` and `$7FF6` bits 0–6 to select a sprite. Expose four bytes at `$7FF0–$7FF3` and the packed high table at `$7FF4`. | Compare both tables and all 128 indices against independent vectors and a test-only reference. Read the packed byte, replace only the selected two bits and preserve the other three sprites. Check selector readback, direct RAM writes, `$7FF7` and reset. |
-| G92 · OAM transfers | Build a generated scene that edits both tables and transfers 512 low and 32 high bytes through `$2104` during VBlank. | Compare cartridge bytes, OAM and pictures. Check X high bits, size, overlapping sprites, table switches, DMA across register boundaries and byte versus optimized transfers. Run with pads only. |
+| [G92 · OAM transfers](g92.md) | Build a generated scene that edits both tables and transfers 512 low and 32 high bytes through `$2104` during VBlank. | Compare cartridge bytes, OAM and pictures. Check X high bits, size, overlapping sprites, table switches, DMA across register boundaries and byte versus optimized transfers. Run with pads only. |
 | G93 · Scope serial protocol | On a plain generated cartridge, implement the 16-bit report for Fire, Cursor, Turbo, Pause, offscreen and noise flags. Separate held buttons, queued edges and the shifted report. | Compare manual `$4016/$4017` polling with automatic `$421A/$421B` reads. Test bit order, idle signature, repeated strobes, partial and excess reads, simultaneous presses, one-shot versus turbo fire, disconnect and port 1 independence. |
 | G94 · Beam and counter latch | Extend the [I/O latch](../patches/g12-ports.patch) and [clock horizon](../core/quiet_clock.h). Model the effective pin alongside `$4201` writes, `$4213` reads and software latching at `$2137`. | Compare stepped and batched traces before, at and after the pulse. Verify `$213C–$213D` read phases and `$213F` flag clearing. Cover corners, missed shots, blanking, line and field boundaries, IRQ, DMA, HDMA and simultaneous cartridge events in both regions. |
 | G95 · Browser aiming and controls | Map mouse, pen and touch to the displayed game area. Offer a hideable crosshair, tap or hold to fire, separate Cursor, Pause and Turbo controls and an explicit offscreen shot. | Hit a generated target grid on main thread and worker. Test letterboxing, borders, hires, overscan, interlace, resize, rotation, fullscreen, multitouch, cancellation and focus loss. Keep the overlay out of emulated pixels and never clamp a miss to an edge hit. |

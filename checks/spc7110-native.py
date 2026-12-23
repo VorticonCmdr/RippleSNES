@@ -39,6 +39,11 @@ with TemporaryDirectory() as tmp:
         flags.append(f'-DOBC1={version}')
         sources.append('obc1')
     test = 'obc1' if version >= 90 else 'dsp2' if version >= 84 else 'srtc' if sharp else 'spc7110'
+    if version >= 92:
+        script = "import {objects} from './checks/obc1-scene.js';process.stdout.write(objects())"
+        fixture = subprocess.check_output(['node','--input-type=module','-e',script],cwd=ROOT)
+    else:
+        fixture = b''
     results = []
     for span in ([True, False] if version >= 72 else [True]):
         if not span:
@@ -47,6 +52,6 @@ with TemporaryDirectory() as tmp:
                         '-fsanitize=address,undefined', '-fno-sanitize-recover=all', *flags,
                         ROOT / f'checks/{test}-native.c', *(ROOT / f'core/{n}.c' for n in sources),
                         *sorted(core.glob('*.c')), '-o', binary], check=True)
-        results.append(subprocess.check_output([binary], timeout=30))
+        results.append(subprocess.check_output([binary], input=fixture, timeout=30))
     assert results[0] == results[-1]
     print(results[0].decode(), end='')

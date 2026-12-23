@@ -210,6 +210,8 @@
     "g43:reference": "node checks/sa1-reference.js",
     "g43:kirby": "node checks/sa1-local.js",
     "g91:reference": "node -e \"import('./checks/flight-snes9x.js').then(m=>m.buildAdapter())\"",
+    "g92:build": "python3 build.py --g92",
+    "g92:check": "RIPPLE_OBC1=92 node --test checks/obc1.js checks/obc1-objects.js checks/obc1-oam.js && python3 checks/spc7110-native.py 92",
     "g91:build": "python3 build.py --g91",
     "g91:check": "RIPPLE_OBC1=91 node --test checks/obc1.js checks/obc1-objects.js && python3 checks/spc7110-native.py 91",
     "g90:build": "python3 build.py --g90",
