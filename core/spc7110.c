@@ -1,13 +1,29 @@
 // G68. Register semantics follow the pinned ares model (core/ares.license.txt).
 #include "spc7110.h"
 #include <stddef.h>
+#include <string.h>
 
 static void reset(Cart *c) {
-    *(Spc7110 *)c->deviceState = (Spc7110){.map = {0,0,1,2,0}};
+    Spc7110 *d = c->deviceState;
+    Spc7110 fresh = {.map = {0,0,1,2,0}};
+#if SPC7110 >= 73
+    if (c->device->model==4) {
+        if (d->rtc.initialized) {
+            memcpy(fresh.rtc.reg,d->rtc.reg,16);
+            fresh.rtc.phase = d->rtc.phase;
+            fresh.rtc.resync = d->rtc.resync;
+        } else {
+            // Fixed start for deterministic runs, 2000-01-01 Saturday.
+            uint8_t initial[16] = {[6]=1,[8]=1,[12]=6,[13]=2,[15]=4};
+            memcpy(fresh.rtc.reg,initial,16);
+        }
+        fresh.rtc.initialized = 1;
+    }
+#endif
+    *d = fresh;
 }
 
 #if SPC7110 >= 70
-#include <string.h>
 void spc_schedule(Cart *c) {
     Spc7110 *d = c->deviceState;
     uint64_t next = d->mathDue ? d->mathDue : UINT64_MAX;
@@ -54,6 +70,9 @@ static void state(Cart *c, StateHandler *sh) {
 #if SPC7110 >= 72
     spc_dcu_fields(d,sh);
 #endif
+#if SPC7110 >= 73
+    if (c->device->model==4) spc_rtc_fields(&d->rtc,sh);
+#endif
 }
 
 // Decode the configured address lines before mirroring within the
@@ -91,6 +110,9 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
 #if SPC7110 >= 70
         if ((a & 0xfff0) == 0x4820) return d->alu[a&15];
 #endif
+#if SPC7110 >= 73
+        if (c->device->model==4 && a>=0x4840 && a<=0x4842) return spc_rtc_read(c,a&3);
+#endif
         if (a >= 0x4830 && a <= 0x4834) return d->map[a-0x4830];
     }
     return c->snes->openBus;
@@ -108,6 +130,9 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
 #endif
 #if SPC7110 >= 70
     if ((a & 0xfff0) == 0x4820) spc_math_write(c,a&15,v);
+#endif
+#if SPC7110 >= 73
+    if (c->device->model==4 && a>=0x4840 && a<=0x4842) spc_rtc_write(c,a&3,v);
 #endif
     if (a >= 0x4830 && a <= 0x4834) d->map[a-0x4830] = v & (a == 0x4830 ? 0x87 : 7);
 }

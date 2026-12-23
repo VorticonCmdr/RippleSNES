@@ -24,6 +24,8 @@ with TemporaryDirectory() as tmp:
     sources.extend(['spc7110', 'spc7110_data', 'spc7110_math'])
     if version >= 72:
         sources.extend(['spc7110_decode', 'spc7110_dcu'])
+    if version >= 73:
+        sources.append('spc7110_rtc')
     results = []
     for span in ([True, False] if version >= 72 else [True]):
         if not span:

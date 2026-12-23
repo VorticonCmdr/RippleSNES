@@ -3,6 +3,18 @@
 #include "snes.h"
 #include "spc7110_decode.h"
 
+typedef struct {
+    uint8_t reg[16], selected, stage, latch, offset, ready, held, resync, initialized;
+    uint32_t phase, wait;
+    uint64_t last;
+} SpcRtc;
+
+void spc_rtc_fields(SpcRtc *, StateHandler *);
+void spc_rtc_sync(Cart *);
+void spc_rtc_advance(SpcRtc *, uint32_t);
+uint8_t spc_rtc_read(Cart *, unsigned);
+void spc_rtc_write(Cart *, unsigned, uint8_t);
+
 // The model identifies the physical data ROM capacity in MiB.
 typedef struct {
     uint8_t map[5];
@@ -18,6 +30,9 @@ typedef struct {
     uint32_t origin;
     uint64_t decodeDue;
     SpcStream stream;
+#endif
+#if SPC7110 >= 73
+    SpcRtc rtc;
 #endif
 } Spc7110;
 
