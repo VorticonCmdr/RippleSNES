@@ -16,6 +16,27 @@ static void check(bool pal, bool batch) {
     Snes *s=snes_init();
     assert(snes_loadRom(s,rom,length) && s->cart->type==17);
     free(rom);
+#if ST011_STAGE >= 134
+    unsigned mapped=0;
+    for (unsigned i=0;i<2048;i++) {
+        unsigned bank=i>>3, address=(i&7)<<13;
+        const BusPage *page=s->cart->pages+i;
+        if (bank==126 || bank==127 || (!(bank&64) && !address)) continue;
+        assert(!page->write);
+        if (address<32768) {
+            assert(!page->read);
+            continue;
+        }
+        mapped++;
+        assert(page->mask==8191 && page->read);
+        for (unsigned j=0;j<=8191;j+=8191) {
+            unsigned offset=((bank&15)<<15)+(address&32767)+j;
+            assert(page->read+j==s->cart->rom+offset);
+            assert(page->read[j]==s->cart->device->read(s->cart,bank,address+j));
+        }
+    }
+    assert(mapped==1016);
+#endif
     snes_runCycles(s,64);
     for (unsigned mode=0;mode<2;mode++) {
         snes_write(s,0x420d,mode);
@@ -54,6 +75,21 @@ static void check(bool pal, bool batch) {
         unsigned denominator=pal?21281370:236250000;
         assert(d->cpu.pc==((ticks/denominator)&16383));
         assert((uint64_t)d->phase*denominator==(ticks%denominator)*(pal?709379:63));
+    }
+    for (unsigned pending=0;pending<2;pending++) {
+        cart_reset(s->cart);
+        d->cpu.sr=pending<<15;
+        d->cpu.k=3;
+        d->cpu.l=2;
+        d->rom.program[0]=(0x4bc | pending<<1)<<13;
+        snes_runCycles(s,100);
+        cart_sync(s->cart);
+        assert(!d->cpu.pc && d->cpu.n==12);
+        // Toggle the request and verify a previously taken branch now exits.
+        d->cpu.sr^=0x8000;
+        snes_runCycles(s,4);
+        cart_sync(s->cart);
+        assert(d->cpu.pc>=2 && d->cpu.pc<=3);
     }
 #elif ST011_STAGE == 129
     St011 *d=s->cart->deviceState;

@@ -42,7 +42,19 @@ static void sync_board(Cart *c, uint64_t now) {
     uint64_t ticks = d->phase + (now - d->last) * (pal ? 500000 : 44);
     d->last = now;
     d->phase = ticks % den;
-    for (uint64_t n = ticks / den; n; n--) upd_step(&d->cpu, &d->rom, c->ram);
+    uint64_t n = ticks / den;
+#if ST011_STAGE >= 134
+    // A taken JRQM/JNRQM back to itself cannot observe a changed request
+    // until the next host access. Execute once to settle the multiplier.
+    if (n > 1) {
+        unsigned pc = d->cpu.pc;
+        upd_step(&d->cpu, &d->rom, c->ram);
+        n--;
+        unsigned branch = d->rom.program[pc] >> 13;
+        if (d->cpu.pc == pc && (branch == 0x4be || branch == 0x4bc)) return;
+    }
+#endif
+    while (n--) upd_step(&d->cpu, &d->rom, c->ram);
 #else
     (void)c;
     (void)now;

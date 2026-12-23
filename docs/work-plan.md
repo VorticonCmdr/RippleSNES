@@ -162,10 +162,11 @@ partial streams and reopens an in-game save. [G124](g124.md) measures
 direct ROM access. On the opponent turn, Chrome increased throughput
 by 46.6% over G123. Movement, combat and timing need hardware checks.
 
-[G125–G134](#st011-roadmap) will add a µPD96050 interpreter for ST011.
-Generated programs will exercise the processor without retail firmware.
-Enabling the player requires a local replay of Hayazashi Nidan Morita
-Shougi with verified ST011 firmware and legal computer replies.
+[G125–G134](#st011-roadmap) implement ST011 in isolated Wasm probes.
+The µPD96050 passed [93,159 reference comparisons](g129.md).
+[Generated tests](g134.md) cover both regions, persistence and
+performance. The public player stays at G124. Enabling ST011 requires
+verified firmware and a replay with legal computer replies.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -922,7 +923,8 @@ served site. Publication requires a separate decision.
 
 ## ST011 roadmap
 
-**G125–G133 have generated coverage. Retail firmware verification is pending.** Target [Hayazashi Nidan Morita Shougi](https://snescentral.com/chips.php?chiptype=ST011)
+**The generated-test scope is complete through G134.** Retail
+verification and player integration remain open. The target is [Hayazashi Nidan Morita Shougi](https://snescentral.com/chips.php?chiptype=ST011)
 (Japan, revision 0). Run the chip's own shogi program on a reusable
 µPD96050 interpreter. Keep the existing [ST010 implementation](../core/st010.c)
 and its firmware-free loading path unchanged. A future test adapter
@@ -967,8 +969,11 @@ digests before replacing a cartridge. Request files locally for ST011
 only. Keep firmware in session memory and exclude it from exports,
 network requests, Git and the served site.
 
-No separate firmware was found alongside the local game. Use generated
-programs and data in CI, with hand-computed cases and a pinned
+This round uses generated programs and data. The [initial cartridge
+check](g125.md) reached the first status read without chip firmware.
+[Port replay](g131.md), [system integration](g132.md) and
+[browser persistence](g133.md) use synthetic programs. The test
+suite combines hand-computed cases with a pinned
 [ares processor](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/component/processor/upd96050)
 in a separate test harness. Keep retail checks pending and preserve the
 G124 player rejection until the firmware and gameplay checks pass.
@@ -989,7 +994,7 @@ accuracy claims.
 | [G131 · Shogi protocol](g131.md) | Trace initialization and board exchanges with verified local firmware. Test the hypothesis that `$01` accepts 128 bytes containing nine rows of nine squares at a ten-byte stride. | Compare requests, status changes, payloads, RAM and results with the independent interpreter. Record the first divergence and distinguish observed commands from generated cases. |
 | [G132 · System integration](g132.md) | Combine generated host, chip, video, audio and input tests. Replay the Japanese cartridge from reset through game setup and several turns from two different openings. | Verify legal, position-dependent computer replies, matching board updates and return of control. Compare bus traffic, WRAM, chip RAM, frames, PCM and sample counts. Record coverage of captures, drops and promotions. |
 | [G133 · Persistence and compatibility](g133.md) | Enable the verified layout experimentally with local firmware selection. Bind versioned states and movies to the firmware identity. Expose the 4 KiB battery file separately. | Restore across scalar and SIMD mid-transfer and during a search, including fractional time. Check save and reopen, reset, rewind, prediction, movies, older states and swaps in Chromium, Firefox and WebKit. Reject damaged states or mismatched firmware without losing progress. |
-| G134 · Profiling and optimization | Measure interpreter dispatch, arithmetic, synchronization, polling and computer turns before choosing changes. Preserve visible timing and move selection. | Compare with G133, G124 for existing boards and G25 for ordinary cartridges. Repeat trace, gameplay, state and audio checks. Report turn latency, throughput, disabled overhead, memory, raw and Brotli sizes and desktop and mobile coverage under the [measurement policy](#measurement-policy). |
+| [G134 · Profiling and optimization](g134.md) | Measure interpreter dispatch, arithmetic, synchronization, polling and computer turns before choosing changes. Preserve visible timing and move selection. | Compare with G133, G124 for existing boards and G25 for ordinary cartridges. Repeat trace, gameplay, state and audio checks. Report turn latency, throughput, disabled overhead, memory, raw and Brotli sizes and desktop and mobile coverage under the [measurement policy](#measurement-policy). |
 
 Keep retail files, saves, captures and traces private. Publication
 requires a separate decision. Track [ST018](g12.md#expansion-board-decisions)

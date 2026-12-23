@@ -45,6 +45,11 @@ static void bus_map(Cart *cart) {
             if (cart->type == 16 && !(bank & 0x60) && addr >= 0x8000)
                 p->read = cart->rom + ((bank & 31) << 15) + (addr & 0x7fff);
 #endif
+#if ST011_STAGE >= 134
+            // The DSP observes only the low port and shared RAM windows.
+            if (cart->type == 17 && addr >= 0x8000)
+                p->read = cart->rom + ((bank & 15) << 15) + (addr & 0x7fff);
+#endif
 #if ST010 >= 105
             // All ST010 high halves except WRAM (handled above) are
             // immutable LoROM. Keep the low half on the timed decoder.
