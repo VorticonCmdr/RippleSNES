@@ -81,6 +81,28 @@ static void overlay(Dsp2 *d) {
 }
 #endif
 
+#if DSP2 >= 86
+// $0D measures input in pixels and output in bytes. Use the fixed-point
+// sampling convention described in G86. Never read a previous payload.
+static void scale(Dsp2 *d) {
+    unsigned src = d->first, dst = 2u*d->second;
+    uint32_t step = src <= d->second ? 65536u : (src << 17) / (dst+1);
+    uint32_t pos = 0;
+    for (unsigned i=0; i<dst; i++, pos+=step) {
+        unsigned x=pos >> 16;
+        unsigned pixel = x < src ? (d->input[x/2] >> (x&1 ? 0 : 4)) & 15 : 0;
+        if (i&1) d->output[i/2] |= pixel;
+        else d->output[i/2] = pixel << 4;
+    }
+}
+
+static void multiply(Dsp2 *d) {
+    uint32_t a = d->input[0] + 256u*d->input[1];
+    uint32_t b = d->input[2] + 256u*d->input[3];
+    for (unsigned i=0; i<4; ++i) d->output[i] = (a*b) >> (8*i);
+}
+#endif
+
 static void execute(Dsp2 *d) {
     d->index = 0;
     switch (d->op) {
@@ -98,6 +120,16 @@ static void execute(Dsp2 *d) {
                 unsigned v=d->input[d->first-1-i];
                 d->output[i]=(v>>4) | (v<<4);
             }
+            d->phase=OUTPUT;
+            return;
+#endif
+#if DSP2 >= 86
+        case 9:
+            multiply(d);
+            d->phase=OUTPUT;
+            return;
+        case 13:
+            scale(d);
             d->phase=OUTPUT;
             return;
 #endif
@@ -127,7 +159,9 @@ static void put(Cart *c, uint8_t v) {
             d->op = v;
             if (lengths(v)) d->phase = LENGTH;
             else if (inputs(d)) d->phase = INPUT;
-            else finish(d); // Includes $0f, idle writes and unknown commands.
+            // $07/$08 remain unsupported. Like $0F, they consume no
+            // parameters in the reference command parser.
+            else finish(d);
             break;
         case LENGTH:
             if (d->index++) d->second = v;
