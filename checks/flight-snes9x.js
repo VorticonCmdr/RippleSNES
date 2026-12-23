@@ -26,8 +26,8 @@ export function buildAdapter(kart = false) {
   } else execFileSync(cc, [...source, ...link], { stdio: 'inherit' })
 }
 
-export function referencePorts(rom, pal) {
-  const result = spawnSync(frontend(false), [String(rom.length), pal ? 'pal' : 'ntsc'], {
+export function referencePorts(rom, pal, large = false) {
+  const result = spawnSync(frontend(false), [String(rom.length), pal ? 'pal' : 'ntsc', ...(large ? ['large'] : [])], {
     input: rom, stdio: ['pipe', 'ignore', 'inherit', 'pipe'],
     env: { ...process.env, DYLD_LIBRARY_PATH: lib, LD_LIBRARY_PATH: lib },
   })

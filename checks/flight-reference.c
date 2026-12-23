@@ -84,7 +84,7 @@ static int16_t input(unsigned port, unsigned device, unsigned index, unsigned id
 
 int main(int argc, char **argv) {
     static uint8_t rom[5 << 20];
-    bool ports = argc == 3 && (!strcmp(argv[2], "ntsc") || !strcmp(argv[2], "pal"));
+    bool ports = (argc == 3 || argc == 4) && (!strcmp(argv[2], "ntsc") || !strcmp(argv[2], "pal"));
     size_t size = argc >= 2 ? strtoul(argv[1], NULL, 10) : 1 << 20;
     require(size == (1 << 19) || size == (1 << 20) || size == 0x180000 ||
             size == (2 << 20) || size == (3 << 20) || size == (4 << 20) || size == sizeof rom, "ROM size");
@@ -147,7 +147,8 @@ int main(int argc, char **argv) {
             retro_run();
         }
         uint8_t *ram = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
-        require(ram && fwrite(ram + 16, 1, 32, out) == 32 && !fclose(out), "port report");
+        unsigned n = argc == 4 ? 2048 : 32;
+        require(ram && fwrite(ram + 16, 1, n, out) == n && !fclose(out), "port report");
         retro_unload_game();
         retro_deinit();
         return 0;

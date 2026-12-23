@@ -13,17 +13,39 @@ static bool window(unsigned bank, unsigned a) {
         ((bank < 0x40 && a < 0x8000) || (bank & 0x7e) == 0x70);
 }
 
+static unsigned offset(const uint8_t *ram, unsigned a) {
+    unsigned i=a & 0x1fff;
+#if OBC1 >= 91
+    if (i>=0x1ff0 && i<=0x1ff4) {
+        unsigned base=(ram[0x1ff5]&1) ? 0x1800 : 0x1c00;
+        unsigned object=ram[0x1ff6]&127;
+        if (i==0x1ff4) return base+512+object/4;
+        return base+4*object+(i&3);
+    }
+#else
+    (void)ram;
+#endif
+    return i;
+}
+
 static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
     unsigned b=bank & 127;
     if (b < 0x40 && a >= 0x8000)
         return c->rom[(b << 15) | (a & 0x7fff)];
     if (!window(b,a)) return c->snes->openBus;
-    return c->ram[a & 0x1fff];
+    return c->ram[offset(c->ram,a)];
 }
 
 static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
     if (!window(bank & 127,a)) return;
-    c->ram[a & 0x1fff]=v;
+    unsigned i=offset(c->ram,a);
+#if OBC1 >= 91
+    if ((a & 0x1fff)==0x1ff4) {
+        unsigned shift=(c->ram[0x1ff6]&3)*2;
+        v=(c->ram[i] & ~(3u << shift)) | ((v & 3u) << shift);
+    }
+#endif
+    c->ram[i]=v;
 }
 
 const CartDevice *obc1_board(const uint8_t *h, unsigned offset, unsigned length) {
