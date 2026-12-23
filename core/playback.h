@@ -1,3 +1,6 @@
+#if ST011_STAGE >= 130
+#include "st011.h"
+#endif
 #if DSP3_STAGE >= 123
 #include "dsp3.h"
 #endif
@@ -201,6 +204,9 @@ static bool restore(unsigned length) {
 #endif
 #if DSP3_STAGE >= 123
     if (console->cart->type == 16 && !dsp3_valid_state(input,lake_size)) return false;
+#endif
+#if ST011_STAGE >= 130
+    if (console->cart->type == 17 && !st011_valid_state(input,lake_size,console->cart)) return false;
 #endif
     if (!snes_loadState(console, input, lake_size)) return false;
     extra_state(extra, true);

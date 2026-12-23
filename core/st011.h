@@ -6,8 +6,11 @@
 typedef struct {
     UpdRom rom;
     UpdCpu cpu;
+    uint64_t last;
+    uint32_t phase;
     uint8_t identity[32];
 } St011;
+bool st011_valid_state(const uint8_t *, unsigned, const Cart *);
 #endif
 const CartDevice *st011_board(const uint8_t *, unsigned, unsigned);
 #endif

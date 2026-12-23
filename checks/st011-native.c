@@ -32,7 +32,30 @@ static void check(bool pal, bool batch) {
             assert(snes_read(s,0xe80fff)==i+bank);
             assert(snes_read(s,base+0x800000+4095)==i+bank);
         }
-#if ST011_STAGE >= 129
+#if ST011_STAGE >= 130
+    St011 *d=s->cart->deviceState;
+    cart_reset(s->cart);
+    uint64_t origin=s->cycles;
+    d->rom.program[3]=0xc00000 | (0x1234<<6) | 6;
+    d->rom.program[4]=0xc00000 | (0xabcd<<6) | 15;
+    snes_runCycles(s,4);
+    assert(!snes_read(s,0x600001) && d->cpu.pc==2);
+    snes_runCycles(s,2);
+    assert(snes_read(s,0x600001)==128 && d->cpu.pc==4);
+    snes_runCycles(s,2);
+    snes_write(s,0x680000,0x77);
+    assert(snes_read(s,0x680001)==0xab && snes_read(s,0x680000)==0x77);
+    assert(snes_read(s,0x600000)==0x34 && snes_read(s,0x600000)==0x12);
+    for (unsigned i=0;i<5000;i++) {
+        snes_runCycles(s,2*(1+i%89));
+        if (i%7) continue;
+        cart_sync(s->cart);
+        uint64_t ticks=(s->cycles-origin)*(pal?15000000:165000000);
+        unsigned denominator=pal?21281370:236250000;
+        assert(d->cpu.pc==((ticks/denominator)&16383));
+        assert((uint64_t)d->phase*denominator==(ticks%denominator)*(pal?709379:63));
+    }
+#elif ST011_STAGE == 129
     St011 *d=s->cart->deviceState;
     d->rom.program[0]=0xc00000 | (0x1234<<6) | 6;
     d->rom.program[1]=0x9f; // DR to RAM without setting request

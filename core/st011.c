@@ -1,6 +1,7 @@
 // Isolated mapper 17. The high halves carry ROM even in the DSP banks.
 #include "st011.h"
 #include <stddef.h>
+#include <string.h>
 
 #if ST011_STAGE == 125
 typedef struct {
@@ -23,6 +24,8 @@ static void reset(Cart *c) {
 #else
     St011 *d = c->deviceState;
     d->cpu = (UpdCpu){0};
+    d->last = c->snes->cycles;
+    d->phase = 0;
 #endif
 #if ST011_STAGE == 125
     for (unsigned i = 0; i < 4; i++) first[i] = 0;
@@ -31,8 +34,20 @@ static void reset(Cart *c) {
 }
 
 static void sync_board(Cart *c, uint64_t now) {
+#if ST011_STAGE >= 130
+    // No asynchronous IRQ or bus master. Catch up before each visible
+    // transfer and at frame end. Carry the exact 15 MHz remainder.
+    St011 *d = c->deviceState;
+    bool pal = c->snes->palTiming;
+    unsigned den = pal ? 709379 : 63;
+    uint64_t ticks = d->phase + (now - d->last) * (pal ? 500000 : 44);
+    d->last = now;
+    d->phase = ticks % den;
+    for (uint64_t n = ticks / den; n; n--) upd_step(&d->cpu, &d->rom, c->ram);
+#else
     (void)c;
     (void)now;
+#endif
 }
 
 static void state(Cart *c, StateHandler *sh) {
@@ -40,6 +55,11 @@ static void state(Cart *c, StateHandler *sh) {
 #if ST011_STAGE == 125
     sh_handleBytes(sh, &d->status, NULL);
 #else
+#if ST011_STAGE >= 130
+    if (sh->saving) cart_sync(c);
+    else d->last = c->snes->cycles;
+    sh_handleInts(sh, &d->phase, NULL);
+#endif
     sh_handleByteArray(sh, d->identity, sizeof d->identity);
     UpdCpu *u = &d->cpu;
     sh_handleWordArray(sh, u->stack, 16);
@@ -74,8 +94,7 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
 #else
         v = 0;
 #endif
-    }
-    else if ((bank & 0x78) == 0x68) v = c->ram[a & 4095];
+    } else if ((bank & 0x78) == 0x68) v = c->ram[a & 4095];
     else return c->snes->openBus;
     observe(bank, a, false, v);
     return v;
@@ -104,3 +123,25 @@ const CartDevice *st011_board(const uint8_t *h, unsigned offset, unsigned length
         (h[28]^h[30]) != 255 || (h[29]^h[31]) != 255) return NULL;
     return &device;
 }
+
+#if ST011_STAGE >= 130
+// Reject invalid pointers and mismatched firmware before restoring any RAM.
+bool st011_valid_state(const uint8_t *input, unsigned length, const Cart *c) {
+    enum { CYCLES=74, RECORD=4+32+68 };
+    if (length < CYCLES+8+9+RECORD) return false;
+    const uint8_t *p = input + length - RECORD;
+    const St011 *d = c->deviceState;
+    uint64_t cycles, event;
+    uint32_t phase;
+    memcpy(&cycles, input+CYCLES, 8);
+    memcpy(&event, p-9, 8);
+    memcpy(&phase, p, 4);
+    if ((cycles & 1) || cycles > UINT64_MAX-1000000 || event != UINT64_MAX || p[-1] ||
+        phase >= (c->snes->palTiming ? 709379 : 63) || memcmp(p+4, d->identity, 32)) return false;
+    uint16_t words[34];
+    memcpy(words, p+36, sizeof words);
+    for (unsigned i=0; i<=16; i++) if (words[i] >= 16384) return false;
+    return words[17] < 2048 && words[18] < 2048 && words[19] < 16 &&
+           !(words[31] & 0x7c) && words[32] < 64 && words[33] < 64;
+}
+#endif

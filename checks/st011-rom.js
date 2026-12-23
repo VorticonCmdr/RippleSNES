@@ -28,3 +28,7 @@ export function fixture(words = []) {
   words.forEach((op, i) => code.writeUIntLE(op, i*3, 3))
   return [code, data]
 }
+
+export const ld = (dst,value) => 0xc00000 | ((value & 65535) << 6) | dst
+export const jp = (condition,address) =>
+  0x800000 | (condition << 13) | ((address & 2047) << 2) | ((address >> 11) & 3)
