@@ -88,7 +88,13 @@ static void clear_output(void) {
 #endif
 #if ST011_STAGE >= 126
 #include "st011.h"
+#if ST018_STAGE >= 136
+enum { ST011_INPUT = 17 };
 static int load_image(unsigned length, unsigned firmwareMapper) {
+#else
+enum { ST011_INPUT = 1 };
+static int load_image(unsigned length, bool firmware) {
+#endif
 #else
 int load_rom(unsigned length) {
 #endif
@@ -104,12 +110,10 @@ int load_rom(unsigned length) {
     board = next->cart->board;
 #endif
 #if ST011_STAGE >= 126
+#if ST018_STAGE >= 136
     unsigned required = next->cart->type == 17 ? 17 : 0;
-#if ST018_STAGE >= 136
     if (next->cart->type == 18) required = 18;
-#endif
     if (required != firmwareMapper) accepted = false;
-#if ST018_STAGE >= 136
     if (accepted && required == 18) {
         St018 *d = next->cart->deviceState;
         const uint8_t *parts = input + length;
@@ -117,8 +121,11 @@ int load_rom(unsigned length) {
         memcpy(d->bus.data, parts + ST018_CODE, ST018_DATA);
         memcpy(d->bus.identity, parts + ST018_CODE + ST018_DATA, 32);
     }
-#endif
     if (accepted && required == 17) {
+#else
+    if (accepted && (next->cart->type == 17) != firmware) accepted = false;
+    if (accepted && firmware) {
+#endif
         St011 *d = next->cart->deviceState;
         const uint8_t *parts = input + length;
         upd_unpack(&d->rom, parts, parts + 49152);
@@ -166,7 +173,7 @@ int load_st018(unsigned length, unsigned program, unsigned data) {
 // and its SHA-256 identity after the cartridge in the input buffer.
 int load_st011(unsigned length, unsigned program, unsigned data) {
     if (length > sizeof input - 53248 - 32) return 0;
-    int result = program == 49152 && data == 4096 ? load_image(length, 17) : 0;
+    int result = program == 49152 && data == 4096 ? load_image(length, ST011_INPUT) : 0;
     memset(input + length, 0, 53248 + 32);
     return result;
 }

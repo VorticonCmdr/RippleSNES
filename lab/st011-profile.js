@@ -1,12 +1,19 @@
 import { Session } from 'node:inspector/promises'
-import { scene, start } from '../checks/st011-scene.js'
+const arm = process.argv.includes('--st018')
+const { scene, start } = arm
+  ? await import('../checks/st018-scene.js')
+  : await import('../checks/st011-scene.js')
 
 const profiler = new Session()
 profiler.connect()
 await profiler.post('Profiler.enable')
 await profiler.post('Profiler.setSamplingInterval', { interval: 250 })
 for (const pad of [0, 1]) {
-  const { c } = start('named-simd.wasm', scene(false), 'build/g133/probe')
+  const { c } = start(
+    'named-simd.wasm',
+    scene(false),
+    arm ? 'build/g143/probe' : 'build/g133/probe',
+  )
   const run = (n) => {
     for (let i = 0; i < n; i++) c.run_frame(pad, 0)
   }

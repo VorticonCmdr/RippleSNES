@@ -45,6 +45,12 @@ static void bus_map(Cart *cart) {
             if (cart->type == 16 && !(bank & 0x60) && addr >= 0x8000)
                 p->read = cart->rom + ((bank & 31) << 15) + (addr & 0x7fff);
 #endif
+#if ST018_STAGE >= 144
+            // High halves and full ROM mirrors. Save RAM overrides both
+            // halves in 70-7d/f0-ff. Keep the low bridge pages timed.
+            if (cart->type==18 && (bank&127)<0x70 && (addr>=0x8000 || (bank&64)))
+                p->read=cart->rom+((bank&15)<<15)+(addr&0x7fff);
+#endif
 #if ST011_STAGE >= 134
             // The DSP observes only the low port and shared RAM windows.
             if (cart->type == 17 && addr >= 0x8000)

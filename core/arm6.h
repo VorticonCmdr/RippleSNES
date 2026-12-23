@@ -13,5 +13,6 @@ typedef struct {
 
 bool arm6_valid(const Arm6 *);
 void arm6_reset(Arm6 *);
+void arm6_run(Arm6 *, St018Bus *, uint32_t);
 bool arm6_tick(Arm6 *, St018Bus *);
 #endif

@@ -10,11 +10,14 @@ import { scene, start } from '../checks/st011-scene.js'
 import { image } from '../checks/st010-rom.js'
 import { cartridge } from '../checks/cartridge.js'
 
+const arm = process.argv.includes('--st018')
+const chip = arm ? await import('../checks/st018-scene.js') : { scene, start }
+const latest = arm ? 144 : 134
 const file = process.argv.includes('--scalar') ? 'player.wasm' : 'player-simd.wasm'
 const roots = {
   25: 'build/g124/g25',
   124: 'build/g134/g124',
-  133: 'build/g133/probe',
+  ...(arm ? { 143: 'build/g143/probe', 144: 'build/g144/probe' } : { 133: 'build/g133/probe' }),
   134: 'build/g134/probe',
 }
 const repeats = 12
@@ -34,10 +37,11 @@ function frames(p, count, pad) {
   return samples
 }
 for (const [name, versions, pad] of [
-  ['wait', [133, 134], 0],
-  ['arithmetic', [133, 134], 1],
-  ['st010', [124, 134], 0],
-  ['ordinary', [25, 124, 134], 0],
+  ['wait', [latest - 1, latest], 0],
+  ['arithmetic', [latest - 1, latest], 1],
+  ...(arm ? [['st011', [134, 144], 1]] : []),
+  ['st010', [124, latest], 0],
+  ['ordinary', [25, 124, latest], 0],
 ]) {
   const machines = versions.map((v) => {
     const before = performance.now()
@@ -46,7 +50,9 @@ for (const [name, versions, pad] of [
         ? session(file, cartridge(), roots[v], 1)
         : name === 'st010'
           ? session(file, image(), roots[v], 14)
-          : start(file, scene(false), roots[v])
+          : name === 'st011'
+            ? start(file, scene(false), roots[v])
+            : chip.start(file, chip.scene(false), roots[v])
     const cold = performance.now() - before
     frames(p, 600, pad)
     return { p, v, cold, times: [], heap: p.c.memory.buffer.byteLength }

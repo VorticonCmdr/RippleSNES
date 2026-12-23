@@ -10,6 +10,63 @@ static uint64_t ticks(Snes *s) {
     return s->cycles*(s->palTiming ? 21440000 : 235840000)/(s->palTiming ? 21281370 : 236250000);
 }
 
+#if ST018_STAGE >= 144
+// Compare all seven possible stop positions, including timer expiration,
+// a host post just after a branch, a nonmatching poll and a normal loop.
+static void polling(void) {
+    for (unsigned variant=0; variant<5; ++variant) {
+        St018Bus fastBus={0}, slowBus={0};
+        Arm6 x,y;
+        arm6_reset(&x);
+        uint32_t program[]={0xe3a00101,0xe5d01020,0xe3110008,0x0afffffc,0xeafffffe};
+        if (variant==1) program[3]|=1u<<28;
+        if (variant==2) program[1]=0xe5d01010; // destructive input read
+        if (variant==3) program[2]=0xe3110108; // rotated immediate
+        if (variant==4) program[1]=0xe5d00020; // base overwritten
+        memcpy(fastBus.program,program,sizeof program);
+        fastBus.bridge.status=variant==1 ? 136 : 128;
+        arm6_run(&x,&fastBus,8);
+        assert(!x.fill && x.r[15]==4);
+        for (unsigned post=0;post<2;post++) for (unsigned i=0;i<100;i++) {
+            Arm6 a=x;
+            y=x;
+            fastBus.bridge.status=128|(post<<3);
+            fastBus.bridge.input=8;
+            fastBus.bridge.timer=45;
+            slowBus=fastBus;
+            arm6_run(&a,&fastBus,i);
+            for (unsigned j=0;j<i;j++) {
+                st018_timer(&slowBus,1);
+                arm6_tick(&y,&slowBus);
+            }
+            assert(!memcmp(&a,&y,sizeof a));
+            assert(!memcmp(&fastBus.bridge,&slowBus.bridge,sizeof fastBus.bridge));
+        }
+    }
+}
+
+static void mapping(Cart *c) {
+    unsigned mapped=0;
+    for (unsigned i=0;i<2048;i++) {
+        unsigned bank=i>>3, a=(i&7)<<13, b=bank&127;
+        const BusPage *p=c->pages+i;
+        if (bank==126 || bank==127 || (b<64 && !a)) continue;
+        assert(!p->write);
+        if (b>=112 || (b<64 && a<32768)) {
+            assert(!p->read);
+            continue;
+        }
+        mapped++;
+        assert(p->mask==8191 && p->read);
+        for (unsigned j=0;j<=8191;j+=8191) {
+            assert(p->read+j==c->rom+((b&15)<<15)+(a&32767)+j);
+            assert(p->read[j]==c->device->read(c,bank,a+j));
+        }
+    }
+    assert(mapped==1280);
+}
+#endif
+
 static void check(bool pal, bool batch) {
     fast=batch;
     uint8_t *rom=calloc(1,524288), *h=rom+0x7fc0;
@@ -18,6 +75,9 @@ static void check(bool pal, bool batch) {
     Snes *s=snes_init();
     assert(snes_loadRom(s,rom,524288) && s->cart->type==18);
     free(rom);
+#if ST018_STAGE >= 144
+    mapping(s->cart);
+#endif
     St018 *d=s->cart->deviceState;
     const uint32_t program[]={
         0xe3a00101,0xe5d01020,0xe3110008,0x0afffffc,0xe5d02010,0xe222205a,
@@ -69,5 +129,8 @@ static void check(bool pal, bool batch) {
     snes_free(s);
 }
 int main(void) {
+#if ST018_STAGE >= 144
+    polling();
+#endif
     for (unsigned i=0;i<4;i++) check(i&1,i>>1);
 }

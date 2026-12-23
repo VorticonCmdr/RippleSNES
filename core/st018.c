@@ -5,19 +5,17 @@
 
 #if ST018_STAGE == 135
 typedef struct { uint8_t status; } St018;
-#endif
-#if ST018_STAGE == 135
 static unsigned first;
 unsigned st018_first(void) { return first; }
 
 #endif
 
-#if ST018_STAGE == 141
+#ifdef ST018_TRACE
 #include "../checks/st018-trace.h"
 #endif
 
 static void reset(Cart *c) {
-#if ST018_STAGE == 141
+#ifdef ST018_TRACE
     trace.count=trace.overflow=0;
 #endif
 #if ST018_STAGE == 135
@@ -51,10 +49,14 @@ static void advance(St018 *d, uint32_t n) {
         b->boot=0;
         b->status|=128;
     }
+#if ST018_STAGE >= 144
+    arm6_run(&d->cpu,&d->bus,n);
+#else
     while (n--) {
         st018_timer(&d->bus,1);
         arm6_tick(&d->cpu,&d->bus);
     }
+#endif
 }
 
 static void sync_board(Cart *c, uint64_t now) {
@@ -90,11 +92,11 @@ static uint8_t port(Cart *c, uint8_t bank, uint16_t a, bool write, uint8_t v) {
 #if ST018_STAGE >= 139
     St018 *d=c->deviceState;
     bool held=d->bus.bridge.reset;
-#if ST018_STAGE == 141
+#ifdef ST018_TRACE
     unsigned before=d->bus.bridge.status;
 #endif
     uint8_t result=st018_host(&d->bus,a,write,v);
-#if ST018_STAGE == 141
+#ifdef ST018_TRACE
     observe(c,bank,a,write,write?v:result,before,d->bus.bridge.status);
 #endif
     if (!held && d->bus.bridge.reset) arm6_reset(&d->cpu);

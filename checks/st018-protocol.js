@@ -35,8 +35,8 @@ function exchange(pal, length) {
   return { rom, pair: fixture(words), expected: [length, ...payload.slice(0, length)], payload }
 }
 
-function run(file, s) {
-  const p = start(file, s, 'build/g141/probe')
+function run(file, s, root = 'build/g141/probe') {
+  const p = start(file, s, root)
   p.t.run(0, 0)
   assert.deepEqual([...wram(p, 0, s.expected.length)], s.expected)
   const log = Buffer.from(p.c.memory.buffer, p.c.st018_trace(), 8 + 65536 * 16)
@@ -64,6 +64,9 @@ for (const pal of [false, true])
     const s = exchange(pal, length)
     const [a, b] = files.map((f) => run(f, s))
     assert.ok(a.equals(b))
+    if (process.argv.includes('--fast')) {
+      for (const f of files) assert.ok(a.equals(run(f, s, 'build/g144/trace')))
+    }
     cases.push(a)
   }
 const result = spawnSync('python3', ['checks/st018-reference.py', '--trace'], {

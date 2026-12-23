@@ -293,6 +293,11 @@ bool arm6_tick(Arm6 *a, St018Bus *bus) {
     if (a->fill) a->r[15]+=4;
     a->op=a->decode;
     a->decode=a->fetch;
+#if ST018_STAGE >= 144
+    if (a->r[15]<0x20000000) {
+        __builtin_memcpy(&a->fetch,bus->program+(a->r[15]&(ST018_CODE-1)),4);
+    } else
+#endif
     a->fetch=st018_read(bus,a->r[15],false,a->fetch);
     if (a->fill<2) {
         ++a->fill;
@@ -319,4 +324,51 @@ bool arm6_valid(const Arm6 *a) {
     if (a->pending==SINGLE) return (a->op>>26&3)==1;
     if (a->pending) return (a->op&0x0fb00ff0)==0x01000090;
     return true;
+}
+
+#if ST018_STAGE >= 144
+// Recognize a completed, side-effect-free status poll in immutable ARM ROM.
+// A pre-indexed LDRB, immediate TST and taken BEQ/BNE back to the load
+// cost seven clocks including two refill fetches. Repeating the loop
+// preserves the pipeline, flags, loaded byte and transfer bookkeeping.
+// Check the current byte again because the host may just have posted data.
+static bool polling(const Arm6 *a, const St018Bus *bus) {
+    uint32_t pc=a->r[15];
+    if (a->fill || a->idle || a->pending || pc>0x1fffffef ||
+        (a->op & ~BIT(28))!=0x0afffffc) return false;
+    const uint8_t *base=bus->program;
+    uint32_t load, test, branch;
+    __builtin_memcpy(&load,base+(pc & (ST018_CODE-1)),4);
+    __builtin_memcpy(&test,base+((pc+4)&(ST018_CODE-1)),4);
+    __builtin_memcpy(&branch,base+((pc+8)&(ST018_CODE-1)),4);
+    unsigned n=(load>>16)&15, d=(load>>12)&15;
+    if ((load>>20)!=0xe5d || n==15 || d==15 || n==d ||
+        (test & ~255u)!=(0xe3100000u | (d<<16)) || branch!=a->op) return false;
+    uint32_t address=a->r[n]+(load&4095);
+    unsigned status=bus->bridge.status;
+    return (address & 0xe000003fu)==0x40000020 && a->r[d]==status &&
+           (a->cpsr & (N|Z))==nz(status & test & 255) && condition(branch>>28,a->cpsr);
+}
+#endif
+
+void arm6_run(Arm6 *a, St018Bus *bus, uint32_t n) {
+    while (n) {
+#if ST018_STAGE >= 144
+        if (!a->fill && n>=7 && polling(a,bus)) {
+            st018_timer(bus,n-n%7);
+            n%=7;
+            if (!n) return;
+        }
+        if (a->idle) {
+            unsigned skip=a->idle<n ? a->idle : n;
+            st018_timer(bus,skip);
+            a->idle-=skip;
+            n-=skip;
+            continue;
+        }
+#endif
+        if (bus->bridge.timer) --bus->bridge.timer;
+        arm6_tick(a,bus);
+        --n;
+    }
 }

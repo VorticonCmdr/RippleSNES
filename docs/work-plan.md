@@ -168,10 +168,12 @@ The µPD96050 passed [93,159 reference comparisons](g129.md).
 performance. The public player stays at G124. Enabling ST011 requires
 verified firmware and a replay with legal computer replies.
 
-[G135–G144](#st018-roadmap) will cover ST018, the ARM processor in
-Hayazashi Nidan Morita Shougi 2. Start with generated SNES and ARM
-programs in isolated Wasm builds. Keep retail gameplay and public
-player support pending until the sequel and its firmware are verified.
+[G135–G144](#st018-roadmap) implement ST018 in isolated Wasm builds.
+Generated SNES and ARM programs matched the reference across
+[6,117 mailbox operations](g141.md). The [optimized probe](g144.md)
+preserved the traces and save states. The public player stays at
+G124 pending hardware checks and verified play with Hayazashi Nidan
+Morita Shougi 2 and its firmware.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -1006,14 +1008,15 @@ requires a separate decision.
 
 ## ST018 roadmap
 
-**G135–G143 have generated coverage.** Target the Japanese [Hayazashi Nidan
+**The generated tests are complete through G144.** Retail and hardware
+checks remain open. The target is the Japanese [Hayazashi Nidan
 Morita Shougi 2 cartridge](https://snescentral.com/article.php?id=1025)
 on board SHVC-1DE3B-01. The local game folder contains the first
-Morita Shougi, which uses ST011. Use generated programs for this
-round. Reuse the [G26 cartridge interface](g26.md), [G126 local
-firmware checks](g126.md) and [G131 trace approach](g131.md). Give
-ST018 its own ARM interpreter, memory map and communication registers.
-Keep the G124 player and G134 ST011 probes working independently.
+Morita Shougi, which uses ST011. The probes reuse the
+[G26 cartridge interface](g26.md), [G126 local firmware checks](g126.md)
+and [G131 trace approach](g131.md). ST018 has its own ARM interpreter,
+memory map and communication registers. The G124 player and G134
+ST011 probes still build independently.
 
 ### Cartridge and processor memory
 
@@ -1089,7 +1092,7 @@ for timing and interrupt claims.
 | [G141 · Protocol replay](g141.md) | Replay timestamped host traffic against the isolated ARM reference. Exercise generated board uploads and variable-length replies. | Compare every read, signal transition, payload and final RAM. Treat Fullsnes command `$AA` with 81 squares plus 16 bytes and the `$AF/$B0` length exchange as hypotheses. Record the first divergence. Require firmware traces before assigning retail command meanings. |
 | [G142 · System integration](g142.md) | Combine generated ARM work with SNES input, video, DMA and audio. Keep a separate retail replay for the sequel. | Compare scalar and SIMD WRAM, chip RAM, SRAM, frames, PCM and sample counts. For retail, play several turns from two openings, verify legal position-dependent replies and return of control, and record captures, drops and promotions. |
 | [G143 · Persistence and compatibility](g143.md) | Version CPU, pipeline, RAM, mailbox, timer, reset and clock state. Keep raw battery data separate. Test local firmware selection in isolated browser builds. | Restore across scalar and SIMD during startup, partial transfers and active calculation. Exercise rewind, prediction, movies, battery reopen, damaged states, wrong firmware and older cartridges in Chrome, Firefox and WebKit. Require verified retail play before enabling the player. |
-| G144 · Profiling and optimization | Profile dispatch, memory, synchronization, mailbox polling and sustained ARM computation separately. Optimize only measured costs. | Compare against G143, G134 for ST011, G124 for supported boards and G25 for ordinary cartridges. Repeat trace and state checks. Report overhead, throughput, latency, memory, raw and Brotli sizes and platform coverage under the [measurement policy](#measurement-policy). Keep generated timings separate from retail turn latency. |
+| [G144 · Profiling and optimization](g144.md) | Profile dispatch, memory, synchronization, mailbox polling and sustained ARM computation separately. Optimize only measured costs. | Compare against G143, G134 for ST011, G124 for supported boards and G25 for ordinary cartridges. Repeat trace and state checks. Report overhead, throughput, latency, memory, raw and Brotli sizes and platform coverage under the [measurement policy](#measurement-policy). Keep generated timings separate from retail turn latency. |
 
 Keep retail files, firmware, saves and traces outside Git and the
 served site. Record generated and retail results separately. Publication
