@@ -2,6 +2,7 @@
 // copies. Never infer the original cartridge size from the expanded copy.
 #include "srtc.h"
 #include <stddef.h>
+#include <string.h>
 #include "rtc_time.h"
 #if SRTC == 80
 #include "../checks/league-trace.h"
@@ -168,3 +169,32 @@ const CartDevice *srtc_board(const uint8_t *h, unsigned offset, unsigned length)
         (h[28]^h[30]) != 255 || (h[29]^h[31]) != 255) return NULL;
     return &device;
 }
+
+#if SRTC >= 81
+bool srtc_digits(const uint8_t *p) {
+    // Invalid dates can occur between writes. Only payload nibbles and
+    // a computed weekday can enter the register file through the bus.
+    for (unsigned i=0;i<12;i++) if (p[i]>12) return false;
+    return p[12]<=6;
+}
+
+bool srtc_valid_state(const uint8_t *data, unsigned length, bool pal) {
+    enum { CYCLES=74, RECORD=28 };
+    if (length<CYCLES+8+9+RECORD) return false;
+    const uint8_t *r=data+length-RECORD;
+    uint64_t cycles,last,event;
+    uint32_t phase;
+    memcpy(&cycles,data+CYCLES,8);
+    memcpy(&event,r-9,8);
+    memcpy(&phase,r+16,4);
+    memcpy(&last,r+20,8);
+    if (event!=UINT64_MAX || r[-1] || (cycles&1) || cycles>UINT64_MAX-0x200000 ||
+        last!=cycles || phase>=rtc_rate(pal) || r[15]!=1 || !srtc_digits(r)) return false;
+    switch (r[13]) {
+        case READ: return r[14]<=14;
+        case WRITE: return r[14]<=12;
+        case READY: case COMMAND: return r[14]==0;
+        default: return false;
+    }
+}
+#endif

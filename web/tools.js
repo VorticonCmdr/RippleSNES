@@ -95,7 +95,7 @@ export function playerTools(api) {
     if (info.batterySize && !recording) {
       ram = new Uint8Array(info.batterySize)
       try {
-        const clock = info.clock ? {} : null
+        const clock = info.clock ? { sharp: info.mapper === 11 } : null
         const data = readBattery(info.key, info.batterySize, clock)
         if (data) {
           await api.call('battery', data)

@@ -338,7 +338,9 @@ async function prepare() {
       'Star Fox USA 1.2, Doom USA 1.0, Super Mario Kart USA 1.0, Kirby Super Star USA 1.0, ' +
       'Mega Man X2 USA 1.0 and Street Fighter Alpha 2 USA 1.0. Timing may differ. ' +
       'Mega Man X3 and Star Ocean are untested. <a href="ares.license.txt">ares license</a>.'
-    if (document.documentElement.hasAttribute('data-spc7110'))
+    if (document.documentElement.hasAttribute('data-srtc'))
+      $('expansions').append(' Experimental S-RTC and SPC7110 support has been tested through early gameplay in Daikaijuu Monogatari II and Super Power League 4. SPC7110 with RTC has generated tests only.')
+    else if (document.documentElement.hasAttribute('data-spc7110'))
       $('expansions').append(' Experimental SPC7110 and SPC7110 with RTC have only been tested with generated cartridges.')
   } else if (document.documentElement.hasAttribute('data-cx4')) {
     $('expansions').innerHTML =
@@ -694,6 +696,8 @@ async function load(file, record = recordingMode, recordPorts) {
     }
     if (!mapper) {
       const chip = boardName(board)
+      if (chip === 'S-RTC' && document.documentElement.hasAttribute('data-srtc'))
+        throw Error('Unsupported S-RTC layout. Expected 5 MiB ExHiROM and 8 KiB of battery RAM.')
       if (chip?.startsWith('SPC7110') && document.documentElement.hasAttribute('data-spc7110'))
         throw Error('Unsupported SPC7110 layout. Expected 2 or 3 MiB without a clock, or 5 MiB with RTC, and 8 KiB of battery RAM.')
       if (chip === 'S-DD1' && document.documentElement.hasAttribute('data-sdd1'))
@@ -734,7 +738,7 @@ async function load(file, record = recordingMode, recordPorts) {
         mapper,
         pal,
         batterySize,
-        clock: mapper === 10 && model === 4,
+        clock: mapper === 11 || (mapper === 10 && model === 4),
         file,
         recording: record,
         nativeMouse: !!nativeMouse,
@@ -749,7 +753,7 @@ async function load(file, record = recordingMode, recordPorts) {
         ? 'Super FX · experimental'
         : 'Super FX · board only'
     const dsp1 = 'DSP-1 · ' + ['', 'Small LoROM', 'Large LoROM', 'HiROM'][model]
-    const map = ['', 'LoROM', 'HiROM', 'ExHiROM', 'ExLoROM', superFX, dsp1, 'SA-1', 'CX4', 'S-DD1', model === 4 ? 'SPC7110 with RTC' : 'SPC7110'][mapper]
+    const map = ['', 'LoROM', 'HiROM', 'ExHiROM', 'ExLoROM', superFX, dsp1, 'SA-1', 'CX4', 'S-DD1', model === 4 ? 'SPC7110 with RTC' : 'SPC7110', 'S-RTC'][mapper]
     $('region').textContent = map + (pal ? ' · PAL' : ' · NTSC')
     await start()
     if (warning) error(warning)

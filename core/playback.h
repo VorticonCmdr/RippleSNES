@@ -19,8 +19,10 @@ uint8_t *battery_buffer(void) { return battery ? console->cart->ram : NULL; }
 void power_on(void) {
     if (!console) return;
 #if SPC7110 >= 73
-    SpcRtc *rtc = clock_device();
-    if (rtc) rtc->initialized = 0;
+    if (rtc_size() == 16) ((Spc7110 *)console->cart->deviceState)->rtc.initialized = 0;
+#if SRTC >= 79
+    if (console->cart->type == 11) ((SharpRtc *)console->cart->deviceState)->initialized = 0;
+#endif
 #endif
     if (console->cart->ram) memset(console->cart->ram, 0, console->cart->ramSize);
     reset();
@@ -152,6 +154,9 @@ static bool restore(unsigned length) {
 #endif
 #if SPC7110 >= 75
     if (console->cart->type == 10 && !spc_valid_state(input,lake_size,console->cart)) return false;
+#endif
+#if SRTC >= 81
+    if (console->cart->type == 11 && !srtc_valid_state(input,lake_size,is_pal())) return false;
 #endif
     if (!snes_loadState(console, input, lake_size)) return false;
     extra_state(extra, true);

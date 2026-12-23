@@ -244,6 +244,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.append('-DDSP1_SYNC_ROW')
         if srtc:
             sources.extend([f'-DSRTC={srtc}', ROOT / 'core/srtc.c'])
+        if srtc >= 81:
+            exports += ('rtc_size',)
         if srtc == 80:
             exports += ('sharp_trace',)
         if spc7110:
@@ -452,6 +454,8 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
             attributes += ' data-cx4'
         if version >= 66:
             attributes += ' data-sdd1'
+        if version >= 81:
+            attributes += ' data-srtc'
         if version >= 75:
             attributes += ' data-spc7110'
         index.write_text(index.read_text().replace('<html ', f'<html {attributes} ', 1))
@@ -539,6 +543,7 @@ if __name__ == '__main__':
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
     parser.add_argument('--league', action='store_true', help='build the private SPC7110 trace probe')
+    parser.add_argument('--g81', action='store_true', help='build the experimental Sharp S-RTC player')
     parser.add_argument('--g80', action='store_true', help='trace S-RTC integration')
     parser.add_argument('--g79', action='store_true', help='probe the Sharp calendar')
     parser.add_argument('--g78', action='store_true', help='probe Sharp serial protocol')
@@ -640,7 +645,7 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60, 66, 67, 75, 76) if getattr(args, f'g{n}')]
+    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60, 66, 67, 75, 76, 81) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52, 60, 67, 76) if getattr(args, f'g{n}_pair')]
     probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59), 61, 62, 63, 64, 65, 68, 69, 70, 71, 72, 73, 74, 77, 78, 79, 80) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.league + args.lab + args.overall + args.overall_g18 + args.profile
@@ -681,6 +686,8 @@ if __name__ == '__main__':
             worker_site(ROOT / 'build/g66/g60', 60)
         if players[0] >= 75:
             worker_site(ROOT / 'build/g75/g67', 67)
+        if players[0] >= 81:
+            worker_site(ROOT / 'build/g81/g76', 76)
         worker_site(site, players[0])
     elif pairs:
         version = pairs[0]

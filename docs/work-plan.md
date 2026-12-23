@@ -120,9 +120,9 @@ also checks the two diagnostic restarts and the first pitches.
 [G76](g76.md) maps SPC7110 ROM pages directly. Super Power League 4
 batting throughput rose 51% on Chrome, 42% on WebKit and 40% on the
 Android emulator. Firefox gained 10% and 32% across two runs.
-The local player is on G76. GitHub Pages remains on G25.
-The [S-RTC roadmap](#s-rtc-roadmap) plans G77–G82 for the standalone
-Sharp clock in Daikaijuu Monogatari II.
+The [S-RTC roadmap](#s-rtc-roadmap) adds the standalone Sharp clock.
+Daikaijuu Monogatari II passes setup and reaches the waterfall cave.
+The local player is on G81. GitHub Pages remains on G25.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -487,11 +487,13 @@ The vendor snapshot is unchanged. Publication requires a separate decision.
 
 ## S-RTC roadmap
 
-**G77–G80 are complete. G81–G82 are planned.** Target the Japanese release of **Daikaijuu
-Monogatari II** on the [SHVC-LJ3R-01 board](https://snescentral.com/pcbboards.php?chip=SHVC-LJ3R-01).
-The [loader](../web/loader.js) already names S-RTC. The
-[cartridge registry](../core/expansion.c) still rejects it. Keep G76
-as the player while G77–G80 use isolated scalar and SIMD probes.
+**G77–G81 are complete. G82 is planned.** The experimental player
+accepts the Japanese release of **Daikaijuu Monogatari II** on the
+[SHVC-LJ3R-01 board](https://snescentral.com/pcbboards.php?chip=SHVC-LJ3R-01).
+G77–G80 used isolated probes. The [retail comparison](g80.md)
+covers the opening, time entry, first minute, movement and menu. The
+first read differs from Snes9x by 25 seconds. Later quests and hardware
+timing remain unverified.
 
 | Winning header | Mode / type | Original payload | Battery RAM | Sharp clock ports |
 | --- | --- | --- | --- | --- |
@@ -506,14 +508,12 @@ Record assumptions about the upper read bits, unknown commands,
 invalid dates and reads spanning a second boundary. Emulator agreement
 alone cannot settle hardware behavior.
 
-Reuse the [G73 time model](g73.md) and [G75 persistence rules](g75.md).
-The [player clock interface](../core/player.c) currently selects the
-SPC7110 and exposes 16 Epson register nibbles. Share timekeeping and
-battery handling while keeping each device's serial protocol and saved
-representation separate. Initialize from an explicit date, advance by
-emulated cycles during play and apply elapsed wall time once on battery
-reopen. State restore, rewind, prediction and movie playback must use
-the saved timeline. Keep host time outside Wasm.
+The [player clock interface](../core/player.c) shares the
+[G73 time model](g73.md) and [G75 persistence rules](g75.md). It
+exposes 13 Sharp fields or 16 Epson fields. The browser seeds the clock
+and applies elapsed wall time once on battery reopen. During play the
+console clock advances both chips. Restore, rewind, prediction and
+movies follow the emulated timeline. Host time stays outside Wasm.
 
 | Step | Work | Evidence to advance |
 | --- | --- | --- |
@@ -521,12 +521,12 @@ the saved timeline. Keep host time outside Wasm.
 | [G78 · Sharp register protocol](g78.md) | Model four-bit commands, read framing, 12 timestamp writes and 13 read fields including weekday. Keep side-effecting reads off direct memory paths. | Compare every access at a fixed date. Exercise command entry, clear, interrupted writes, repeated reads, reset, bank mirrors, DMA and adjacent open-bus addresses. |
 | [G79 · Calendar and timing](g79.md) | Implement month and century encoding, weekday calculation, calendar rollover and fractional master-clock accumulation. | Check midnight, month ends, leap days, 1999–2000, 2100 and a tick during a serial transfer. Compare stepped and batched clocks on generated NTSC and PAL inputs. |
 | [G80 · System integration](g80.md) | Run a generated cartridge that sets the clock, polls it and changes the display at a deadline. Replay startup, time setup, a timed event and gameplay on a local Japanese cartridge when available. | Compare register traces, WRAM, pictures, PCM, event frames and input response with pinned references. Locate first differences and record revision and retail coverage separately. |
-| G81 · Persistence and compatibility | Version and validate Sharp state, including partial transfers and fractional time. Generalize browser clock storage, preserve existing Epson saves and keep `.srm` exports SRAM-only. Enable the verified layout experimentally in the local player. | Restore across scalar and SIMD mid-transaction. Test corrupt saves, backwards host time, reopen, rewind, prediction, movies and swaps among Sharp, Epson and clock-free boards in Chrome, Firefox and WebKit. Confirm SRAM and calendar isolation. |
+| [G81 · Persistence and compatibility](g81.md) | Version and validate Sharp state, including partial transfers and fractional time. Generalize browser clock storage, preserve existing Epson saves and keep `.srm` exports SRAM-only. Enable the verified layout experimentally in the local player. | Restore across scalar and SIMD mid-transaction. Test corrupt saves, backwards host time, reopen, rewind, prediction, movies and swaps among Sharp, Epson and clock-free boards in Chrome, Firefox and WebKit. Confirm SRAM and calendar isolation. |
 | G82 · Profiling and optimization | Measure startup, clock polling, idle time and active play separately. Profile before optimizing and repeat correctness checks after each change. | Compare changes against G81. Use G76 for existing boards including SPC7110 and G25 for ordinary cartridges. Report desktop and mobile coverage, mean, p95, worst frames, presentation, audio, size and memory under the [measurement policy](#measurement-policy). |
 
-Keep cartridge names and digests in the private replay harness. Use
-generated fixtures throughout and mark retail checks pending until a
-local cartridge is available. Publication requires a separate decision.
+Only the local replay harness identifies the retail image by digest.
+Keep cartridges, saves, traces and screenshots out of Git and the
+served site. Publication requires a separate decision.
 
 After S-RTC, prioritize DSP-2, then OBC-1 alongside Super Scope input.
 Track the [remaining expansion families](g12.md#expansion-board-decisions) separately.

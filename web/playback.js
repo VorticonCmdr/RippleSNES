@@ -22,9 +22,9 @@ export function playback(core, recording = false, profile = null, ports = 0) {
   const interval = core.is_pal() ? 25 : 30
   const history = []
   let previous = battery().slice()
-  // rtc_buffer refreshes a staging copy. Reuse only the presence flag.
-  const clock = !!core.rtc_buffer?.()
-  const calendar = () => new Uint8Array(core.memory.buffer, core.rtc_buffer(), 16)
+  // rtc_buffer refreshes a staging copy. Cache only its length.
+  const clock = core.rtc_size?.() ?? (core.rtc_buffer?.() ? 16 : 0)
+  const calendar = () => new Uint8Array(core.memory.buffer, core.rtc_buffer(), clock)
   let lastClock
   let movie,
     position = 0,
@@ -129,7 +129,7 @@ export function playback(core, recording = false, profile = null, ports = 0) {
         break
       case 'calendar':
         if (!clock || position || !(value?.digits instanceof Uint8Array) ||
-            value.digits.length !== 16 || value.digits.some((v) => v > 15) ||
+            value.digits.length !== clock || value.digits.some((v) => v > 15) ||
             !Number.isInteger(value.elapsed) || value.elapsed < 0 || value.elapsed > 0xffffffff)
           throw Error('Invalid battery clock.')
         calendar().set(value.digits)

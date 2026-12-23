@@ -5,13 +5,15 @@ export async function digest(bytes) {
 }
 
 // Keep the clock and SRAM in one atomic localStorage write. The exported
-// .srm stays a plain SRAM image. Only the clock board uses this trailer.
+// .srm stays a plain SRAM image. Sharp uses 13 fields and Epson retains 16.
 export function saveBattery(key, data, clock) {
   if (clock) {
-    const bytes = new Uint8Array(data.length + 24)
+    const count = clock.digits.length
+    if (count !== 13 && count !== 16) throw Error('Invalid clock format.')
+    const bytes = new Uint8Array(data.length + count + 8)
     bytes.set(data)
     bytes.set(clock.digits, data.length)
-    new DataView(bytes.buffer).setFloat64(data.length + 16, clock.at, true)
+    new DataView(bytes.buffer).setFloat64(data.length + count, clock.at, true)
     data = bytes
   }
   let binary = ''
@@ -24,10 +26,11 @@ export function readBattery(key, size, clock) {
   const value = localStorage.getItem('ripple:srm:' + key)
   if (value === null) return
   const bytes = Uint8Array.from(atob(value), (c) => c.charCodeAt(0))
-  if (clock && bytes.length === size + 24) {
-    const at = new DataView(bytes.buffer).getFloat64(size + 16, true)
-    const digits = bytes.slice(size, size + 16)
-    if (!Number.isSafeInteger(at) || at < 0 || digits.some((v) => v > 15))
+  const count = clock?.sharp ? 13 : 16
+  if (clock && bytes.length === size + count + 8) {
+    const at = new DataView(bytes.buffer).getFloat64(size + count, true)
+    const digits = bytes.slice(size, size + count)
+    if (!Number.isSafeInteger(at) || at < 0 || digits.some((v, i) => v > (clock.sharp ? (i === 12 ? 6 : 12) : 15)))
       throw Error('Invalid saved clock.')
     Object.assign(clock, { at, digits })
     return bytes.slice(0, size)
@@ -82,6 +85,11 @@ export function batteryClock(saved, now = Date.now()) {
   }
   const d = new Date(now)
   const pair = (v) => [v % 10, Math.floor(v / 10)]
+  if (saved?.sharp) return { elapsed: 0, digits: Uint8Array.from([
+    ...pair(d.getSeconds()), ...pair(d.getMinutes()), ...pair(d.getHours()),
+    ...pair(d.getDate()), d.getMonth() + 1, ...pair(d.getFullYear() % 100),
+    Math.floor(d.getFullYear() / 100) - 10, d.getDay(),
+  ]) }
   return { elapsed: 0, digits: Uint8Array.from([
     ...pair(d.getSeconds()), ...pair(d.getMinutes()), ...pair(d.getHours()),
     ...pair(d.getDate()), ...pair(d.getMonth() + 1), ...pair(d.getFullYear() % 100),

@@ -1,3 +1,4 @@
+import { clocks } from './srtc-browser.js'
 import assert from 'node:assert/strict'
 import { launch } from '../lab/engine.js'
 import { serve } from '../lab/serve.js'
@@ -6,6 +7,7 @@ import { layouts, portRom } from './dsp1-rom.js'
 import { storageRom } from './sa1-rom.js'
 import { storageRom as cx4Rom } from './cx4-rom.js'
 import { storageRom as sdd1Rom } from './sdd1-rom.js'
+import { storageRom as sharpRom } from './srtc-rom.js'
 import { storageRom as spcRom } from './spc7110-rom.js'
 import { site } from './gsu-session.js'
 
@@ -14,12 +16,13 @@ async function exercise(browser, pal, model = 0, layout) {
   const sa1 = layout?.sa1
   const cx4 = layout?.cx4
   const sdd1 = layout?.sdd1
+  const sharp = layout?.sharp
   const spc = layout?.spc
-  const name = spc ? (spc===4 ? 'SPC7110 with RTC' : 'SPC7110') : sdd1 ? 'S-DD1' : cx4 ? 'CX4' : sa1 ? 'SA-1' : layout
+  const name = sharp ? 'S-RTC' : spc ? (spc===4 ? 'SPC7110 with RTC' : 'SPC7110') : sdd1 ? 'S-DD1' : cx4 ? 'CX4' : sa1 ? 'SA-1' : layout
     ? 'DSP-1 · ' + ['', 'Small LoROM', 'Large LoROM', 'HiROM'][layout.model]
     : 'Super FX · ' + (model ? 'GSU-' + model : 'MARIO')
   const battery = layout?.ram ? 1024 << layout.ram : 0
-  const cartridge = (region) => spc ? spcRom(region,spc) : sdd1 ? sdd1Rom(region, !!battery) : cx4 ? cx4Rom(region, layout.split) : sa1 ? storageRom(region, !!battery) : layout ? portRom(layout, region) : model
+  const cartridge = (region) => sharp ? sharpRom(region) : spc ? spcRom(region,spc) : sdd1 ? sdd1Rom(region, !!battery) : cx4 ? cx4Rom(region, layout.split) : sa1 ? storageRom(region, !!battery) : layout ? portRom(layout, region) : model
     ? variant(concurrent(region, model === 1 ? 10 : 11), { ram: 6 })
     : concurrent(region)
   const page = await browser.newPage()
@@ -63,7 +66,7 @@ async function exercise(browser, pal, model = 0, layout) {
     await click('tools')
     await page.waitForSelector('#playback[open]')
     assert.equal(await page.isVisible('#exportRam'), !!battery)
-    if (layout) assert.match(await page.textContent('#expansions'), spc ? /SPC7110/ : sdd1 ? /S-DD1/ : cx4 ? /CX4/ : sa1 ? /SA-1/ : /DSP-1/)
+    if (layout) assert.match(await page.textContent('#expansions'), sharp ? /S-RTC/ : spc ? /SPC7110/ : sdd1 ? /S-DD1/ : cx4 ? /CX4/ : sa1 ? /SA-1/ : /DSP-1/)
   }
   async function exported() {
     const [download] = await Promise.all([page.waitForEvent('download'), click('exportRam')])
@@ -109,27 +112,28 @@ async function exercise(browser, pal, model = 0, layout) {
     await click('saveState')
     await message('Saved frame 1')
     if (battery) await imported(Buffer.alloc(battery, 0x64))
-    if (spc) {
+    if (spc || sharp) {
       // The raw export remains 8 KiB. Only the RTC layout carries a
       // private clock trailer. Age that battery by exactly one leap day.
       const length = await page.evaluate((rtc) => {
         const key = Object.keys(localStorage).find(k=>k.startsWith('ripple:srm:'))
         const bytes = Uint8Array.from(atob(localStorage.getItem(key)), c=>c.charCodeAt(0))
         if (rtc) {
-          bytes.set([0,0,0,0,2,1,8,2,2,0,4,2,3,2,0,4],8192)
-          new DataView(bytes.buffer).setFloat64(8208,Date.now()-86400000,true)
+          const digits = rtc === 13 ? [0,0,0,0,2,1,8,2,2,4,2,10,3] : [0,0,0,0,2,1,8,2,2,0,4,2,3,2,0,4]
+          bytes.set(digits,8192)
+          new DataView(bytes.buffer).setFloat64(8192+rtc,Date.now()-86400000,true)
           localStorage.setItem(key,btoa(String.fromCharCode(...bytes)))
         }
         return bytes.length
-      },spc===4)
-      assert.equal(length,spc===4 ? 8216 : 8192)
+      },sharp ? 13 : spc===4 ? 16 : 0)
+      assert.equal(length,sharp ? 8213 : spc===4 ? 8216 : 8192)
     }
     // The other region has the same header layout and filename.
     await load(pal, cartridge(!pal), !pal)
     await click('loadState')
     await message('No saved state')
     await load(!pal, Buffer.concat([Buffer.alloc(512), rom]), pal)
-    if (spc===4) {
+    if (sharp || spc===4) {
       await page.waitForFunction(()=>Object.keys(localStorage).some(k=>{
         if (!k.startsWith('ripple:srm:')) return false
         const data = atob(localStorage.getItem(k))
@@ -149,7 +153,7 @@ async function exercise(browser, pal, model = 0, layout) {
       const expected = Buffer.alloc(battery, 0x37)
       // SA-1 writes both endpoints before frame one. The DSP-1
       // cartridge waits for the next VBlank to finish its transfer.
-      if (sa1 || sdd1 || spc) {
+      if (sa1 || sdd1 || spc || sharp) {
         expected[0] = 0x5a
         expected[battery - 1] = 0xa5
       }
@@ -172,11 +176,11 @@ async function exercise(browser, pal, model = 0, layout) {
     }
     if (layout) {
       const invalid = Buffer.from(rom)
-      invalid[spc || layout.model === 3 ? 0xffd7 : 0x7fd7] = 15
+      invalid[sharp ? 0x40ffd7 : spc || layout.model === 3 ? 0xffd7 : 0x7fd7] = 15
       await page.setInputFiles('#rom', {
         name: 'invalid.sfc', buffer: invalid, mimeType: 'application/octet-stream',
       })
-      await page.locator('#error').filter({ hasText: spc ? 'Unsupported SPC7110 layout' : sdd1 ? 'Unsupported S-DD1 layout' : cx4 ? 'Unsupported CX4 layout' : sa1 ? 'Unsupported SA-1 layout' : 'Unsupported DSP-1 layout' }).waitFor()
+      await page.locator('#error').filter({ hasText: sharp ? 'Unsupported S-RTC layout' : spc ? 'Unsupported SPC7110 layout' : sdd1 ? 'Unsupported S-DD1 layout' : cx4 ? 'Unsupported CX4 layout' : sa1 ? 'Unsupported SA-1 layout' : 'Unsupported DSP-1 layout' }).waitFor()
       assert.equal(await frame(), 3)
     }
     assert.deepEqual(errors, [])
@@ -194,6 +198,11 @@ try {
   for (const engine of (process.env.RIPPLE_ENGINES || 'chrome').split(',')) {
     const browser = await launch(engine, 'build/g32')
     try {
+      if (process.argv.includes('--sharp')) {
+        await clocks(browser, url)
+        for (const pal of [false,true]) await exercise(browser, pal, 0, { sharp: true, ram: 3 })
+        continue
+      }
       if (process.argv.includes('--spc')) {
         for (const spc of [1,2,4]) await exercise(browser, spc===2, 0, { spc, ram: 3 })
         continue

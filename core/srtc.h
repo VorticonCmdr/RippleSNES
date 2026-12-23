@@ -11,6 +11,8 @@ typedef struct {
 
 void srtc_advance(SharpRtc *, uint32_t);
 void srtc_sync(Cart *);
+bool srtc_digits(const uint8_t *);
+bool srtc_valid_state(const uint8_t *, unsigned, bool);
 
 const CartDevice *srtc_board(const uint8_t *, unsigned, unsigned);
 

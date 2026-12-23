@@ -14,3 +14,21 @@ export function image(pal = false) {
 export function program(pal, assemble) {
   return host(4, pal, assemble, image(pal), 0x408000)
 }
+
+// Boot once into a partial serial transaction, then use the pad test.
+export function storageRom(pal = false, writing = false) {
+  const rom = program(pal, ({ write, read, code }) => {
+    write(0x206000, 0x5a)
+    write(0xa07fff, 0xa5)
+    if (writing) for (const v of [14, 0, 7]) write(0x2801, v)
+    else {
+      write(0x2801, 13)
+      read(0x2800, 0x10000)
+    }
+    code.push(0x4c, 0, 0x80)
+  })
+  rom.copy(rom, 0x408100, 0x408000, 0x408100)
+  rom.set([0, 0x81], 0x40fffc)
+  rom.set(cartridge().subarray(0, 0x100), 0x408000)
+  return rom
+}

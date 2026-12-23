@@ -126,23 +126,53 @@ int load_rom(unsigned length) {
 #endif
 static uint8_t calendar[16];
 
-static SpcRtc *clock_device(void) {
-    if (!console || console->cart->type != 10 || cartridge_model() != 4) return NULL;
-    spc_rtc_sync(console->cart);
-    return &((Spc7110 *)console->cart->deviceState)->rtc;
+static void clock_sync(void) {
+    Cart *c = console->cart;
+#if SRTC >= 79
+    if (c->type == 11) srtc_sync(c);
+#endif
+    if (c->type == 10 && c->device->model == 4) spc_rtc_sync(c);
+}
+
+unsigned rtc_size(void) {
+    if (!console) return 0;
+#if SRTC >= 81
+    if (console->cart->type == 11) return 13;
+#endif
+    return console->cart->type == 10 && cartridge_model() == 4 ? 16 : 0;
 }
 
 uint8_t *rtc_buffer(void) {
-    SpcRtc *r = clock_device();
-    if (!r) return NULL;
-    memcpy(calendar,r->reg,16);
+    unsigned size = rtc_size();
+    if (!size) return NULL;
+    clock_sync();
+    Cart *c = console->cart;
+#if SRTC >= 81
+    if (size == 13) memcpy(calendar,((SharpRtc *)c->deviceState)->reg,13);
+    else
+#endif
+    memcpy(calendar,((Spc7110 *)c->deviceState)->rtc.reg,16);
     return calendar;
 }
 
 int rtc_load(uint32_t elapsed) {
-    SpcRtc *r = clock_device();
-    if (!r) return 0;
+    unsigned size = rtc_size();
+    if (!size) return 0;
+    Cart *c = console->cart;
+#if SRTC >= 81
+    if (size == 13) {
+        if (!srtc_digits(calendar)) return 0;
+        SharpRtc *r = c->deviceState;
+        memcpy(r->reg,calendar,13);
+        r->last = console->cycles;
+        r->phase = 0;
+        srtc_advance(r,elapsed);
+        return 1;
+    }
+#endif
+    SpcRtc *r = &((Spc7110 *)c->deviceState)->rtc;
     for (unsigned i=0;i<16;i++) if (calendar[i]>15) return 0;
+    spc_rtc_sync(c);
     memcpy(r->reg,calendar,16);
     r->phase = 0;
     spc_rtc_advance(r,elapsed);
@@ -153,10 +183,7 @@ int rtc_load(uint32_t elapsed) {
 void reset(void) {
     if (!console) return;
 #if SPC7110 >= 73
-    clock_device();
-#if SRTC >= 79
-    if (console->cart->type == 11) srtc_sync(console->cart);
-#endif
+    clock_sync();
 #endif
     snes_reset(console, true);
     clear_output();
@@ -165,10 +192,7 @@ void reset(void) {
 // Return the number of interleaved stereo sample pairs at 48 kHz.
 static unsigned finish_frame(void) {
 #if SPC7110 >= 73
-    clock_device();
-#if SRTC >= 79
-    if (console->cart->type == 11) srtc_sync(console->cart);
-#endif
+    clock_sync();
 #endif
 #ifdef VIDEO_COMPACT
     compact = compact_frame(console->ppu);
