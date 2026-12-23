@@ -838,7 +838,7 @@ requires a separate decision.
 
 ## DSP-3 roadmap
 
-**G115–G122 are complete. G123–G124 are planned.** Use the local Japanese revision 0 cartridge
+**G115–G123 are complete. G124 is planned.** Use the local Japanese revision 0 cartridge
 of **SD Gundam GX** for retail checks from G115 onward. G114 identifies
 DSP-3 and rejects the load without replacing the running cartridge.
 Keep that behavior in the player through G122. Develop the host-visible
@@ -903,7 +903,7 @@ report. Require independent hardware evidence for accuracy claims.
 | [G120 · Decoder output and restart](g120.md) | Complete `$38` literal output and two-part LZ references. Establish which expansion work belongs to the host. | Compare direction changes, 8- and 12-bit operands, remaining output counts and final reads with the reference. Pause between token words, reset mid-stream and decode a second stream. Check the reconstructed bytes in WRAM and VRAM. |
 | [G121 · Hex-grid movement](g121.md) | Implement start cell `$3E` and the [multi-phase `$1E` search](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/dsp3.cpp#L591-L963). Exchange cell indices, terrain, costs and resulting weights. | Compare exact traversal order and `$FFFF` phase boundaries. Check hand-computed maps, obstacles, ties, map edges, repeated and expanding radii, changed origins and invalid cell indices. Bound storage and work per step. |
 | [G122 · System integration](g122.md) | Combine decoding, graphics transfers, input, movement and audio in a generated scenario. Replay SD Gundam GX from reset through scenario setup, unit selection, movement, combat and an opponent turn. | Compare port traffic, WRAM, SRAM, PPU transfers, pictures, PCM, sample counts and response to input. Locate the first divergence. Replay identical port traffic against the isolated reference and report observed commands separately from generated coverage. |
-| G123 · Persistence and compatibility | Enable the verified layout experimentally. Version the device state and expose the raw 8 KiB battery file separately. Add player diagnostics. | Restore across scalar and SIMD mid-word, mid-symbol, between LZ words and during each search phase, including scheduled work. Reject damaged states atomically. Check in-game save and reopen, reset, import/export, rewind, prediction, movies, older states and swaps in Chrome, Firefox and WebKit. |
+| [G123 · Persistence and compatibility](g123.md) | Enable the verified layout experimentally. Version the device state and expose the raw 8 KiB battery file separately. Add player diagnostics. | Restore across scalar and SIMD mid-word, mid-symbol, between LZ words and during each search phase, including scheduled work. Reject damaged states atomically. Check in-game save and reopen, reset, import/export, rewind, prediction, movies, older states and swaps in Chrome, Firefox and WebKit. |
 | G124 · Profiling and optimization | Profile startup, port polling, decoding, bitplanes, movement searches and retail turns before selecting changes. Preserve each visible access and deadline. | Compare with G123, G114 for existing boards and inputs, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile coverage, disabled overhead, throughput, latency, presentation, size and memory under the [measurement policy](#measurement-policy). |
 
 Keep ROMs, firmware, saves, captures and traces outside Git and the

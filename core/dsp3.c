@@ -23,6 +23,9 @@ static uint8_t transfer(Cart *c, bool write, uint8_t v) {
 static void sync_board(Cart *c, uint64_t now) { (void)c; (void)now; }
 #else
 #include "dsp3_protocol.h"
+#if DSP3_STAGE >= 123
+#include "dsp3_state.h"
+#endif
 #endif
 
 static void state(Cart *c, StateHandler *sh) {

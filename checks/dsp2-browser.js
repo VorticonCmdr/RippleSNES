@@ -49,7 +49,7 @@ export async function swaps(browser, url, fixture = storageRom(), mapper = 12, s
           throw Error('partial transfer after swap')
       }
     }, {mapper, size})
-    console.log(browser.version(), 'PASS', mapper === 15 ? 'DSP-4' : mapper === 14 ? 'ST010' : 'DSP-2', 'movies and swaps with DSP-1 and LoROM')
+    console.log(browser.version(), 'PASS', mapper === 16 ? 'DSP-3' : mapper === 15 ? 'DSP-4' : mapper === 14 ? 'ST010' : 'DSP-2', 'movies and swaps with DSP-1 and LoROM')
   } finally {
     await page.close()
   }

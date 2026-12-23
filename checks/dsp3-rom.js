@@ -18,3 +18,17 @@ export function words({ write }, ...values) {
   for (const v of values) write(data, v, 2)
 }
 export const battery = ({ c }) => Buffer.from(c.memory.buffer, c.battery_buffer(), c.battery_size())
+export function storageRom(pal = false) {
+  const rom = program(pal, (h) => {
+    h.write(ram, 90)
+    h.write(ram + 8191, 165)
+    h.write(data, 15)
+    h.write(data, 0)
+    h.code.push(0x4c, 0, 128)
+  })
+  rom.copy(rom, 256, 0, 256)
+  rom.set(image(pal).subarray(0, 256), 0)
+  rom.set([0, 129], 0x7ffc)
+  // Entry is $00:8100, immediately after the common input program.
+  return rom
+}

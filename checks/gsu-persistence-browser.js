@@ -1,3 +1,4 @@
+import { storageRom as dsp3Rom } from './dsp3-rom.js'
 import { image as dsp4Rom } from './dsp4-rom.js'
 import { storageRom as st010Rom } from './st010-rom.js'
 import { storageRom as obc1Rom } from './obc1-rom.js'
@@ -21,17 +22,18 @@ async function exercise(browser, pal, model = 0, layout) {
   const sa1 = layout?.sa1
   const cx4 = layout?.cx4
   const sdd1 = layout?.sdd1
+  const dsp3 = layout?.dsp3
   const dsp4 = layout?.dsp4
   const st010 = layout?.st010
   const obc1 = layout?.obc1
   const dsp2 = layout?.dsp2
   const sharp = layout?.sharp
   const spc = layout?.spc
-  const name = dsp4 ? 'DSP-4' : st010 ? 'ST010' : obc1 ? 'OBC-1' : dsp2 ? 'DSP-2' : sharp ? 'S-RTC' : spc ? (spc===4 ? 'SPC7110 with RTC' : 'SPC7110') : sdd1 ? 'S-DD1' : cx4 ? 'CX4' : sa1 ? 'SA-1' : layout
+  const name = dsp3 ? 'DSP-3' : dsp4 ? 'DSP-4' : st010 ? 'ST010' : obc1 ? 'OBC-1' : dsp2 ? 'DSP-2' : sharp ? 'S-RTC' : spc ? (spc===4 ? 'SPC7110 with RTC' : 'SPC7110') : sdd1 ? 'S-DD1' : cx4 ? 'CX4' : sa1 ? 'SA-1' : layout
     ? 'DSP-1 · ' + ['', 'Small LoROM', 'Large LoROM', 'HiROM'][layout.model]
     : 'Super FX · ' + (model ? 'GSU-' + model : 'MARIO')
   const battery = layout?.ram ? 1024 << layout.ram : 0
-  const cartridge = (region) => dsp4 ? dsp4Rom(region) : st010 ? st010Rom(region) : obc1 ? obc1Rom(region) : dsp2 ? dsp2Rom(region) : sharp ? sharpRom(region) : spc ? spcRom(region,spc) : sdd1 ? sdd1Rom(region, !!battery) : cx4 ? cx4Rom(region, layout.split) : sa1 ? storageRom(region, !!battery) : layout ? portRom(layout, region) : model
+  const cartridge = (region) => dsp3 ? dsp3Rom(region) : dsp4 ? dsp4Rom(region) : st010 ? st010Rom(region) : obc1 ? obc1Rom(region) : dsp2 ? dsp2Rom(region) : sharp ? sharpRom(region) : spc ? spcRom(region,spc) : sdd1 ? sdd1Rom(region, !!battery) : cx4 ? cx4Rom(region, layout.split) : sa1 ? storageRom(region, !!battery) : layout ? portRom(layout, region) : model
     ? variant(concurrent(region, model === 1 ? 10 : 11), { ram: 6 })
     : concurrent(region)
   const page = await browser.newPage()
@@ -73,7 +75,7 @@ async function exercise(browser, pal, model = 0, layout) {
     await click('tools')
     await page.waitForSelector('#playback[open]')
     assert.equal(await page.isVisible('#exportRam'), !!battery)
-    if (layout) assert.match(await page.textContent('#expansions'), dsp4 ? /DSP-4/ : st010 ? /ST010/ : obc1 ? /OBC-1/ : dsp2 ? /DSP-2/ : sharp ? /S-RTC/ : spc ? /SPC7110/ : sdd1 ? /S-DD1/ : cx4 ? /CX4/ : sa1 ? /SA-1/ : /DSP-1/)
+    if (layout) assert.match(await page.textContent('#expansions'), dsp3 ? /DSP-3/ : dsp4 ? /DSP-4/ : st010 ? /ST010/ : obc1 ? /OBC-1/ : dsp2 ? /DSP-2/ : sharp ? /S-RTC/ : spc ? /SPC7110/ : sdd1 ? /S-DD1/ : cx4 ? /CX4/ : sa1 ? /SA-1/ : /DSP-1/)
   }
   async function exported() {
     const [download] = await Promise.all([page.waitForEvent('download'), click('exportRam')])
@@ -160,7 +162,7 @@ async function exercise(browser, pal, model = 0, layout) {
       const expected = Buffer.alloc(battery, 0x37)
       // SA-1 writes both endpoints before frame one. The DSP-1
       // cartridge waits for the next VBlank to finish its transfer.
-      if (st010 || obc1 || dsp2 || sa1 || sdd1 || spc || sharp) {
+      if (dsp3 || st010 || obc1 || dsp2 || sa1 || sdd1 || spc || sharp) {
         expected[0] = 0x5a
         expected[battery - 1] = 0xa5
       }
@@ -187,7 +189,7 @@ async function exercise(browser, pal, model = 0, layout) {
       await page.setInputFiles('#rom', {
         name: 'invalid.sfc', buffer: invalid, mimeType: 'application/octet-stream',
       })
-      await page.locator('#error').filter({ hasText: dsp4 ? 'Unsupported DSP-4 layout' : st010 ? 'Unsupported ST010 layout' : obc1 ? 'Unsupported OBC-1 layout' : dsp2 ? 'Unsupported DSP-2 layout' : sharp ? 'Unsupported S-RTC layout' : spc ? 'Unsupported SPC7110 layout' : sdd1 ? 'Unsupported S-DD1 layout' : cx4 ? 'Unsupported CX4 layout' : sa1 ? 'Unsupported SA-1 layout' : 'Unsupported DSP-1 layout' }).waitFor()
+      await page.locator('#error').filter({ hasText: dsp3 ? 'Unsupported DSP-3 layout' : dsp4 ? 'Unsupported DSP-4 layout' : st010 ? 'Unsupported ST010 layout' : obc1 ? 'Unsupported OBC-1 layout' : dsp2 ? 'Unsupported DSP-2 layout' : sharp ? 'Unsupported S-RTC layout' : spc ? 'Unsupported SPC7110 layout' : sdd1 ? 'Unsupported S-DD1 layout' : cx4 ? 'Unsupported CX4 layout' : sa1 ? 'Unsupported SA-1 layout' : 'Unsupported DSP-1 layout' }).waitFor()
       assert.equal(await frame(), 3)
     }
     assert.deepEqual(errors, [])
@@ -205,7 +207,11 @@ try {
   for (const engine of (process.env.RIPPLE_ENGINES || 'chrome').split(',')) {
     const browser = await launch(engine, 'build/g32')
     try {
-      if (process.argv.includes('--dsp4')) {
+      if (process.argv.includes('--dsp3')) {
+        await swaps(browser, url, dsp3Rom(), 16, 8192)
+        for (const pal of [false,true]) await exercise(browser, pal, 0, { dsp3: true, ram: 3 })
+        continue
+      } else if (process.argv.includes('--dsp4')) {
         await swaps(browser, url, dsp4Rom(), 15, 0)
         for (const pal of [false,true]) await exercise(browser, pal, 0, { dsp4: true, ram: 0 })
         continue
