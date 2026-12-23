@@ -43,7 +43,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           dsp1_sync_row=False, dsp1_trace=False, dsp1_rom_pages=False, sa1=False, sa1_cpu=False, sa1_step=False,
           sa1_timing=False, sa1_irq=False, sa1_math=False, sa1_dma=False, sa1_chars=False,
           sa1_trace=False, sa1_player=False, sa1_fast=False, cx4=False, cx4_cpu=False, cx4_step=False,
-          cx4_cache=False, cx4_timing=False, cx4_dma=False, cx4_trace=False, cx4_player=False, cx4_fast=False, sdd1=0, sdd1_trace=False, league_trace=False, spc7110=0, spc_trial=None, srtc=0,
+          cx4_cache=False, cx4_timing=False, cx4_dma=False, cx4_trace=False, cx4_player=False, cx4_fast=False, sdd1=0, sdd1_trace=False, league_trace=False, spc7110=0, spc_trial=None, srtc=0, dsp2=0,
           line_probe=None, symbols=None, trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
@@ -242,6 +242,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.extend(['-DDSP1_ROM_PAGES', '-DGSU_DIRECT_SYNC'])
         if dsp1_sync_row:
             sources.append('-DDSP1_SYNC_ROW')
+        if dsp2:
+            sources.extend([f'-DDSP2={dsp2}', ROOT / 'core/dsp2.c'])
+            if dsp2 in (83, 87):
+                exports += ('dungeon_trace',)
         if srtc:
             sources.extend([f'-DSRTC={srtc}', ROOT / 'core/srtc.c'])
         if srtc >= 81:
@@ -423,6 +427,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   sa1_fast=version >= 52, cx4=version >= 53,
                   cx4_cpu=version >= 54, cx4_step=version in (54, 55), cx4_cache=version >= 55,
                   cx4_timing=version >= 56, cx4_dma=version >= 57, cx4_trace=version == 58, cx4_player=version >= 59,
+                  dsp2=version if version >= 83 else 0,
                   srtc=version if version >= 77 else 0,
                   spc7110=min(version,76) if version >= 68 else 0, spc_trial=spc_trial, league_trace=league_trace,
                   cx4_fast=version >= 60, sdd1=version if version >= 61 else 0, sdd1_trace=sdd1_trace,
@@ -543,6 +548,7 @@ if __name__ == '__main__':
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
     parser.add_argument('--league', action='store_true', help='build the private SPC7110 trace probe')
+    parser.add_argument('--g83', action='store_true', help='probe DSP-2 ports')
     parser.add_argument('--g82', action='store_true', help='build the Sharp S-RTC player with mapped ROM')
     parser.add_argument('--g82-pair', action='store_true', help='build G25, G76, G81 and G82 benchmarks')
     parser.add_argument('--g81', action='store_true', help='build the experimental Sharp S-RTC player')
@@ -649,7 +655,7 @@ if __name__ == '__main__':
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
     players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60, 66, 67, 75, 76, 81, 82) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52, 60, 67, 76, 82) if getattr(args, f'g{n}_pair')]
-    probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59), 61, 62, 63, 64, 65, 68, 69, 70, 71, 72, 73, 74, 77, 78, 79, 80) if getattr(args, f'g{n}')]
+    probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59), 61, 62, 63, 64, 65, 68, 69, 70, 71, 72, 73, 74, 77, 78, 79, 80, 83) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.league + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')
@@ -668,7 +674,7 @@ if __name__ == '__main__':
     elif probes:
         # No playable site or browser save storage for an incomplete device.
         milestone = probes[0]
-        baseline = 76 if milestone >= 77 else 67 if milestone >= 68 else 60 if milestone >= 61 else 52 if milestone >= 53 else 42 if milestone >= 43 else 34
+        baseline = 82 if milestone >= 83 else 76 if milestone >= 77 else 67 if milestone >= 68 else 60 if milestone >= 61 else 52 if milestone >= 53 else 42 if milestone >= 43 else 34
         for version, name in [(baseline, f'g{baseline}'), (milestone, 'probe')]:
             out = ROOT / f'build/g{milestone}' / name
             out.mkdir(parents=True, exist_ok=True)

@@ -1,5 +1,8 @@
 #include <stddef.h>
 #include "snes.h"
+#ifdef DSP2
+#include "dsp2.h"
+#endif
 #ifdef SRTC
 #include "srtc.h"
 #endif
@@ -44,6 +47,10 @@ const CartDevice *cart_device(const uint8_t *header, unsigned offset, unsigned l
 #ifdef SA1_BOARD
     if (header[0x16] == 0x34 || header[0x16] == 0x35)
         return sa1_board(header, offset, length);
+#endif
+#ifdef DSP2
+    if (header[0x15] == 0x20 && header[0x16] == 5)
+        return dsp2_board(header, offset, length);
 #endif
 #ifdef DSP1_BOARD
     if (header[0x16] == 3 || header[0x16] == 5)

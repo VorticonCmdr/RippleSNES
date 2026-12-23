@@ -534,7 +534,7 @@ served site. Publication requires a separate decision.
 
 ## DSP-2 roadmap
 
-**G83–G89 are planned.** Target **Dungeon Master** with a command-level
+**G83 is complete. G84–G89 are planned.** Target **Dungeon Master** with a command-level
 DSP-2 implementation in C. Reuse the [cartridge interface](g26.md),
 master-clock scheduler and [DSP-1 test approach](g36.md). Give DSP-2
 its own address decoder, command state, transfer rules and timing.
@@ -580,7 +580,7 @@ for hardware accuracy claims. Label estimates and unresolved commands.
 
 | Step | Work | Evidence to advance |
 | --- | --- | --- |
-| G83 · Cartridge detection and memory mapping | Probe the candidate layout, ROM and SRAM mirrors, reset vector and DSP ports. Stop at the first command. | Test NTSC and PAL, copier headers, malformed and ambiguous images, open bus, WRAM priority, CPU and DMA boundaries and cartridge replacement. Confirm G82 rejects the board and DSP-1 still loads. |
+| [G83 · Cartridge detection and memory mapping](g83.md) | Probe the candidate layout, ROM and SRAM mirrors, reset vector and DSP ports. Stop at the first command. | Test NTSC and PAL, copier headers, malformed and ambiguous images, open bus, WRAM priority, CPU and DMA boundaries and cartridge replacement. Confirm G82 rejects the board and DSP-1 still loads. |
 | G84 · Command protocol and timing | Model command, length, payload, busy and result phases with bounded buffers. Start with `$03` transparent color. Investigate `$0F` resynchronization and idle reads. | Trace status and data before, at and after deadlines. Check premature access, partial output, unknown commands, reset, back-to-back requests and CPU/DMA interleaving. Compare stepped and batched clocks in both regions. |
 | G85 · Bitmap operations | Implement `$01` packed pixels to planar tiles, `$05` transparent overlay and `$06` pixel reversal. Retain the selected color between commands. | Test each of the 256 input bits of a tile independently. Check both nibbles, every transparent color, reversed pixel order, zero and maximum lengths, truncated payloads and repeated operations. Compare every output byte. |
 | G86 · Scaling and arithmetic | Implement `$0D` fixed-point scaling and investigate `$07` add, `$08` subtract and `$09` multiply. Specify length units, packing, widths, rounding and overflow. | Compare odd and even pixel counts, zero lengths, extreme ratios, signed boundaries and randomized vectors. Test a new command after each result. Record unsupported cases and reference disagreements by opcode. |
