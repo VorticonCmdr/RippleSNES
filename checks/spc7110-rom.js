@@ -14,8 +14,8 @@ export function image(size=1, pal=false) {
 }
 
 // Generated HiROM host with 8-bit registers. Use real CPU and DMA ports.
-export function host(size, pal, program) {
-  const rom = image(size,pal), code = [0x78]
+export function host(size, pal, program, rom = image(size,pal), start = 0x8000) {
+  const code = [0x78]
   const addr = a => [a&255,a>>8&255,a>>16&255]
   function write(a,v,n=1) {
     for (let i=0;i<n;++i) code.push(0xa9,v>>>(8*i)&255,0x8f,...addr(a+i))
@@ -31,7 +31,7 @@ export function host(size, pal, program) {
   }
   program({rom,code,addr,write,read,dma})
   if (code.length>0x7f00) throw Error('Host overlaps header')
-  rom.set([...code,0x80,0xfe],0x8000)
+  rom.set([...code,0x80,0xfe],start)
   return rom
 }
 

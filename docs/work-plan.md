@@ -487,7 +487,7 @@ The vendor snapshot is unchanged. Publication requires a separate decision.
 
 ## S-RTC roadmap
 
-**G77–G82 are planned.** Target the Japanese release of **Daikaijuu
+**G77 is complete. G78–G82 are planned.** Target the Japanese release of **Daikaijuu
 Monogatari II** on the [SHVC-LJ3R-01 board](https://snescentral.com/pcbboards.php?chip=SHVC-LJ3R-01).
 The [loader](../web/loader.js) already names S-RTC. The
 [cartridge registry](../core/expansion.c) still rejects it. Keep G76
@@ -517,7 +517,7 @@ the saved timeline. Keep host time outside Wasm.
 
 | Step | Work | Evidence to advance |
 | --- | --- | --- |
-| G77 · Cartridge detection and memory mapping | Probe the winning ExHiROM header, map the 4 MiB and 1 MiB ROM regions and SRAM, and reserve the clock ports. | Check reset vectors, the final MiB's mirrors, bank boundaries, copier headers, SRAM aliases, invalid layouts and cartridge swaps. Verify ordinary ExHiROM still works and G76 rejects S-RTC. |
+| [G77 · Cartridge detection and memory mapping](g77.md) | Probe the winning ExHiROM header, map the 4 MiB and 1 MiB ROM regions and SRAM, and reserve the clock ports. | Check reset vectors, the final MiB's mirrors, bank boundaries, copier headers, SRAM aliases, invalid layouts and cartridge swaps. Verify ordinary ExHiROM still works and G76 rejects S-RTC. |
 | G78 · Sharp register protocol | Model four-bit commands, read framing, 12 timestamp writes and 13 read fields including weekday. Keep side-effecting reads off direct memory paths. | Compare every access at a fixed date. Exercise command entry, clear, interrupted writes, repeated reads, reset, bank mirrors, DMA and adjacent open-bus addresses. |
 | G79 · Calendar and timing | Implement month and century encoding, weekday calculation, calendar rollover and fractional master-clock accumulation. | Check midnight, month ends, leap days, 1999–2000, 2100 and a tick during a serial transfer. Compare stepped and batched clocks on generated NTSC and PAL inputs. |
 | G80 · System integration | Run a generated cartridge that sets the clock, polls it and changes the display at a deadline. Replay startup, time setup, a timed event and gameplay on a local Japanese cartridge when available. | Compare register traces, WRAM, pictures, PCM, event frames and input response with pinned references. Locate first differences and record revision and retail coverage separately. |
