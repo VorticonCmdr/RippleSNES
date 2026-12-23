@@ -12,7 +12,14 @@ unsigned st018_first(void) { return first; }
 
 #endif
 
+#if ST018_STAGE == 141
+#include "../checks/st018-trace.h"
+#endif
+
 static void reset(Cart *c) {
+#if ST018_STAGE == 141
+    trace.count=trace.overflow=0;
+#endif
 #if ST018_STAGE == 135
     first = 0;
 #endif
@@ -83,7 +90,13 @@ static uint8_t port(Cart *c, uint8_t bank, uint16_t a, bool write, uint8_t v) {
 #if ST018_STAGE >= 139
     St018 *d=c->deviceState;
     bool held=d->bus.bridge.reset;
+#if ST018_STAGE == 141
+    unsigned before=d->bus.bridge.status;
+#endif
     uint8_t result=st018_host(&d->bus,a,write,v);
+#if ST018_STAGE == 141
+    observe(c,bank,a,write,write?v:result,before,d->bus.bridge.status);
+#endif
     if (!held && d->bus.bridge.reset) arm6_reset(&d->cpu);
     return result;
 #else

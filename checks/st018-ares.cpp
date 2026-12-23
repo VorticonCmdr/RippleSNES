@@ -50,17 +50,21 @@ struct ARMDSP : ARM7TDMI {
     n8 read(n24,n8);
     void write(n24,n8);
     unsigned clocks;
-    void step(u32 n) override { clocks+=n; }
+    void (*clockHook)()=nullptr;
+    void step(u32 n) override {
+        if (clockHook) clockHook();
+        clocks+=n;
+    }
     void sleep() override;
     n32 rawGet(u32,n32);
     void rawSet(u32,n32,n32);
     n32 get(u32 mode,n32 a) override {
         auto v=rawGet(mode,a);
-        expectedBus.push_back({a,v,!!(mode&Byte),false});
+        if (!clockHook) expectedBus.push_back({a,v,!!(mode&Byte),false});
         return v;
     }
     void set(u32 mode,n32 a,n32 v) override {
-        expectedBus.push_back({a,(mode&Byte)?unsigned(v)&255:unsigned(v),!!(mode&Byte),true});
+        if (!clockHook) expectedBus.push_back({a,(mode&Byte)?unsigned(v)&255:unsigned(v),!!(mode&Byte),true});
         rawSet(mode,a,v);
     }
 };
@@ -115,7 +119,9 @@ static void communication() {
     puts("16384 mailbox and timer comparisons passed");
 }
 
-int main() {
+#include "st018-replay.hpp"
+int main(int argc,char **argv) {
+    if (argc==2 && !strcmp(argv[1],"--trace")) return replay();
     ref.power();
     for(unsigned i=0;i<ST018_CODE;i++) ref.programROM[i]=bus.program[i]=random32()>>24;
     for(unsigned i=0;i<ST018_DATA;i++) ref.dataROM[i]=bus.data[i]=random32()>>24;

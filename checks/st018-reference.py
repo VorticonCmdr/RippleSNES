@@ -1,5 +1,6 @@
 """Run generated comparisons against the pinned ares ARM core outside the player."""
 import os
+import sys
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -24,4 +25,4 @@ with TemporaryDirectory() as tmp:
     subprocess.run([os.environ.get('CXX', 'c++'), '-std=c++20', *flags, '-I', out,
                     '-isystem', src / 'nall', '-isystem', processor, '-isystem', src / 'ares/sfc',
                     ROOT / 'checks/st018-ares.cpp', *objects, '-o', out / 'check'], check=True)
-    subprocess.run([out / 'check'], check=True)
+    subprocess.run([out / 'check', *sys.argv[1:]], check=True)
