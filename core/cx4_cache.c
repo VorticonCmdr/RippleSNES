@@ -63,7 +63,5 @@ bool cx4_ready(Cart *c) {
 unsigned cx4_step(Cart *c) {
     Cx4 *d = c->deviceState;
     if (!cx4_ready(c)) return 0;
-    unsigned slot = d->io[8];
-    uint8_t *word = d->code[slot] + 2 * d->cpu.pc;
-    return cx4_execute(d, word[0] | word[1] << 8);
+    return cx4_cached_word(d);
 }

@@ -38,6 +38,11 @@ typedef struct {
 typedef struct {
 #ifdef CX4_DMA
     Cx4Control control;
+#ifdef CX4_FAST
+    // Derived CPU/DMA mappings, never serialized.
+    uint16_t mapped[32];
+    unsigned count;
+#endif
 #endif
 #ifdef CX4_TIMING
     Cx4Clock clock;
@@ -57,6 +62,9 @@ typedef struct {
     uint8_t gpr[16 * 3];
 } Cx4;
 
+#ifdef CX4_FAST
+void cx4_unmap(Cart *c);
+#endif
 void cx4_fields(Cx4 *d, StateHandler *sh);
 bool cx4_valid_state(uint8_t *state, unsigned length);
 const CartDevice *cx4_board(const uint8_t *header, unsigned offset, unsigned length);
@@ -69,6 +77,10 @@ uint8_t cx4_private_read(Cart *c, uint32_t address);
 void cx4_preload(Cart *c);
 bool cx4_ready(Cart *c);
 unsigned cx4_step(Cart *c);
+static inline unsigned cx4_cached_word(Cx4 *d) {
+    const uint8_t *word = d->code[d->io[8]] + 2 * d->cpu.pc;
+    return cx4_execute(d, word[0] | word[1] << 8);
+}
 #endif
 #ifdef CX4_TIMING
 void cx4_sync(Cart *c, uint64_t now);

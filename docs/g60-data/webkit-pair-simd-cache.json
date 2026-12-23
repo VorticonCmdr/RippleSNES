@@ -1,0 +1,96 @@
+{
+  "engine": "webkit",
+  "version": "27.2",
+  "cpu": "Apple M1 Max",
+  "start": 600,
+  "end": 1200,
+  "summary": {
+    "g59": {
+      "sha256": "b3a474e4f4c93044c25b47a7fc63a7c1446b10813ff173d7138adc6a606b1a40",
+      "raw": 220340,
+      "brotli": 61636,
+      "mean": 1.6316666666666666,
+      "p95": 1.67
+    },
+    "g60": {
+      "sha256": "d34c37a6a86f640e4ebb63865c3cb248cdac862e15c13787c04e8983a3ad3634",
+      "raw": 221736,
+      "brotli": 62279,
+      "mean": 1.1874999999999998,
+      "p95": 1.22
+    }
+  },
+  "speedup": 1.3740350877192984,
+  "wins": 12,
+  "pairs": 12,
+  "runs": [
+    {
+      "g59": {
+        "name": "g59",
+        "compile": 1,
+        "instantiate": 0,
+        "load": 2,
+        "memory": 15007744,
+        "times": [
+          1.62,
+          1.67,
+          1.62,
+          1.65,
+          1.62,
+          1.64
+        ],
+        "endMemory": 15007744
+      },
+      "g60": {
+        "name": "g60",
+        "compile": 1,
+        "instantiate": 0,
+        "load": 2,
+        "memory": 15007744,
+        "times": [
+          1.2,
+          1.17,
+          1.21,
+          1.16,
+          1.19,
+          1.18
+        ],
+        "endMemory": 15007744
+      }
+    },
+    {
+      "g60": {
+        "name": "g60",
+        "compile": 1,
+        "instantiate": 1,
+        "load": 1,
+        "memory": 15007744,
+        "times": [
+          1.19,
+          1.18,
+          1.22,
+          1.17,
+          1.2,
+          1.18
+        ],
+        "endMemory": 15007744
+      },
+      "g59": {
+        "name": "g59",
+        "compile": 1,
+        "instantiate": 0,
+        "load": 1,
+        "memory": 15007744,
+        "times": [
+          1.61,
+          1.65,
+          1.6,
+          1.64,
+          1.61,
+          1.65
+        ],
+        "endMemory": 15007744
+      }
+    }
+  ]
+}

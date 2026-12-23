@@ -43,8 +43,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           dsp1_sync_row=False, dsp1_trace=False, dsp1_rom_pages=False, sa1=False, sa1_cpu=False, sa1_step=False,
           sa1_timing=False, sa1_irq=False, sa1_math=False, sa1_dma=False, sa1_chars=False,
           sa1_trace=False, sa1_player=False, sa1_fast=False, cx4=False, cx4_cpu=False, cx4_step=False,
-          cx4_cache=False, cx4_timing=False, cx4_dma=False, cx4_trace=False, cx4_player=False, line_probe=None, symbols=None,
-          trials=(), prepare_sources=None):
+          cx4_cache=False, cx4_timing=False, cx4_dma=False, cx4_trace=False, cx4_player=False, cx4_fast=False,
+          line_probe=None, symbols=None, trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
     config = experiments.MATRIX[variant]
@@ -251,6 +251,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.extend(['-DCX4_TIMING', ROOT / 'core/cx4_timing.c'])
         if cx4_dma:
             sources.extend(['-DCX4_DMA', ROOT / 'core/cx4_dma.c'])
+        if cx4_fast:
+            sources.append('-DCX4_FAST')
         if cx4_player:
             sources.extend(['-DCX4_PLAYER', ROOT / 'core/cx4_state.c'])
         if cx4_trace:
@@ -358,6 +360,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   sa1_fast=version >= 52, cx4=version >= 53,
                   cx4_cpu=version >= 54, cx4_step=version in (54, 55), cx4_cache=version >= 55,
                   cx4_timing=version >= 56, cx4_dma=version >= 57, cx4_trace=version == 58, cx4_player=version >= 59,
+                  cx4_fast=version >= 60,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -468,6 +471,8 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g60', action='store_true', help='build the player with CX4 ROM pages and wait batching')
+    parser.add_argument('--g60-pair', action='store_true', help='build G25, G52, G59 and G60 benchmarks')
     parser.add_argument('--g59', action='store_true', help='build the player with experimental CX4 support')
     parser.add_argument('--g58', action='store_true', help='build the CX4 integration probe')
     parser.add_argument('--g57', action='store_true', help='build the CX4 DMA and interrupt probe')
@@ -545,8 +550,8 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59) if getattr(args, f'g{n}')]
-    pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52) if getattr(args, f'g{n}_pair')]
+    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60) if getattr(args, f'g{n}')]
+    pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52, 60) if getattr(args, f'g{n}_pair')]
     probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59)) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
@@ -581,15 +586,18 @@ if __name__ == '__main__':
         root = ROOT / f'build/g{version}'
         if args.g26_pair:
             worker_site(root / 'fixture', version, test_device=True)
-        if args.g34_pair or args.g42_pair or args.g52_pair:
+        profile_pair = version in (34, 42, 52, 60)
+        if profile_pair:
             worker_site(root / 'g25', 25)
+        if args.g60_pair:
+            worker_site(root / 'g52', 52)
         if args.g52_pair:
             worker_site(root / 'g42', 42)
         if args.g42_pair:
             worker_site(root / 'g34', 34)
         previous = 25 if args.g32_pair else version - 1
-        worker_site(root / f'g{previous}', previous, profile=args.g34_pair or args.g42_pair or args.g52_pair)
-        worker_site(root / 'site', version, profile=args.g34_pair or args.g42_pair or args.g52_pair,
+        worker_site(root / f'g{previous}', previous, profile=profile_pair)
+        worker_site(root / 'site', version, profile=profile_pair,
                     line_probe=root / 'lines.wasm' if args.g15_pair else None,
                     scalar_trial=root / 'scalar-trial.wasm' if args.g18_pair else None)
     elif args.overall_g18:

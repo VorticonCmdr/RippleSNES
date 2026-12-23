@@ -12,11 +12,13 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--cpu', action='store_true')
 parser.add_argument('--cache', action='store_true')
 parser.add_argument('--timing', action='store_true')
+parser.add_argument('--fast', action='store_true')
 parser.add_argument('--dma', action='store_true')
 parser.add_argument('--ares', type=Path)
 parser.add_argument('--sanitize', action='store_true')
 parser.add_argument('rom', nargs='?', type=Path)
 args = parser.parse_args()
+args.dma |= args.fast
 args.timing |= args.dma
 args.cache |= args.timing
 with TemporaryDirectory() as tmp:
@@ -52,6 +54,8 @@ with TemporaryDirectory() as tmp:
             flags.append(ROOT / 'checks/cx4_cache.c')
     if args.cpu or args.ares or args.cache:
         flags.extend(['-DCX4_CPU', ROOT / 'core/cx4_cpu.c', ROOT / 'checks/cx4_cpu.c'])
+    if args.fast:
+        flags.append('-DCX4_FAST')
     if args.dma:
         flags.extend(['-DCX4_DMA', ROOT / 'core/cx4_dma.c'])
     if args.sanitize:

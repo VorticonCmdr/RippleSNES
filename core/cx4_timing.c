@@ -59,7 +59,8 @@ static void transfer(Cart *c, Cx4 *d) {
     t->write = t->wait = false;
 }
 
-static void tick(Cart *c, Cx4 *d) {
+static void tick(Cart *c, Cx4 *d, uint64_t *budget) {
+    (void)budget;
     Cx4Clock *t = &d->clock;
 #ifdef CX4_DMA
     if (d->control.suspended) {
@@ -88,6 +89,14 @@ static void tick(Cart *c, Cx4 *d) {
     }
     if (d->cpu.running && !t->wait) {
         unsigned cost = cx4_step(c);
+#ifdef CX4_FAST
+        // Single-cycle instructions cannot change the program bank except
+        // on rollover. The host cannot alter cache tags within this span.
+        while (cost == 1 && *budget && d->cpu.running && !d->rollover && !t->busWait) {
+            --*budget;
+            cost = cx4_cached_word(d);
+        }
+#endif
         if (cost) t->delay = cost - 1;
     }
 }
@@ -99,6 +108,9 @@ void cx4_wake(Cart *c) {
         cart_schedule(c, UINT64_MAX);
         return;
     }
+#ifdef CX4_FAST
+    cx4_unmap(c);
+#endif
     d->clock.last = c->snes->cycles;
     cart_schedule(c, d->clock.last + 1);
 }
@@ -109,10 +121,25 @@ void cx4_sync(Cart *c, uint64_t now) {
     Cx4Clock *t = &d->clock;
     uint64_t n = ticks(now, c->snes->palTiming) - ticks(t->last, c->snes->palTiming);
     while (n-- && cx4_active(d)) {
+#ifdef CX4_FAST
+        // A suspended processor freezes all other work. DMA is exclusive.
+        // During a cache fill a pending bus operation still ticks in parallel.
+        uint8_t *wait = d->control.suspended ? &d->control.duration :
+                        d->control.left ? &d->control.wait :
+                        t->remaining && !t->busWait ? &t->fillWait : NULL;
+        if (wait && *wait > 1) {
+            if (n + 1 < *wait) {
+                *wait -= n + 1;
+                break;
+            }
+            n -= *wait - 1;
+            *wait = 1;
+        }
+#endif
 #ifdef CX4_DMA
         bool running = d->cpu.running;
 #endif
-        tick(c, d);
+        tick(c, d, &n);
 #ifdef CX4_DMA
         if (running && !d->cpu.running) cx4_stopped(c);
 #endif

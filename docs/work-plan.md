@@ -86,8 +86,10 @@ match all 320 sampled bytes against Snes9x.
 [G58](g58.md) reaches the factory entrance in Mega Man X2. Walking
 and jumping affect the picture one frame later than in Snes9x.
 [G59](g59.md) enables both CX4 layouts experimentally in the local
-player with cross-build saves, prediction and rewind. GitHub Pages
-remains on G25.
+player with cross-build saves, prediction and rewind.
+[G60](g60.md) maps idle CX4 ROM pages and batches waits and cached
+instructions. X2 throughput rose 58–88% over G59 across three desktop
+engines. The local player is on G60. GitHub Pages remains on G25.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -339,11 +341,13 @@ hardware observations for internal behavior and cycle counts.
 | [G57 · DMA, suspension and IRQ](g57.md) | Implement CX4 transfers and invalid routes, timed and indefinite suspension, resume, stop, pending status and IRQ acknowledgement. | Check byte order, lengths, simultaneous events, interrupt masking, reset and restoration during transfers. Compare command outputs and host polling traces. |
 | [G58 · System integration](g58.md) | Replay Mega Man X2 from cold boot through responsive gameplay and visible CX4 effects. Add X3 when available. | Compare input response, frames, PCM, commands and shared RAM with a pinned reference. Trace the first divergence. Report untested titles and regions. |
 | [G59 · Persistence and compatibility](g59.md) | Validate versioned snapshots, prediction, rewind, browser storage, diagnostics and cartridge replacement. Enable verified layouts in the local player. | Restore pending work across scalar and SIMD, reject corrupt and mismatched states, verify no battery allocation and rerun other families across browsers. |
-| G60 · Profiling and optimization | Measure gameplay, cache fills, transfers and interpreter costs on desktop and mobile. Optimize measured bottlenecks. | Repeat correctness checks and report paired timings, size, memory, presentation and audio with G52 controls and the G25 ordinary baseline. |
+| [G60 · Profiling and optimization](g60.md) | Measure gameplay, cache fills, transfers and interpreter costs on desktop and mobile. Optimize measured bottlenecks. | Repeat correctness checks and report paired timings, size, memory, presentation and audio with G52 controls and the G25 ordinary baseline. |
 
-Keep the player on G52 through G58. Use generated tests in both Wasm
-builds and keep local cartridge identities in the harness. Preserve
-the vendor snapshot. Publication requires a separate decision.
+G53–G58 used isolated probes while the player stayed on G52.
+Both Wasm builds have generated coverage. The only retail check uses
+Mega Man X2 USA revision 0. Keep cartridge identities in the harness
+and the vendor snapshot untouched. Add an X3 replay and hardware traces
+when available. Publication requires a separate decision.
 Follow CX4 with S-DD1, then the
 [remaining expansion families](g12.md#expansion-board-decisions).
 Revisit dynamic compilation only if profiles justify it.

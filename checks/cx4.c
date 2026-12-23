@@ -54,6 +54,40 @@ static void banks(Snes *s, bool split) {
     }
 }
 
+#ifdef CX4_FAST
+static void mapping(Snes *s) {
+    snes_reset(s, true);
+    Cart *c = s->cart;
+    Cx4 *d = c->deviceState;
+    BusPage *page = &c->pages[0x208000 >> 13];
+    assert(snes_cpuRead(s, 0x208000) == 0 && page->read);
+    unsigned size = snes_saveState(s, NULL);
+    uint8_t *state = malloc(size);
+    assert(state && snes_saveState(s, state) == size);
+    snes_cpuWrite(s, 0xbf6f52, 0);
+    assert(!page->read && snes_cpuRead(s, 0x208000) == 32 && page->read);
+    assert(snes_loadState(s, state, size));
+    assert(!page->read && snes_cpuRead(s, 0x208000) == 0 && page->read);
+    free(state);
+    // Prime the vector page, then revoke it and every alias on a fill.
+    snes_cpuRead(s, 0xffea);
+    snes_cpuWrite(s, 0x7f6a, 0x39);
+    snes_cpuWrite(s, 0x7f4a, 0x80);
+    snes_cpuWrite(s, 0x7f48, 0);
+    assert(!page->read && !d->count && snes_cpuRead(s, 0xffea) == 0x39);
+    snes_cpuWrite(s, 0x7f55, 0);
+    assert(!snes_cpuRead(s, 0x208000) && page->read);
+    snes_cpuWrite(s, 0x7f5d, 0);
+    assert(!page->read && !d->count);
+    snes_reset(s, true);
+    for (unsigned bank = 0; bank < 64; ++bank) snes_cpuRead(s, (bank << 16) | 0x8000);
+    assert(d->count == 32);
+    snes_reset(s, true);
+    for (unsigned bank = 0; bank < 64; ++bank) assert(!c->pages[bank * 8 + 4].read);
+    puts("PASS mapping capacity, ROM switch, restore, vectors, suspension, resume and reset");
+}
+#endif
+
 static void memory(Snes *s) {
     for (unsigned i = 0; i < 3072; ++i) snes_cpuWrite(s, 0x806000 + i, 1 + i % 251);
     snes_cpuWrite(s, 0x7e6000, 0x77);
@@ -138,6 +172,9 @@ int main(int argc, char **argv) {
     banks(single, false);
     memory(split);
     memory(single);
+#ifdef CX4_FAST
+    mapping(split);
+#endif
 #ifdef CX4_CPU
     extern void check_cx4_cpu(Snes *);
     check_cx4_cpu(split);

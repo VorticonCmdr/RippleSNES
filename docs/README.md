@@ -53,10 +53,12 @@ the HG51B interpreter, program cache, clock, DMA and interrupts.
 [G58](g58.md) compares Mega Man X2 USA revision 0 with Snes9x through
 the factory entrance. [G59](g59.md) enables experimental CX4 support
 in the local player. Retail PAL games and Mega Man X3 remain untested.
+[G60](g60.md) measures the faster CX4 bus and interpreter against G59
+and checks ordinary games and other expansion boards against G52.
 
 ## Touch and mouse pointing
 
-Build the current player with `npm run g59:build` and start it with
+Build the current player with `npm run g60:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,

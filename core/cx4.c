@@ -17,7 +17,19 @@ void x2_port(Cart *, unsigned, unsigned, bool);
 #define CX4_VERSION 0x100
 #endif
 
+#ifdef CX4_FAST
+// Install pages only while no scheduled chip work can claim the bus.
+// Keep a bounded list so short programs only revoke pages actually used.
+void cx4_unmap(Cart *c) {
+    Cx4 *d = c->deviceState;
+    while (d->count) c->pages[d->mapped[--d->count]].read = NULL;
+}
+#endif
+
 static void reset(Cart *c) {
+#ifdef CX4_FAST
+    cx4_unmap(c);
+#endif
     *(Cx4 *)c->deviceState = (Cx4){ .io = { [0x10] = 0x33, [0x12] = 1 } };
 }
 
@@ -56,6 +68,9 @@ void cx4_fields(Cx4 *d, StateHandler *sh) {
 
 static void state(Cart *c, StateHandler *sh) {
     Cx4 *d = c->deviceState;
+#ifdef CX4_FAST
+    if (!sh->saving) cx4_unmap(c);
+#endif
     cx4_fields(d, sh);
 #ifdef CX4_TIMING
     if (!sh->saving && (d->clock.slot > 1 || d->clock.remaining > 512))
@@ -64,7 +79,8 @@ static void state(Cart *c, StateHandler *sh) {
 #endif
 }
 
-static uint8_t read_map(Cart *c, uint8_t bank, uint16_t a, uint8_t open) {
+static uint8_t read_map(Cart *c, uint8_t bank, uint16_t a, uint8_t open, bool host) {
+    (void)host;
     const Cx4 *d = c->deviceState;
     if (bank >= 0x70 && bank <= 0x77 && a < 0x8000) return 0; // no SRAM
     if ((bank & 0x40) || a < 0x6000) return open;
@@ -77,6 +93,16 @@ static uint8_t read_map(Cart *c, uint8_t bank, uint16_t a, uint8_t open) {
         } else if (c->device->model == CX4_SINGLE && offset >= 0x100000) {
             return open; // no second chip installed
         }
+#ifdef CX4_FAST
+        if (host && !cx4_active(d)) {
+            unsigned i = (bank << 3) | (a >> 13);
+            Cx4 *board = c->deviceState;
+            if (!c->pages[i].read && board->count < sizeof board->mapped / sizeof *board->mapped) {
+                board->mapped[board->count++] = i;
+                c->pages[i].read = c->rom + (offset & ~0x1fffu);
+            }
+        }
+#endif
         return c->rom[offset];
     }
     a &= 0xfff;
@@ -101,12 +127,12 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
         return c->snes->openBus;
     }
 #endif
-    return read_map(c, bank, a, c->snes->openBus);
+    return read_map(c, bank, a, c->snes->openBus, true);
 }
 
 #ifdef CX4_CACHE
 uint8_t cx4_private_read(Cart *c, uint32_t address) {
-    return read_map(c, address >> 16, address, 0);
+    return read_map(c, address >> 16, address, 0, false);
 }
 #endif
 
@@ -126,6 +152,9 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t value) {
             case 0xf4e: value &= 0x7f; break;
             case 0xf50: value &= 0x77; break;
         }
+#ifdef CX4_FAST
+        if (a == 0xf52 && d->io[18] != value) cx4_unmap(c);
+#endif
         d->io[a - 0xf40] = value;
 #ifdef CX4_DMA
         if (a == 0xf47 || a == 0xf51) cx4_control(c, a);

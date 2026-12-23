@@ -12,6 +12,8 @@ import { normalizedPixels } from './pixels.js'
 import { measure } from './measure.js'
 import * as flight from '../checks/flight-input.js'
 import * as kart from './race.js'
+import * as x2 from '../checks/x2-input.js'
+import { stress, workloads } from '../checks/cx4-stress.js'
 import * as kirby from '../checks/kirby-input.js'
 import { charProgram } from '../checks/sa1-char-rom.js'
 import * as doom from '../checks/doom-input.js'
@@ -21,6 +23,9 @@ const { values, positionals } = parseArgs({
   options: {
     race: { type: 'boolean' },
     g42: { type: 'boolean' },
+    g60: { type: 'boolean' },
+    x2: { type: 'boolean' },
+    cx4: { type: 'boolean' },
     g52: { type: 'boolean' },
     sa1: { type: 'boolean' },
     conversion: { type: 'boolean' },
@@ -31,28 +36,45 @@ const { values, positionals } = parseArgs({
   },
 })
 const { race, sa1, conversion, g52 } = values
+const cx4Workload = values.x2 || values.cx4
 const sa1Workload = sa1 || conversion
-if ([race, sa1, conversion, values.g42].filter(Boolean).length > 1 || (g52 && values.g42))
+if ([race, sa1, conversion, values.x2, values.cx4, values.g42].filter(Boolean).length > 1 ||
+    [values.g60, g52, values.g42, cx4Workload].filter(Boolean).length > 1)
   throw Error('Choose one expansion workload')
-if (g52 && values.profile === 'g42')
-  throw Error('Use the G42 paired build with --profile g42 for the G42 control')
-if (values.g42 && values.profile === 'g34')
-  throw Error('Use the G34 paired build with --profile g34 for the Super FX control')
-const root = sa1Workload || g52 ? 'build/g52' : race || values.g42 ? 'build/g42' : 'build/g34'
-const names = sa1Workload ? ['g51', 'g52'] : g52 ? ['g42', 'g52'] :
-  race ? ['g41', 'g42'] : values.g42 ? ['g34', 'g42'] : ['g33', 'g34']
-assert.equal(positionals.length, conversion ? 0 : race || sa1 ? 1 : 2,
-  conversion ? 'Generated input only' : sa1 ? 'Pass Kirby' : race ? 'Pass the Kart path' : 'Pass Star Fox then Doom')
-if (values.profile) assert.ok(names.includes(values.profile))
-const tiles = {
-  cartridge: () => charProgram(false, true, 8, 0, true).rom,
-  route: () => new Uint16Array(1200),
+const [before, after] = cx4Workload ? [59, 60]
+  : values.g60 ? [52, 60]
+  : sa1Workload ? [51, 52]
+  : g52 ? [42, 52]
+  : race ? [41, 42]
+  : values.g42 ? [34, 42]
+  : [33, 34]
+const root = 'build/g' + after
+const names = ['g' + before, 'g' + after]
+if (values.profile) {
+  assert.ok(names.includes(values.profile))
+  if (values.profile === names[0] && before + 1 !== after)
+    throw Error('Use the G' + before + ' paired build to profile this control')
 }
-const games = conversion ? [['tiles', tiles, 600]] : sa1 ? [['kirby', kirby, 1400, positionals[0]]] :
-  race ? [1, 2].map((n) => ['race' + n, kart, kart.start, positionals[0], n]) : [
+function workloadsToRun() {
+  const generated = (each) => ({ cartridge: each, route: () => new Uint16Array(1200) })
+  if (conversion || values.cx4) {
+    assert.equal(positionals.length, 0, 'Generated input only')
+    if (conversion) return [['tiles', generated(() => charProgram(false, true, 8, 0, true).rom), 600]]
+    return workloads.map(id => [id, generated(() => stress(id)), 600])
+  }
+  if (values.x2 || sa1 || race) {
+    assert.equal(positionals.length, 1, 'Pass the local cartridge path')
+    if (values.x2) return [['x2', x2, 2300, positionals[0]]]
+    if (sa1) return [['kirby', kirby, 1400, positionals[0]]]
+    return [1, 2].map(n => ['race' + n, kart, kart.start, positionals[0], n])
+  }
+  assert.equal(positionals.length, 2, 'Pass Star Fox then Doom')
+  return [
     ['doom', doom, 900, positionals[1]],
     ['flight', flight, 5600, positionals[0]],
   ]
+}
+const games = workloadsToRun()
 const suffix = values.scalar ? '.wasm' : '-simd.wasm'
 const mode = values.scalar ? 'scalar' : 'simd'
 function bytes(build, name = 'player') {
@@ -162,7 +184,8 @@ for (const engine of values.webview ? ['android'] : values.engines.split(',')) {
       const frames = race ? game.race(players) : Array.from(game.route(), (p) => [p, 0])
       // Keep profile and paired windows identical, with complete 100-frame blocks.
       if (sa1) frames.length = 2100
-      const data = { rom, frames, start, mapper: sa1Workload ? 7 : race ? 6 : 5 }
+      if (values.x2) frames.length = 3300
+      const data = { rom, frames, start, mapper: cx4Workload ? 8 : sa1Workload ? 7 : race ? 6 : 5 }
       const page = await browser.newPage()
       await page.addScriptTag({ content: setup })
       const result = values.profile
