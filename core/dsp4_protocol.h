@@ -4,7 +4,8 @@
 // a compatibility estimate. The Snes9x reference responds synchronously.
 enum { DELAY = 8, MAX_PACKET = 90, MAX_RESULT = 2052 };
 enum Step { COMMAND, START, DISTANCE, BRANCH, UPDATE,
-            OBJECT, VEHICLE, ATTR, TERRAIN, HEADER, TILE };
+            OBJECT, VEHICLE, ATTR, TERRAIN, HEADER, TILE,
+            LIGHT1, LIGHT2, LIGHT3, LIGHT4 };
 #if DSP4_STAGE >= 110
 typedef struct { int16_t left,right,center; } Edge;
 typedef struct {
@@ -74,6 +75,9 @@ static void pair(Dsp4 *d, uint32_t v) {
 static int needed(unsigned op, unsigned step) {
     if (step == COMMAND) return 2;
 #if DSP4_STAGE >= 109
+#if DSP4_STAGE >= 111
+    if (op == 13 || op == 15 || op == 16) return road_input(op,step);
+#endif
     if (op == 1 || op == 7) return road_input(op,step);
 #endif
 #if DSP4_STAGE >= 110
@@ -99,6 +103,9 @@ static unsigned execute(Dsp4 *d) {
         case 9: return project_objects(d);
 #endif
 #if DSP4_STAGE >= 109
+#if DSP4_STAGE >= 111
+        case 13: case 15: case 16:
+#endif
         case 1: case 7: return road_step(d);
 #endif
 #if DSP4_STAGE >= 108
