@@ -15,7 +15,7 @@ with TemporaryDirectory() as tmp:
     (out / 'ares/ares.hpp').touch()  # the test adapter provides processor aliases
     flags = ['-O1', '-I', ROOT / 'core', '-fsanitize=address,undefined', '-fno-sanitize-recover=all']
     objects = []
-    for name in ['st018_bus']:
+    for name in ['st018_bus','arm6']:
         obj = out / (name + '.o')
         subprocess.run([os.environ.get('CC','cc'), *flags, '-c', ROOT / ('core/' + name + '.c'),
                         '-o', obj], check=True)

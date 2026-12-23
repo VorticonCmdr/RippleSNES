@@ -1,6 +1,6 @@
 // Test adapter only. Use the original ares fetch, decode and ARM bus sources.
 extern "C" {
-#include "st018_bus.h"
+#include "arm6.h"
 }
 #include <cassert>
 #include <cstdio>
@@ -42,6 +42,7 @@ static uint32_t random32() {
     return seed=1664525u*seed+1013904223u;
 }
 
+#include "st018-cpu.hpp"
 int main() {
     ref.power();
     for(unsigned i=0;i<ST018_CODE;i++) ref.programROM[i]=bus.program[i]=random32()>>24;
@@ -62,4 +63,5 @@ int main() {
     }
     for(unsigned i=0;i<ST018_RAM;i++) assert(bus.ram[i]==ref.programRAM[i]);
     puts("32768 ARM bus comparisons passed");
+    control();
 }
