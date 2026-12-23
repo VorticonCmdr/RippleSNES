@@ -122,6 +122,12 @@ S-DD1 decompresses graphics as the console copies them. The
 the first fight. *Star Ocean* uses a larger board with battery RAM.
 So far I’ve tested that layout with generated cartridges only.
 
+The SPC7110 adds another twist. Some cartridges also track the date
+and time. Rewinding a minute of play should take the clock back a minute
+too. [The experimental player](docs/g75.md) keeps the clock in the saved
+timeline and accounts for time away when you reopen the cartridge.
+So far I’ve checked this board with generated cartridges only.
+
 ## Build and play
 
 You'll need Node.js, Python 3.10+, `patch` and the WASI SDK. From the
@@ -131,7 +137,7 @@ The [toolchain guide](docs/README.md#build-and-play) also covers separate
 
 ```sh
 export WASI_SDK_PATH=/absolute/path/to/wasi-sdk
-npm run g67:build
+npm run g75:build
 npm run start:isolated
 ```
 
@@ -153,7 +159,7 @@ links to the results from each milestone.
   paths build on the earlier static recompilation experiments. The interpreter
   does not depend on a lifter, translated regions or a game manifest.
 - [ares](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/component/processor/gsu)
-  served as a reference for Super FX, CX4 and [S-DD1](docs/g62.md). The player includes the
+  served as a reference for Super FX, CX4 [S-DD1](docs/g62.md) and [SPC7110](docs/g71.md). The player includes the
   [ares license notice](core/ares.license.txt).
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their
   [Space Grotesk](web/space-grotesk.license.txt) and

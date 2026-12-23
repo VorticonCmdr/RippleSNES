@@ -1,4 +1,4 @@
-import { digest, readBattery, saveBattery, saveSlot, readSlot } from './storage.js'
+import { batteryClock, digest, readBattery, saveBattery, saveSlot, readSlot } from './storage.js'
 import { replay } from './playback.js'
 import { profileControls } from './profiles.js'
 
@@ -39,7 +39,7 @@ export function playerTools(api) {
     if (!timer) return
     timer = null
     try {
-      saveBattery(session.key, ram)
+      saveBattery(session.key, ram, session.calendar)
     } catch {
       blocked = true
       api.error(Error('Battery storage failed. Export an .srm before leaving.'))
@@ -47,7 +47,8 @@ export function playerTools(api) {
   }
   function changed(data) {
     if (!data || !session || movie || recording) return
-    ram = data
+    ram = data.ram ?? data
+    if (data.rtc) session.calendar = { digits: data.rtc, at: Date.now() }
     if (blocked) return
     // Limit synchronous writes even if a game uses SRAM as working memory.
     timer ??= setTimeout(flush, 1000)
@@ -74,6 +75,7 @@ export function playerTools(api) {
             ? 'Automatic saves unavailable. Export your battery manually.'
             : 'Battery saves automatically on this device.'
           : 'No battery on this cartridge.') +
+        (session.clock ? ' The clock starts at local time and advances while closed. SRAM files exclude the clock.' : '') +
         ' One local state slot per cartridge. Loading restores its saved RAM.'
     $('position').textContent = '#' + api.frame()
     speedButtons()
@@ -93,11 +95,13 @@ export function playerTools(api) {
     if (info.batterySize && !recording) {
       ram = new Uint8Array(info.batterySize)
       try {
-        const data = readBattery(info.key, info.batterySize)
+        const clock = info.clock ? {} : null
+        const data = readBattery(info.key, info.batterySize, clock)
         if (data) {
           await api.call('battery', data)
           ram = data
         }
+        if (clock) await api.call('calendar', batteryClock(clock))
       } catch {
         // Never overwrite unreadable data with a freshly reset cartridge.
         blocked = true

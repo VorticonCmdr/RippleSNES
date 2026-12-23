@@ -274,6 +274,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.extend([ROOT / 'checks/alpha-trace.c',
                             '-Wl,--wrap=ppu_write,--wrap=snes_runFrame,--wrap=sdd1_dma_read'])
             exports += ('alpha_trace', 'alpha_full_brightness')
+        if spc7110 >= 75:
+            sources.append(ROOT / 'core/spc7110_state.c')
         if spc7110 == 71:
             sources.append(ROOT / 'checks/spc7110-decode.c')
             exports += ('spc_start', 'spc_pull')
@@ -437,6 +439,8 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
             attributes += ' data-cx4'
         if version >= 66:
             attributes += ' data-sdd1'
+        if version >= 75:
+            attributes += ' data-spc7110'
         index.write_text(index.read_text().replace('<html ', f'<html {attributes} ', 1))
     if profile and version == 12:
         # Keep all experimental players separate from the G12 control.
@@ -521,6 +525,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g75', action='store_true', help='build the experimental SPC7110 player')
     parser.add_argument('--g74', action='store_true', help='replay generated SPC7110 cartridges')
     parser.add_argument('--g73', action='store_true', help='probe SPC7110 clock')
     parser.add_argument('--g72', action='store_true', help='probe SPC7110 timed transfers')
@@ -615,7 +620,7 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60, 66, 67) if getattr(args, f'g{n}')]
+    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60, 66, 67, 75) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52, 60, 67) if getattr(args, f'g{n}_pair')]
     probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59), 61, 62, 63, 64, 65, 68, 69, 70, 71, 72, 73, 74) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
@@ -647,6 +652,8 @@ if __name__ == '__main__':
             worker_site(ROOT / 'build/g59/g52', 52)
         if players[0] >= 66:
             worker_site(ROOT / 'build/g66/g60', 60)
+        if players[0] >= 75:
+            worker_site(ROOT / 'build/g75/g67', 67)
         worker_site(site, players[0])
     elif pairs:
         version = pairs[0]

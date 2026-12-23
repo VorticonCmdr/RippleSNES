@@ -106,7 +106,7 @@ with identical inputs.
 saves. The 6 MiB board has generated coverage only.
 [G67](g67.md) maps S-DD1 ROM pages directly. Fight throughput rose
 37–49% over G66 on desktop and 82% in an Android emulator. The
-local player is on G67. GitHub Pages remains on G25.
+local player is on G75. GitHub Pages remains on G25.
 [G68](g68.md) starts the [SPC7110 roadmap](#spc7110-roadmap) with
 three generated cartridge sizes, two board types and gated SRAM.
 [G69](g69.md) matches 20,608 register reads per build against ares.
@@ -115,6 +115,8 @@ three generated cartridge sizes, two board types and gated SRAM.
 [G72](g72.md) connects CPU and DMA to one stream and checks event order.
 [G73](g73.md) adds an explicit, replayable calendar for the 5 MiB layout.
 [G74](g74.md) matches 390 generated NTSC frames per build against Snes9x.
+[G75](g75.md) enables the generated layouts in the local player with validated
+saves and a battery-backed calendar. Retail games are unverified.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -458,7 +460,7 @@ side effects, invalid modes and timing pending hardware traces.
 | [G72 · Bus integration and timing](g72.md) | Connect table lookup, seek, stride, count and status at `$4800–0C`. Route CPU and DMA reads through the same decoder and guard mapped reads and DMA spans. | Interleave port and bank reads. Compare WRAM and VRAM bytes, counters, stalls and event order with shortcuts on and off through refresh, IRQ, HDMA and cancellation. |
 | [G73 · Real-time clock](g73.md) | Implement the optional Epson clock at `$4840–42`. Separate calendar state and serial access from the host time source. | Check initialization, read and write sequences, status, stop and resume, leap days, year rollover and power cycles. Verify the clock-free board exposes no RTC state. |
 | [G74 · System integration](g74.md) | Replay startup, scene loading and interactive gameplay on both variants as local cartridges become available. Exercise calendar setup and a timed event on the RTC board. | Compare requests, decoded bytes, pictures, PCM, timing and input response with pinned references. Trace first differences and record coverage by revision and region. |
-| G75 · Persistence and compatibility | Version and validate mapper, arithmetic, decoder and optional clock state. Enable verified layouts experimentally in the local player with diagnostics and battery controls. | Restore mid-command, mid-tile and mid-calendar access across scalar and SIMD. Reject corrupt and mismatched saves. Check prediction, rewind, SRAM and RTC isolation, replacement and other boards in Chrome, Firefox and WebKit. |
+| [G75 · Persistence and compatibility](g75.md) | Version and validate mapper, arithmetic, decoder and optional clock state. Enable verified layouts experimentally in the local player with diagnostics and battery controls. | Restore mid-command, mid-tile and mid-calendar access across scalar and SIMD. Reject corrupt and mismatched saves. Check prediction, rewind, SRAM and RTC isolation, replacement and other boards in Chrome, Firefox and WebKit. |
 | G76 · Profiling and optimization | Measure loading and steady gameplay separately. Profile ROM mapping, data ports, decompression and DMA on desktop and mobile. Optimize measured bottlenecks. | Repeat byte and frame comparisons. Report latency, worst frames, mean, p95, presentation, audio, size and memory against G75. Use G67 controls for existing boards and retain G25 for ordinary cartridges. |
 
 For G73, supply an explicit initial time and advance the calendar
@@ -467,8 +469,8 @@ opening a battery save. Restoring a snapshot, rewinding, predicting
 a frame or replaying recorded input must reproduce the saved timeline.
 Test with a fixed clock and keep host time outside the Wasm core.
 
-Use isolated scalar and SIMD probes through G74. Keep the local
-player on G67 until G75. Report generated coverage separately from
+G68–G74 used isolated scalar and SIMD probes. G75 enabled the three
+generated layouts in the local player. Report generated coverage separately from
 retail replays. Leave unverified layouts disabled and the vendor
 snapshot unchanged. Publication requires a separate decision.
 

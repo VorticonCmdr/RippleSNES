@@ -38,3 +38,25 @@ export function host(size, pal, program) {
 export function wram(p,start,n) {
   return Buffer.from(p.c.memory.buffer,p.c.wram()+start,n)
 }
+
+export function storageRom(pal,size) {
+  const rom=host(size,pal,({write,read,code})=>{
+    write(0x4830,128)
+    write(0x6000,0x5a)
+    write(0x7fff,0xa5)
+    write(0x4804,0)
+    write(0x4806,0)
+    read(0x4800,0x10000)
+    if (size===4) {
+      write(0x4840,1)
+      write(0x4841,12)
+      code.push(...Array(9).fill(0xea))
+      write(0x4841,0)
+    }
+    code.push(0x4c,0,0x80)
+  })
+  rom.copy(rom,0x8100,0x8000,0x8100)
+  rom.set([0,0x81],0xfffc)
+  rom.set(cartridge().subarray(0,0x100),0x8000)
+  return rom
+}

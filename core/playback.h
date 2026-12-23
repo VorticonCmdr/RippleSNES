@@ -18,6 +18,10 @@ uint8_t *battery_buffer(void) { return battery ? console->cart->ram : NULL; }
 
 void power_on(void) {
     if (!console) return;
+#if SPC7110 >= 73
+    SpcRtc *rtc = clock_device();
+    if (rtc) rtc->initialized = 0;
+#endif
     if (console->cart->ram) memset(console->cart->ram, 0, console->cart->ramSize);
     reset();
 }
@@ -145,6 +149,9 @@ static bool restore(unsigned length) {
 #endif
 #ifdef SDD1_PLAYER
     if (console->cart->type == 9 && !sdd1_valid_state(input, lake_size)) return false;
+#endif
+#if SPC7110 >= 75
+    if (console->cart->type == 10 && !spc_valid_state(input,lake_size,console->cart)) return false;
 #endif
     if (!snes_loadState(console, input, lake_size)) return false;
     extra_state(extra, true);

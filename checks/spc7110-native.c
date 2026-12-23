@@ -153,6 +153,35 @@ static void transfers(Snes *s) {
 }
 #endif
 
+#if SPC7110 >= 75
+static void pending(Snes *s) {
+    snes_reset(s,true);
+    put(s,0x4840,1,1);
+    put(s,0x4841,12,1);
+    snes_runCycles(s,82);
+    put(s,0x4841,6,1);
+    put(s,0x4820,6,2);
+    put(s,0x4824,7,2);
+    start(s);
+    snes_runCycles(s,18);
+    unsigned n = snes_saveState(s,NULL);
+    uint8_t *save = malloc(n);
+    assert(snes_saveState(s,save)==n && spc_valid_state(save,n,s->cart));
+    for (unsigned pass=0;pass<2;pass++) {
+        assert(!get(s,0x480c,1) && get(s,0x482f,1)==129 && !get(s,0x4842,1));
+        snes_runCycles(s,2);
+        assert(get(s,0x480c,1)==128 && !get(s,0x4828,4));
+        snes_runCycles(s,10);
+        assert(get(s,0x4828,4)==42 && !get(s,0x4842,1));
+        snes_runCycles(s,52);
+        assert(get(s,0x4842,1)==128 && get(s,0x4841,1)==1);
+        snes_reset(s,true);
+        assert(snes_loadState(s,save,n));
+    }
+    free(save);
+}
+#endif
+
 int main(void) {
     Snes *s = board(1);
     arithmetic(s);
@@ -162,5 +191,10 @@ int main(void) {
     transfers(s);
 #endif
     snes_free(s);
+#if SPC7110 >= 75
+    s=board(4);
+    pending(s);
+    snes_free(s);
+#endif
     puts("SPC7110 native checks passed");
 }

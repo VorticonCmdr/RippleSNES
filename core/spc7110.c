@@ -57,7 +57,11 @@ static void sync_board(Cart *c, uint64_t now) {
 }
 
 static void state(Cart *c, StateHandler *sh) {
-    Spc7110 *d = c->deviceState;
+    spc_fields(c->deviceState,sh,c->device->model==4);
+}
+
+void spc_fields(Spc7110 *d, StateHandler *sh, bool clock) {
+    (void)clock;
     sh_handleByteArray(sh, d->map, 5);
 #if SPC7110 >= 69
     sh_handleByteArray(sh, d->port, 9);
@@ -71,7 +75,7 @@ static void state(Cart *c, StateHandler *sh) {
     spc_dcu_fields(d,sh);
 #endif
 #if SPC7110 >= 73
-    if (c->device->model==4) spc_rtc_fields(&d->rtc,sh);
+    if (clock) spc_rtc_fields(&d->rtc,sh);
 #endif
 }
 
@@ -140,7 +144,7 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
 const CartDevice *spc7110_board(const uint8_t *h, unsigned offset, unsigned length) {
     if (offset != 0xffc0 || h[21] != 0x3a || h[24] != 3 || h[61] < 128 ||
         (h[28] ^ h[30]) != 255 || (h[29] ^ h[31]) != 255) return NULL;
-#define BOARD(n) { .mapper=10, .model=n, .bytes=sizeof(Spc7110), .version=(SPC7110 << 8) | n, \
+#define BOARD(n) { .mapper=10, .model=n, .bytes=sizeof(Spc7110), .version=((SPC7110 >= 75 ? 75 : SPC7110) << 8) | n, \
     .ramBytes=8192, .battery=true, .reset=reset, .sync=sync_board, \
     .read=read_board, .write=write_board, .state=state }
     static const CartDevice small = BOARD(1), medium = BOARD(2), rtc = BOARD(4);

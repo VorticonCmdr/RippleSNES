@@ -4,17 +4,34 @@ export async function digest(bytes) {
   return Array.from(hash, (x) => x.toString(16).padStart(2, '0')).join('')
 }
 
-export function saveBattery(key, data) {
+// Keep the clock and SRAM in one atomic localStorage write. The exported
+// .srm stays a plain SRAM image. Only the clock board uses this trailer.
+export function saveBattery(key, data, clock) {
+  if (clock) {
+    const bytes = new Uint8Array(data.length + 24)
+    bytes.set(data)
+    bytes.set(clock.digits, data.length)
+    new DataView(bytes.buffer).setFloat64(data.length + 16, clock.at, true)
+    data = bytes
+  }
   let binary = ''
   for (let i = 0; i < data.length; i += 8192)
     binary += String.fromCharCode(...data.subarray(i, i + 8192))
   localStorage.setItem('ripple:srm:' + key, btoa(binary))
 }
 
-export function readBattery(key, size) {
+export function readBattery(key, size, clock) {
   const value = localStorage.getItem('ripple:srm:' + key)
   if (value === null) return
   const bytes = Uint8Array.from(atob(value), (c) => c.charCodeAt(0))
+  if (clock && bytes.length === size + 24) {
+    const at = new DataView(bytes.buffer).getFloat64(size + 16, true)
+    const digits = bytes.slice(size, size + 16)
+    if (!Number.isSafeInteger(at) || at < 0 || digits.some((v) => v > 15))
+      throw Error('Invalid saved clock.')
+    Object.assign(clock, { at, digits })
+    return bytes.slice(0, size)
+  }
   if (bytes.length !== size) throw Error('Saved battery size mismatch.')
   return bytes
 }
@@ -55,4 +72,19 @@ export async function readSlot(key) {
   )
     throw Error('Damaged or incompatible state.')
   return state
+}
+
+// Host time enters the timeline only when opening a cartridge.
+export function batteryClock(saved, now = Date.now()) {
+  if (saved?.digits) return {
+    digits: saved.digits,
+    elapsed: Math.max(0, Math.min(0xffffffff, Math.floor((now - saved.at) / 1000))),
+  }
+  const d = new Date(now)
+  const pair = (v) => [v % 10, Math.floor(v / 10)]
+  return { elapsed: 0, digits: Uint8Array.from([
+    ...pair(d.getSeconds()), ...pair(d.getMinutes()), ...pair(d.getHours()),
+    ...pair(d.getDate()), ...pair(d.getMonth() + 1), ...pair(d.getFullYear() % 100),
+    d.getDay(), 2, 0, 4,
+  ]) }
 }

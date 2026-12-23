@@ -64,9 +64,14 @@ Street Fighter Alpha 2 USA revision 0 through a Versus fight.
 transition and the fight separately. Star Ocean and retail PAL games
 remain untested.
 
+The [SPC7110 roadmap](work-plan.md#spc7110-roadmap) covers two
+clock-free layouts and one with an Epson clock. [G74](g74.md) compares
+generated interactive scenes with Snes9x. [G75](g75.md) adds validated
+states and battery-backed time. No retail titles have been verified.
+
 ## Touch and mouse pointing
 
-Build the current player with `npm run g67:build` and start it with
+Build the current player with `npm run g75:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,
@@ -529,7 +534,8 @@ To serve the isolated comparison build, also set
 - [ares](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/component/processor/gsu)
   provided the GSU reference for G28 through G30 and the
   [HG51B reference](g54.md) for CX4 instructions. [G62](g62.md) also uses
-  the ares S-DD1 decoder for independent checks.
+  the ares S-DD1 decoder for independent checks. The SPC7110 decoder,
+  register behavior and Epson clock also draw on this revision.
   Super FX builds include the [ares notice](../core/ares.license.txt).
 - [Snes9x](https://github.com/snes9xgit/snes9x/tree/e466fef5b122825090097eb78370638d554fd492)
   is the optional external reference for G31–G34, G36–G50, G53, G58 and G65. It has its own

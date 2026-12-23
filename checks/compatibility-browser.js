@@ -29,8 +29,18 @@ async function exercise(browser, schedule) {
     await chooser.setFiles(file(extended(true, 512), 'extended.smc'))
     await page.waitForSelector('#region:text("ExLoROM · PAL")')
     await page.waitForSelector('#pause:enabled')
-    if (await page.isVisible('#resume')) await page.click('#resume')
-    await page.waitForFunction(() => +document.querySelector('#screen').dataset.frame >= 5)
+    // A delayed audio interruption can pause Firefox during startup.
+    await page.bringToFront()
+    for (let attempt=0;attempt<3;attempt++) {
+      try {
+        await page.waitForFunction(() => +document.querySelector('#screen').dataset.frame >= 5,
+          null, {timeout: 3000})
+        break
+      } catch (error) {
+        if (error.name !== 'TimeoutError' || attempt===2) throw error
+        if (await page.isVisible('#resume')) await page.click('#resume')
+      }
+    }
     const start = await info()
     assert.equal(start.thread, schedule === 'main' ? 'main' : 'worker')
     assert.equal(start.module, schedule === 'main' ? 'player.wasm' : 'player-simd.wasm')

@@ -36,6 +36,8 @@ typedef struct {
 #endif
 } Spc7110;
 
+void spc_fields(Spc7110 *, StateHandler *, bool clock);
+bool spc_valid_state(uint8_t *, unsigned length, Cart *);
 void spc_dcu_fields(Spc7110 *d, StateHandler *sh);
 uint8_t spc_dcu_read(Cart *c, unsigned index);
 void spc_dcu_write(Cart *c, unsigned index, uint8_t value);

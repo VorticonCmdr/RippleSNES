@@ -22,6 +22,9 @@ export function playback(core, recording = false, profile = null, ports = 0) {
   const interval = core.is_pal() ? 25 : 30
   const history = []
   let previous = battery().slice()
+  const clock = core.rtc_buffer?.()
+  const calendar = () => new Uint8Array(core.memory.buffer, clock, 16)
+  let lastClock
   let movie,
     position = 0,
     speed = 1,
@@ -63,10 +66,14 @@ export function playback(core, recording = false, profile = null, ports = 0) {
   function changed() {
     if (!size || isolated()) return
     const data = battery()
+    const rtc = clock && calendar()
+    const tick = rtc && (!lastClock || rtc.some((v, i) => v !== lastClock[i]))
     for (let i = 0; i < size; i++) {
-      if (data[i] !== previous[i]) {
+      if (tick || data[i] !== previous[i]) {
         previous = data.slice()
-        return previous
+        if (!rtc) return previous
+        lastClock = rtc.slice()
+        return { ram: previous, rtc: lastClock }
       }
     }
   }
@@ -106,7 +113,7 @@ export function playback(core, recording = false, profile = null, ports = 0) {
     return out
   }
   function action(type, value) {
-    if (isolated() && ['battery', 'save', 'restore', 'rewind', 'movie'].includes(type))
+    if (isolated() && ['battery', 'calendar', 'save', 'restore', 'rewind', 'movie'].includes(type))
       throw Error('Open the ROM again to leave replay mode.')
     switch (type) {
       case 'profile':
@@ -119,6 +126,15 @@ export function playback(core, recording = false, profile = null, ports = 0) {
         if (movie) throw Error('Replay controls the ports.')
         connect(value)
         break
+      case 'calendar':
+        if (!clock || position || !(value?.digits instanceof Uint8Array) ||
+            value.digits.length !== 16 || value.digits.some((v) => v > 15) ||
+            !Number.isInteger(value.elapsed) || value.elapsed < 0 || value.elapsed > 0xffffffff)
+          throw Error('Invalid battery clock.')
+        calendar().set(value.digits)
+        if (!core.rtc_load(value.elapsed)) throw Error('Could not set battery clock.')
+        lastClock = undefined
+        return
       case 'battery':
         if (!(value instanceof Uint8Array) || size !== value.length || !size)
           throw Error('Battery size does not match this cartridge.')
