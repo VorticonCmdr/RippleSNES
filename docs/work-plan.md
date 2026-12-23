@@ -132,6 +132,8 @@ in Dungeon Master USA. [G88](g88.md) enables the board and validates
 partial transfers across saves. [G89](g89.md) maps fixed ROM pages and
 compares both players. The local player is on G89. GitHub Pages remains
 on G25 pending a separate release decision.
+Next, [G90–G98](#obc-1-and-super-scope-roadmap) pair the OBC-1
+cartridge in Metal Combat with reusable Super Scope input on port 2.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -598,7 +600,81 @@ input and the reported multiply quirk still need hardware evidence.
 Keep private inputs, saves, traces and screenshots outside Git and the
 served site. Publication requires a separate decision.
 
-After DSP-2, prioritize OBC-1 alongside Super Scope input.
+## OBC-1 and Super Scope roadmap
+
+**G90–G98 are planned.** Target **Metal Combat: Falcon’s Revenge**.
+The [OBC-1](https://sneslab.net/wiki/OBC-1) helps the game build sprite
+tables in cartridge RAM. The [Super Scope](https://snes.nesdev.org/wiki/Super_Scope)
+reports buttons through the controller port and aim through the PPU
+counters. Test each independently before combining them. A plain LoROM
+must be able to use the Scope, and an OBC-1 cartridge must still load
+with two pads. Keep G89 as the local player through G96. Use isolated
+scalar and SIMD builds for development.
+
+### Cartridge and sprite tables
+
+The [loader](../web/loader.js) already labels `$30 / $25` as `OBC1`.
+Start with the [reported US and European layouts](https://superfamicom.org/info/metal-combat-falcons-revenge)
+and [board components](https://fabiensanglard.net/snes_carts/).
+Verify the winning header and original payload after removing any
+copier prefix and before padding. Use the [G26 interface](g26.md).
+Keep titles, digests and controller selection out of board admission.
+
+| Winning header | Mode / type | Original payload | Battery RAM |
+| --- | --- | --- | --- |
+| LoROM at `$7FC0` | `$30 / $25` FastROM | 2 MiB | 8 KiB |
+
+Probe `00–3F/80–BF:6000–7FFF` using the [pinned Snes9x map](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/memmap.cpp#L2690-L2694).
+The [reference implementation](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/obc1.cpp#L11-L91)
+uses a separate OBC-1 buffer and fills it on reset. Check whether
+ordinary LoROM SRAM windows alias the object buffer, which writes
+also update backing bytes, and what survives reset and power loss.
+Record the evidence before choosing the battery layout. Keep uncertain
+behavior explicit. Start with bus accesses and no scheduled processor
+work or IRQ. The game initiates DMA into PPU object attribute memory
+(OAM).
+
+### Controller and beam timing
+
+Extend [controller ports](g22.md) with an opt-in Super Scope on port 2.
+Default to two gamepads. Keep port 1 available for a pad, including
+Metal Combat’s two-player mode. Define how a port 1 mouse shares
+pointer focus. Keep direct pointing mutually exclusive with the Scope.
+No game-specific RAM writes, automatic attachment or calibration tables.
+
+Use the [SNESdev report and receiver description](https://snes.nesdev.org/wiki/Super_Scope)
+and [Snes9x button handling](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/controls.cpp#L2868-L2886)
+as separate references. Start with a deterministic virtual receiver.
+Convert absolute aim into a timed port 2 I/O pulse using the emulated
+scan position. Keep the event independent of cartridge deadlines and
+browser paint frequency. Compare the [reference coordinate offset](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/controls.cpp#L326-L340)
+with calibration results. Document the treatment of dark targets,
+forced blank and detection delay. Optical sensing, infrared noise and
+exact CRT timing need independent evidence.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| G90 · Board detection and mapping | Add an isolated OBC-1 device to the [registry](../core/expansion.c). Resolve ROM, RAM, register windows and mirrors. | Confirm G89 rejects the candidate. Test NTSC and PAL, copier prefixes, malformed and ambiguous headers, reset vectors, FastROM timing, WRAM priority, open bus and replacement without disturbing the current game. |
+| G91 · Object addressing and attributes | Use `$7FF5` bit 0 to select RAM offset `$1C00` or `$1800` and `$7FF6` bits 0–6 to select a sprite. Expose four bytes at `$7FF0–$7FF3` and the packed high table at `$7FF4`. | Compare both tables and all 128 indices against independent vectors and a test-only reference. Read the packed byte, replace only the selected two bits and preserve the other three sprites. Check selector readback, direct RAM writes, `$7FF7` and reset. |
+| G92 · OAM transfers | Build a generated scene that edits both tables and transfers 512 low and 32 high bytes through `$2104` during VBlank. | Compare cartridge bytes, OAM and pictures. Check X high bits, size, overlapping sprites, table switches, DMA across register boundaries and byte versus optimized transfers. Run with pads only. |
+| G93 · Scope serial protocol | On a plain generated cartridge, implement the 16-bit report for Fire, Cursor, Turbo, Pause, offscreen and noise flags. Separate held buttons, queued edges and the shifted report. | Compare manual `$4016/$4017` polling with automatic `$421A/$421B` reads. Test bit order, idle signature, repeated strobes, partial and excess reads, simultaneous presses, one-shot versus turbo fire, disconnect and port 1 independence. |
+| G94 · Beam and counter latch | Extend the [I/O latch](../patches/g12-ports.patch) and [clock horizon](../core/quiet_clock.h). Model the effective pin alongside `$4201` writes, `$4213` reads and software latching at `$2137`. | Compare stepped and batched traces before, at and after the pulse. Verify `$213C–$213D` read phases and `$213F` flag clearing. Cover corners, missed shots, blanking, line and field boundaries, IRQ, DMA, HDMA and simultaneous cartridge events in both regions. |
+| G95 · Browser aiming and controls | Map mouse, pen and touch to the displayed game area. Offer a hideable crosshair, tap or hold to fire, separate Cursor, Pause and Turbo controls and an explicit offscreen shot. | Hit a generated target grid on main thread and worker. Test letterboxing, borders, hires, overscan, interlace, resize, rotation, fullscreen, multitouch, cancellation and focus loss. Keep the overlay out of emulated pixels and never clamp a miss to an edge hit. |
+| G96 · Integrated play | Combine the OBC-1 scene and Scope with moving targets. Replay available cartridges from reset through aim adjustment and active play. | Measure input, latch, report and visible hit frames. Compare WRAM, OAM, pictures and PCM with a pinned reference. Locate the first divergence. Verify calibrated hits, misses, sustained fire, pause and simultaneous pad input. Report generated and retail coverage separately. |
+| G97 · Persistence and compatibility | Enable verified features experimentally. Version device and input state, preserve pending pulses and partial reports, and record absolute aim, offscreen state, buttons and port changes in [movies](../web/playback.js). | Reject corrupt states atomically. Round-trip battery files and reopen progress. Check scalar/SIMD restore, rewind, prediction without duplicate shots, isolated movies, hot swaps, old pad and mouse states and recordings, and direct pointing in Chrome, Firefox and WebKit. |
+| G98 · Profiling and optimization | Measure board access, OAM DMA, idle and firing Scope, combined play and input-to-display latency. Profile before optimizing. Keep register accesses and latch events observable. | Compare against G97, G89 for existing boards and input paths, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile results, disabled overhead, size and memory under the [measurement policy](#measurement-policy). |
+
+### Retail checks and release
+
+Use generated fixtures throughout. When local cartridges are available,
+try **Super Scope 6** or **Battle Clash** for independent controller
+coverage. For Metal Combat, follow the [manual’s aim adjustment](https://www.world-of-nintendo.com/manuals/super_nes/metal_combat_falcons_reve.shtml),
+enter the first battle and verify a saved record or progress after
+reopening. Record each region and revision separately. Until then,
+leave retail checks pending. Keep private ROMs, saves, captures and
+traces outside Git and the served site. Publication remains a separate
+decision.
+
 Track the [remaining expansion families](g12.md#expansion-board-decisions) separately.
 Revisit dynamic compilation only if profiles justify it.
 
