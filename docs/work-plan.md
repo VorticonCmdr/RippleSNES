@@ -138,6 +138,10 @@ cartridge in Metal Combat with reusable Super Scope input on port 2.
 Generated tests cover both devices. Retail calibration and gameplay
 remain pending.
 
+Next, the [ST010 roadmap](#st010-roadmap) covers **F1 ROC II** in
+G99–G105. Start with the cartridge bus and shared RAM, then verify
+the eight known commands, racing behavior, saves and performance.
+
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -680,7 +684,74 @@ leave retail checks pending. Keep private ROMs, saves, captures and
 traces outside Git and the served site. Publication remains a separate
 decision.
 
-Track the [remaining expansion families](g12.md#expansion-board-decisions) separately.
+## ST010 roadmap
+
+**G99–G105 are planned.** Target **F1 ROC II: Race of Champions**
+(USA) first and **Exhaust Heat II** (Japan) as a separate retail check.
+Implement the host-visible commands in C using the [G26 cartridge
+interface](g26.md). The player should work without an external firmware
+file. Keep G98 as the local player through G103 and use isolated scalar
+and SIMD probes. G104 is the first candidate for experimental support.
+
+### Board selection and shared RAM
+
+Start with the [US board listing](https://snescentral.com/pcbboards.php?chip=SHVC-1DS0B-20)
+and [pinned ares cartridge manifest](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/mia/Database/Super%20Famicom.bml#L8592-L8623).
+Verify this candidate against the winning header and original payload
+after removing any copier prefix and before padding.
+
+| Winning header | Mode / type | ROM exponent / payload | ST010 data RAM |
+| --- | --- | --- | --- |
+| LoROM at `$7FC0` | `$30 / $F6` | `$0A` / 1 MiB | 4 KiB on chip |
+
+ST010 and ST011 share the signature. The [browser hint](../web/loader.js)
+follows [Snes9x detection](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/memmap.cpp#L2218-L2235)
+and labels exponent `$09` as ST011. Have the [registry](../core/expansion.c)
+accept only verified ST010 layouts. Reject ST011, ST018 (`$30 / $F5`),
+inconsistent sizes and ambiguous headers. Keep titles and hashes out of
+admission. [Fullsnes](https://patrickjohnston.org/ASM/ROM%20data/snestek.htm)
+describes battery-backed internal RAM whose capacity is omitted from the
+header’s SRAM size. Test one physical 4 KiB store, including even and
+odd byte access to its 16-bit words.
+
+The [ares board map](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/System/Super%20Famicom/boards.bml#L272-L281)
+places I/O at `60–67/E0–E7:0000–3FFF` and data RAM at
+`68–6F/E8–EF:0000–7FFF`. The [Snes9x device map](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/memmap.cpp#L2702-L2712)
+lists only the lower banks and its [board setup](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/memmap.cpp#L2968-L2984)
+also installs standard LoROM SRAM windows. Probe these differences,
+4 KiB repeats, data and status port aliases, and adjacent open bus.
+Record the evidence for each mirror before enabling it.
+
+### Command model and verification
+
+Use the Fullsnes ST010 command description to test a command byte at
+RAM offset `$0020` and a request flag in bit 7 of `$0021`. Observe when
+inputs are sampled, results become visible and the flag clears. The
+[pinned Snes9x handler](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/seta010.cpp#L353-L600)
+requires a control write and completes commands synchronously. Check
+that initialization sequence separately from execution timing. Use
+independent vectors and a test-only reference adapter for result bytes.
+Label timing estimates and unresolved behavior explicitly. Hardware
+accuracy claims require hardware evidence or independently validated
+traces.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| G99 · Board detection and memory mapping | Add an isolated ST010 device. Map FastROM, I/O and shared RAM. Trace startup to the first request. | Confirm G98 rejects the candidate. Exercise both video regions, copier prefixes, malformed headers, ST011 and ST018 rejection, reset vectors, RAM mirrors, WRAM priority, CPU and DMA boundaries and safe cartridge replacement. |
+| G100 · Command protocol and shared RAM | Model initialization, request, busy and completion on the [master clock](../core/quiet_clock.h). Start with a multiply probe. | Compare stepped and batched reads before, at and after completion. Test missing initialization, early reads, operand changes while busy, repeated triggers, unknown commands, reset and overlapping DMA. Separate transient control state from saved RAM. |
+| G101 · Fixed-point arithmetic and vectors | Implement heading `$01`, scaling `$03`, distance `$04`, multiply `$06` and rotation `$08`. Document table provenance, signed widths, rounding and wraparound. | Check zero vectors, axes, quadrant boundaries, extreme operands and randomized cases. Compare all changed bytes and verify unrelated RAM stays intact. Track reference disagreements, especially for `$01` and `$04`. |
+| G102 · Driver sorting, navigation and raster output | Implement placement sorting `$02`, opponent movement `$05` and Mode 7 raster tables `$07`. | Verify paired ranks and driver IDs, ties and count bounds. Trace repeated turns, heading wrap, waypoint changes and flags. Compare all 176 raster rows and input side effects, then feed the tables to the PPU through HDMA. |
+| G103 · System integration | Combine steering, opponents and Mode 7 output in a generated scene. Replay available retail cartridges from reset through race selection, the start, overtaking and a lap. | Compare command traffic, shared RAM, WRAM, positions, standings, pictures, PCM and input response with pinned references. Locate the first divergence. Report observed commands and coverage separately for each region and revision. |
+| G104 · Persistence and compatibility | Enable verified layouts experimentally. Version shared RAM, control state and pending work. Define the raw battery format and player diagnostics. | Verify reset, power cycles, battery export, import and reopen. Restore mid-command across scalar and SIMD without repeating work. Reject corrupt states atomically. Check rewind, prediction, movies, hot swaps and older saves in Chrome, Firefox and WebKit. |
+| G105 · Profiling and optimization | Measure startup, polling, arithmetic, opponent updates, raster generation and racing separately. Profile before optimizing. Preserve observable accesses and deadlines. | Compare against G104, G98 for existing boards and input paths, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile coverage, disabled overhead, size and memory under the [measurement policy](#measurement-policy). |
+
+Use generated fixtures throughout. Retail gameplay and battery-backed
+progress remain pending until local cartridges are available. Keep ROMs,
+firmware, saves, captures and traces outside Git and the served site.
+Publication remains a separate decision.
+
+Track [DSP-4, DSP-3, ST011 and ST018](g12.md#expansion-board-decisions)
+separately. DSP-4 for **Top Gear 3000** is the suggested follow-up.
 Revisit dynamic compilation only if profiles justify it.
 
 ## Measurement policy
