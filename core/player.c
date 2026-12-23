@@ -85,7 +85,12 @@ static void clear_output(void) {
 // Return the mapper number on success. A rejected file leaves the old game intact.
 #if ST011_STAGE >= 126
 #include "st011.h"
+#if ST018_STAGE >= 136
+#include "st018.h"
+static int load_image(unsigned length, unsigned firmware) {
+#else
 static int load_image(unsigned length, bool firmware) {
+#endif
 #else
 int load_rom(unsigned length) {
 #endif
@@ -101,8 +106,21 @@ int load_rom(unsigned length) {
     board = next->cart->board;
 #endif
 #if ST011_STAGE >= 126
+#if ST018_STAGE >= 136
+    if (accepted && (next->cart->type == 18) != (firmware == 2)) accepted = false;
+    if (accepted && firmware == 2) {
+        St018 *d = next->cart->deviceState;
+        const uint8_t *parts = input + length;
+        memcpy(d->bus.program, parts, ST018_CODE);
+        memcpy(d->bus.data, parts + ST018_CODE, ST018_DATA);
+        memcpy(d->bus.identity, parts + ST018_CODE + ST018_DATA, 32);
+    }
+    if (accepted && (next->cart->type == 17) != (firmware == 1)) accepted = false;
+    if (accepted && firmware == 1) {
+#else
     if (accepted && (next->cart->type == 17) != firmware) accepted = false;
     if (accepted && firmware) {
+#endif
         St011 *d = next->cart->deviceState;
         const uint8_t *parts = input + length;
         upd_unpack(&d->rom, parts, parts + 49152);
@@ -135,6 +153,16 @@ int load_rom(unsigned length) {
 
 #if ST011_STAGE >= 126
 int load_rom(unsigned length) { return load_image(length, false); }
+
+#if ST018_STAGE >= 136
+int load_st018(unsigned length, unsigned program, unsigned data) {
+    enum { STAGED = ST018_CODE + ST018_DATA + 32 };
+    if (length > sizeof input - STAGED) return 0;
+    int result = program == ST018_CODE && data == ST018_DATA ? load_image(length, 2) : 0;
+    memset(input + length, 0, STAGED);
+    return result;
+}
+#endif
 
 // Probe ABI. The host supplies a verified pair or a generated fixture
 // and its SHA-256 identity after the cartridge in the input buffer.

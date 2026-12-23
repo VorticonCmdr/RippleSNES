@@ -2,7 +2,9 @@
 #include "st018.h"
 #include <stddef.h>
 
+#if ST018_STAGE == 135
 typedef struct { uint8_t status; } St018;
+#endif
 static unsigned first;
 unsigned st018_first(void) { return first; }
 
@@ -18,7 +20,11 @@ static void sync_board(Cart *c, uint64_t now) {
 
 static void state(Cart *c, StateHandler *sh) {
     St018 *d = c->deviceState;
+#if ST018_STAGE == 135
     sh_handleBytes(sh, &d->status, NULL);
+#else
+    sh_handleByteArray(sh, d->bus.ram, ST018_RAM);
+#endif
 }
 
 static uint8_t port(Cart *c, uint8_t bank, uint16_t a, bool write, uint8_t v) {
