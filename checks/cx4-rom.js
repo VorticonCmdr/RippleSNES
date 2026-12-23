@@ -104,3 +104,21 @@ export function host(pal, body, pages, split = true) {
   })
   return rom
 }
+
+export function transfer(pal, length, suspend = false) {
+  const rom = host(pal, ({code, write, read, wait}) => {
+    const fields = [0,0x90,2,length & 255,length >> 8,0,0x60,0]
+    fields.forEach((v,i) => write(0x7f40+i,v))
+    if (suspend) {
+      write(0x7f55,0)
+      read(0x7f5e,1)
+      code.push(0xad,0x12,0x42,0x10,0xfb) // resume after first VBlank
+      write(0x7f5d,0)
+    }
+    wait()
+    for (let i=0; i<32; ++i) read(0x6000 + Math.floor(i*(length-1)/31),16+i)
+    read(0x7f5e,2)
+  }, [])
+  for (let i=0; i<length; ++i) rom[0x11000+i] = (i*37 + 19) & 255
+  return rom
+}

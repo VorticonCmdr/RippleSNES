@@ -24,7 +24,23 @@ unsigned cx4_wait(const Cx4 *d, unsigned address) {
 
 uint8_t cx4_status(const Cx4 *d) {
     bool bus = d->clock.remaining || d->clock.busWait;
-    return bus ? 0xc0 : d->cpu.running ? 0x40 : 0;
+    uint8_t low = 0;
+#ifdef CX4_DMA
+    const Cx4Control *m = &d->control;
+    low = (m->pending << 1) | m->suspended;
+    bus |= m->left != 0;
+    if (m->suspended || m->locked) return low | (bus || d->cpu.running ? 0x40 : 0);
+#endif
+    return low | (bus ? 0xc0 : d->cpu.running ? 0x40 : 0);
+}
+
+bool cx4_active(const Cx4 *d) {
+#ifdef CX4_DMA
+    if (d->control.suspended) return d->control.duration != 0;
+    if (d->control.locked) return false;
+    if (d->control.left) return true;
+#endif
+    return d->clock.remaining || d->clock.busWait || d->cpu.running;
 }
 
 void cx4_bus(Cx4 *d, bool ram, bool write) {
@@ -45,6 +61,16 @@ static void transfer(Cart *c, Cx4 *d) {
 
 static void tick(Cart *c, Cx4 *d) {
     Cx4Clock *t = &d->clock;
+#ifdef CX4_DMA
+    if (d->control.suspended) {
+        if (!--d->control.duration) d->control.suspended = false;
+        return;
+    }
+    if (d->control.left) {
+        cx4_dma_tick(c);
+        return;
+    }
+#endif
     // A completing bus read is visible to an instruction retiring now.
     if (t->busWait && !--t->busWait) transfer(c, d);
     if (t->remaining) {
@@ -68,18 +94,30 @@ static void tick(Cart *c, Cx4 *d) {
 
 void cx4_wake(Cart *c) {
     Cx4 *d = c->deviceState;
-    if (!cx4_status(d)) return;
+    if (!cx4_active(d)) {
+        d->clock.last = 0;
+        cart_schedule(c, UINT64_MAX);
+        return;
+    }
     d->clock.last = c->snes->cycles;
     cart_schedule(c, d->clock.last + 1);
 }
 
 void cx4_sync(Cart *c, uint64_t now) {
     Cx4 *d = c->deviceState;
-    if (!cx4_status(d) || now <= d->clock.last) return;
+    if (!cx4_active(d) || now <= d->clock.last) return;
     Cx4Clock *t = &d->clock;
     uint64_t n = ticks(now, c->snes->palTiming) - ticks(t->last, c->snes->palTiming);
-    while (n-- && cx4_status(d)) tick(c, d);
-    if (cx4_status(d)) {
+    while (n-- && cx4_active(d)) {
+#ifdef CX4_DMA
+        bool running = d->cpu.running;
+#endif
+        tick(c, d);
+#ifdef CX4_DMA
+        if (running && !d->cpu.running) cx4_stopped(c);
+#endif
+    }
+    if (cx4_active(d)) {
         t->last = now;
         c->snes->cartEvent = now + 1;
     } else {

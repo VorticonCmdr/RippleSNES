@@ -5,6 +5,15 @@
 
 enum { CX4_SINGLE = 1, CX4_SPLIT = 2 };
 
+#ifdef CX4_DMA
+typedef struct {
+    uint32_t source, target;
+    uint16_t left;
+    uint8_t wait, data, duration;
+    bool writing, locked, suspended, pending;
+} Cx4Control;
+#endif
+
 #ifdef CX4_TIMING
 typedef struct {
     uint64_t last;
@@ -27,6 +36,9 @@ typedef struct {
 #endif
 
 typedef struct {
+#ifdef CX4_DMA
+    Cx4Control control;
+#endif
 #ifdef CX4_TIMING
     Cx4Clock clock;
 #endif
@@ -63,6 +75,13 @@ void cx4_bus(Cx4 *d, bool ram, bool write);
 void cx4_clock_state(Cx4Clock *t, StateHandler *sh);
 uint8_t cx4_status(const Cx4 *d);
 unsigned cx4_wait(const Cx4 *d, unsigned address);
+bool cx4_active(const Cx4 *d);
+#endif
+#ifdef CX4_DMA
+void cx4_control_state(Cx4Control *m, StateHandler *sh);
+void cx4_control(Cart *c, unsigned port);
+void cx4_dma_tick(Cart *c);
+void cx4_stopped(Cart *c);
 #endif
 
 #endif

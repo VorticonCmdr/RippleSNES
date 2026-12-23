@@ -43,7 +43,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           dsp1_sync_row=False, dsp1_trace=False, dsp1_rom_pages=False, sa1=False, sa1_cpu=False, sa1_step=False,
           sa1_timing=False, sa1_irq=False, sa1_math=False, sa1_dma=False, sa1_chars=False,
           sa1_trace=False, sa1_player=False, sa1_fast=False, cx4=False, cx4_cpu=False, cx4_step=False,
-          cx4_cache=False, cx4_timing=False, line_probe=None, symbols=None,
+          cx4_cache=False, cx4_timing=False, cx4_dma=False, line_probe=None, symbols=None,
           trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
@@ -249,6 +249,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             exports += ('step_cx4',)
         if cx4_timing:
             sources.extend(['-DCX4_TIMING', ROOT / 'core/cx4_timing.c'])
+        if cx4_dma:
+            sources.extend(['-DCX4_DMA', ROOT / 'core/cx4_dma.c'])
         if sa1:
             sources.extend(['-DSA1_BOARD', ROOT / 'core/sa1.c'])
         if sa1_cpu:
@@ -349,7 +351,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   sa1_chars=version >= 49, sa1_trace=version == 50, sa1_player=version >= 51,
                   sa1_fast=version >= 52, cx4=version >= 53,
                   cx4_cpu=version >= 54, cx4_step=version in (54, 55), cx4_cache=version >= 55,
-                  cx4_timing=version >= 56,
+                  cx4_timing=version >= 56, cx4_dma=version >= 57,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -458,6 +460,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g57', action='store_true', help='build the CX4 DMA and interrupt probe')
     parser.add_argument('--g56', action='store_true', help='build the timed CX4 probe')
     parser.add_argument('--g55', action='store_true', help='build the CX4 cache probe')
     parser.add_argument('--g54', action='store_true', help='build the isolated CX4 instruction probe')
@@ -534,7 +537,7 @@ if __name__ == '__main__':
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
     players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52) if getattr(args, f'g{n}_pair')]
-    probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 57)) if getattr(args, f'g{n}')]
+    probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 58)) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')

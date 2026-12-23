@@ -24,6 +24,7 @@ static void setup(Snes *s, const uint16_t *code, unsigned count, unsigned wait) 
         s->cart->rom[0x10001 + i*2] = code[i] >> 8;
     }
     snes_write(s, 0x7f50, wait << 4);
+    snes_write(s, 0x7f51, 1);
     snes_write(s, 0x7f4a, 0x80);
     snes_write(s, 0x7f4b, 2);
     snes_write(s, 0x7f48, 0);
@@ -121,11 +122,103 @@ static void compare(Snes *a, Snes *b) {
            a->palTiming ? "PAL" : "NTSC", (unsigned long long)a->cycles);
 }
 
+#ifdef CX4_DMA
+static void dma(Snes *s, unsigned from, unsigned to, unsigned n) {
+    uint8_t bytes[] = {from, from >> 8, from >> 16, n, n >> 8, to, to >> 8, to >> 16};
+    for (unsigned i = 0; i < 8; ++i) snes_write(s, 0x806f40 + i, bytes[i]);
+}
+
+static void control(Snes *s) {
+    Cx4 *d = s->cart->deviceState;
+    Cx4Control *m = &d->control;
+    snes_reset(s, true);
+    for (unsigned i = 0; i < 3072; ++i) s->cart->rom[0x10400+i] = 1 + i % 251;
+    dma(s, 0x028400, 0x6000, 0);
+    assert(!cx4_status(d));
+    dma(s, 0x828400, 0x3f7000, 3072);
+    edge(s, 7);
+    assert(d->ram[0] == 1 && !d->ram[1] && m->left == 3071);
+    snes_write(s, 0x7f55, 0);
+    assert(snes_read(s, 0x7f5e) == 0x41 && s->cartEvent == UINT64_MAX);
+    edge(s, 77);
+    assert(m->left == 3071 && snes_read(s, 0x028400) == 1);
+    snes_write(s, 0x7f5d, 0);
+    edge(s, 78);
+    assert(d->ram[1] == 2 && m->left == 3070);
+    snes_write(s, 0x7f40, 0xff);
+    snes_write(s, 0x7f47, 0); // no retrigger during DMA
+    edge(s, 70 + 3072*4);
+    assert(!m->left && !cx4_status(d) && !s->cart->irq);
+    assert(!memcmp(d->ram, s->cart->rom + 0x10400, 3072));
+    dma(s, 0x028400, 0x700000, 1);
+    edge(s, 70 + 3072*4 + 4);
+    assert(m->writing && m->data == 1 && m->left == 1);
+    edge(s, 70 + 3072*4 + 8);
+    assert(!m->left && snes_read(s, 0x700000) == 0);
+    dma(s, 0x700000, 0x6000, 1);
+    edge(s, 70 + 3072*4 + 12);
+    assert(!d->ram[0] && !m->left);
+    dma(s, 0x028400, 0x6bff, 65535);
+    edge(s, 70 + 3072*4 + 16);
+    assert(m->locked && m->left == 65534 && d->ram[3071] == 1 && s->cartEvent == UINT64_MAX);
+    snes_write(s, 0x7f53, 0);
+    unsigned routes[][2] = {{0x6000,0x6010}, {0x6000,0x8000}, {0x4200,0x6000},
+                             {0x8000,0x7f4f}, {0x700000,0x700010}};
+    for (unsigned i = 0; i < sizeof routes / sizeof *routes; ++i) {
+        dma(s, routes[i][0], routes[i][1], 1);
+        assert(m->locked && s->cartEvent == UINT64_MAX);
+        snes_write(s, 0x7f53, 1);
+        assert(!m->locked && !cx4_status(d));
+    }
+
+    uint16_t code[] = {0xfc00};
+    for (unsigned n = 1; n <= 7; ++n) {
+        setup(s, code, 1, 0);
+        edge(s, 511);
+        snes_write(s, 0x7f55 + n, 0);
+        edge(s, 510 + n*32);
+        assert(m->duration == 1 && d->clock.remaining == 1);
+        edge(s, 511 + n*32);
+        assert(!m->suspended && d->clock.remaining == 1);
+        edge(s, 512 + n*32);
+        assert(!d->clock.remaining);
+    }
+    snes_write(s, 0x7f51, 0);
+    snes_write(s, 0x7f55, 0);
+    snes_write(s, 0x7f4f, 0);
+    edge(s, 800);
+    assert(d->cpu.running && !s->cart->irq);
+    snes_write(s, 0x7f5d, 0);
+    edge(s, 801);
+    assert(s->cart->irq && s->cpu->irqWanted && snes_read(s, 0x7f5e) == 2);
+    snes_write(s, 0x7f5e, 0);
+    assert(!cx4_status(d) && s->cart->irq);
+    s->inIrq = true;
+    snes_write(s, 0x7f51, 1);
+    assert(!s->cart->irq && s->cpu->irqWanted);
+    snes_read(s, 0x4211);
+    assert(!s->cpu->irqWanted);
+    snes_write(s, 0x7f4f, 0);
+    edge(s, 802);
+    assert(!s->cart->irq && !m->pending);
+    snes_write(s, 0x7f51, 0);
+    snes_write(s, 0x7f4f, 0);
+    edge(s, 803);
+    assert(s->cart->irq && m->pending);
+    snes_reset(s, true);
+    assert(!s->cart->irq && !m->pending && !m->left && s->cartEvent == UINT64_MAX);
+    puts("PASS CX4 DMA, suspension, invalid routes, forced stop and independent IRQ sources");
+}
+#endif
+
 void check_cx4_timing(Snes *a, Snes *b) {
     slow = a;
     for (unsigned pal = 0; pal <= 1; ++pal) {
         a->palTiming = b->palTiming = pal;
         transfers(b);
+#ifdef CX4_DMA
+        control(b);
+#endif
         compare(a, b);
     }
     slow = NULL;

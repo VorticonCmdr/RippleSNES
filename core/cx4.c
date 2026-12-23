@@ -2,7 +2,9 @@
 #include "cx4.h"
 #include <stddef.h>
 
-#ifdef CX4_TIMING
+#ifdef CX4_DMA
+#define CX4_VERSION 0x500
+#elif defined(CX4_TIMING)
 #define CX4_VERSION 0x400
 #elif defined(CX4_CACHE)
 #define CX4_VERSION 0x300
@@ -28,6 +30,9 @@ static void sync_board(Cart *c, uint64_t now) {
 
 static void state(Cart *c, StateHandler *sh) {
     Cx4 *d = c->deviceState;
+#ifdef CX4_DMA
+    cx4_control_state(&d->control, sh);
+#endif
 #ifdef CX4_TIMING
     cx4_clock_state(&d->clock, sh);
     if (!sh->saving && (d->clock.slot > 1 || d->clock.remaining > 512))
@@ -48,7 +53,7 @@ static void state(Cart *c, StateHandler *sh) {
     sh_handleByteArray(sh, d->vectors, sizeof d->vectors);
     sh_handleByteArray(sh, d->gpr, sizeof d->gpr);
 #ifdef CX4_TIMING
-    if (!sh->saving) d->clock.last = cx4_status(d) ? c->snes->cycles : 0;
+    if (!sh->saving) d->clock.last = cx4_active(d) ? c->snes->cycles : 0;
 #endif
 }
 
@@ -109,6 +114,10 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t value) {
             case 0xf50: value &= 0x77; break;
         }
         d->io[a - 0xf40] = value;
+#ifdef CX4_DMA
+        if (a == 0xf47 || a == 0xf51) cx4_control(c, a);
+        if (d->control.locked || d->control.left) return;
+#endif
 #ifdef CX4_CACHE
         if (a == 0xf48 && !d->cpu.running) {
             cx4_preload(c);
@@ -126,9 +135,16 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t value) {
             d->rollover = false;
             d->clock.delay = 0;
             cx4_ready(c);
+#ifdef CX4_DMA
+            if (!d->cpu.running) cx4_stopped(c);
+#endif
             cx4_wake(c);
 #endif
         }
+#endif
+#ifdef CX4_DMA
+    } else if (a >= 0xf53 && a <= 0xf5e) {
+        cx4_control(c, a);
 #endif
     } else if (a >= 0xf60 && a < 0xf80) {
         d->vectors[a - 0xf60] = value;
