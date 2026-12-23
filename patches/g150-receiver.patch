@@ -1,0 +1,16 @@
+--- a/snes/snes.c
++++ b/snes/snes.c
+@@ -254,3 +254,5 @@
+ uint8_t snes_readBBus(Snes* snes, uint8_t adr) {
++  if(adr >= 0x88 && adr <= 0x9f && snes->cart->type == 19)
++    return bsx_receive(snes->cart, adr);
+   if(adr < 0x40) {
+     return ppu_read(snes->ppu, adr);
+@@ -270,3 +272,7 @@
+ void snes_writeBBus(Snes* snes, uint8_t adr, uint8_t val) {
++  if(adr >= 0x88 && adr <= 0x9f && snes->cart->type == 19) {
++    bsx_tune(snes->cart, adr, val);
++    return;
++  }
+   if(adr < 0x40) {
+     ppu_write(snes->ppu, adr, val);

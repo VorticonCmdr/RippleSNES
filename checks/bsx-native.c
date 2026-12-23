@@ -104,6 +104,34 @@ static void erase(Snes *s) {
     assert(snes_read(s,0xc00000)==128 && d->flash[65535]==255 && d->flash[65536]==22);
     assert(s->cartEvent==UINT64_MAX);
 }
+static void receiver(Snes *s) {
+    Bsx *d=s->cart->deviceState;
+    s->openBus=0x5a;
+    assert(snes_read(s,0x218a)==0x5a);
+    d->receiver=1;
+    snes_write(s,0x218b,1); snes_write(s,0x218c,1);
+    assert(!snes_read(s,0x218a));
+    d->receiver=2;
+    snes_write(s,0x802188,1);
+    assert(snes_read(s,0x218a)==2 && snes_read(s,0x218b)==16);
+    snes_write(s,0x4300,0x80); snes_write(s,0x4301,0x8c);
+    snes_write(s,0x4302,0); snes_write(s,0x4303,0); snes_write(s,0x4304,0x7e);
+    snes_write(s,0x4305,22); snes_write(s,0x4306,0);
+    snes_write(s,0x420b,1);
+    snes_cpuIdle(s,false); snes_cpuIdle(s,false);
+    for(unsigned i=0;i<22;i++) assert(s->ram[i]==64+i);
+    assert(snes_read(s,0x218b)==128 && snes_read(s,0x218d)==144 && !snes_read(s,0x218d));
+    snes_write(s,0x2191,1); snes_write(s,0x2192,1);
+    d->seed=86399;
+    uint8_t packet[23];
+    for(unsigned i=0;i<23;i++) {
+        if (i==6) snes_runCycles(s,21477274);
+        packet[i]=snes_read(s,0x2192);
+    }
+    assert(packet[10]==59 && packet[12]==23 && packet[14]==1);
+    for(unsigned i=0;i<23;i++) packet[i]=snes_read(s,0x2192);
+    assert(packet[10]==0 && packet[12]==0 && packet[14]==2);
+}
 int main(void) {
     for(int i=0;i<2;i++) {
         fast=i;
@@ -111,6 +139,7 @@ int main(void) {
         boot(s);
         remap(s);
         erase(s);
+        receiver(s);
         snes_free(s);
         printf("BS-X clock mode %d passed\n",i);
     }

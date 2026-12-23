@@ -5,6 +5,7 @@
 
 static void reset_board(Cart *c) {
     Bsx *d=c->deviceState;
+    d->radio=(Receiver){0};
     d->io=(PackIO){.locks=65535};
     d->map=(Mcc){MCC_RESET,MCC_RESET};
     d->deadline=UINT64_MAX;
@@ -82,4 +83,13 @@ bool bsx_mount(Snes *s,uint8_t *input,unsigned length,unsigned pack,unsigned rec
     s->palTiming=false;
     snes_reset(s,true);
     return true;
+}
+
+uint8_t bsx_receive(Cart *c,uint8_t reg) {
+    Bsx *d=c->deviceState;
+    return bs_port(&d->radio,d->receiver,reg,0,0,c->snes->cycles,d->seed,c->snes->openBus);
+}
+void bsx_tune(Cart *c,uint8_t reg,uint8_t v) {
+    Bsx *d=c->deviceState;
+    bs_port(&d->radio,d->receiver,reg,1,v,c->snes->cycles,d->seed,c->snes->openBus);
 }

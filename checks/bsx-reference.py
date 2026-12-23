@@ -27,3 +27,11 @@ with TemporaryDirectory() as temp:
                     '-isystem',src/'nall','-isystem',temp,
                     ROOT/'checks/bsx-pack.cpp','-o',target],check=True)
     subprocess.run([target],check=True)
+
+    snes=ROOT/'build/g31/snes9x'
+    rev='e466fef5b122825090097eb78370638d554fd492'
+    source=subprocess.check_output(['git','show',rev+':bsx.cpp'],cwd=snes,text=True)
+    (Path(temp)/'stream.inc').write_text(source[source.index('uint8 S9xGetBSXPPU (uint16 address)'):source.index('uint8 * S9xGetBasePointerBSX (uint32 address)')])
+    subprocess.run([os.environ.get('CXX','c++'),'-std=c++20',*flags,'-I',ROOT/'core',
+                    '-isystem',temp,ROOT/'checks/bsx-stream.cpp','-o',target],check=True)
+    subprocess.run([target],check=True)

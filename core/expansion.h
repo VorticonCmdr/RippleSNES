@@ -16,6 +16,10 @@ typedef struct {
     void (*state)(Cart *, StateHandler *);
 } CartDevice;
 
+#ifdef BSX_STAGE
+uint8_t bsx_receive(Cart *,uint8_t);
+void bsx_tune(Cart *,uint8_t,uint8_t);
+#endif
 #ifdef SDD1_BOARD
 bool sdd1_duplicate(const uint8_t *rom, unsigned length);
 #endif

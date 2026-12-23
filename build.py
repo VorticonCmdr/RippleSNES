@@ -161,6 +161,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         patches.append('g94-scope')
     if obc1 >= 97:
         patches.append('g97-scope')
+    if bsx:
+        patches.append('g150-receiver')
     if set(trials) - {'blank'}:
         patches.append('profile-trials')
     if 'blank' in trials:
