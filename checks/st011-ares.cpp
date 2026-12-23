@@ -43,6 +43,22 @@ static void compare(unsigned step) {
         match("RAM", ram[2*i] | ram[2*i+1]<<8, ref.dataRAM[i]);
 }
 
+static unsigned steps;
+static void run(unsigned op) {
+    ref.programROM[cpu.pc] = rom.program[cpu.pc] = op;
+    ref.exec();
+    upd_step(&cpu, &rom, ram);
+    compare(++steps);
+}
+
+static unsigned jump(unsigned code, unsigned address) {
+    return 0x800000 | code<<13 | (address&2047)<<2 | ((address>>11)&3);
+}
+
+static unsigned load(unsigned dst, unsigned value) {
+    return 0xc00000 | ((value & 65535)<<6) | dst;
+}
+
 int main() {
     ref.revision = ares::uPD96050::Revision::uPD96050;
     ref.power();
@@ -53,5 +69,28 @@ int main() {
     upd_unpack(&rom,program,data);
     assert(rom.program[0]==0x563412 && rom.program[16383]==0xbadcfe);
     assert(rom.data[0]==0x8947 && rom.data[2047]==0x9876);
-    puts("ST011 firmware unpack and reset comparison passed");
+    for (unsigned i=0; i<2048; i++) ref.dataROM[i] = rom.data[i];
+    run(jump(0x101,0x1fff));
+    assert(cpu.pc==0x3fff);
+    run(load(4,0xffff));
+    assert(!cpu.pc && cpu.dp==2047);
+    run(jump(0x141,0x1234));
+    assert(cpu.sp==1 && cpu.stack[0]==1 && cpu.pc==0x3234);
+    run(0x400000);
+    assert(!cpu.sp && cpu.pc==1);
+    for (unsigned i=0;i<33;i++) run(jump(0x140|(i&1),i*513));
+    for (unsigned i=0;i<33;i++) run(0x400000);
+    for (unsigned j=0;j<4;j++) {
+        cpu.flags[0] = j&1 ? 63 : 0;
+        cpu.flags[1] = j&2 ? 63 : 0;
+        ref.flags.a=cpu.flags[0]; ref.flags.b=cpu.flags[1];
+        run(load(4,j*5));
+        if (j==2) run(load(6,123));
+        for (unsigned code=0;code<512;code++) run(jump(code,code*31));
+        for (unsigned dst=0;dst<16;dst++) run(load(dst,0xffff-dst*j));
+    }
+    ref.power();
+    cpu={};
+    compare(++steps);
+    printf("ST011 %u processor comparisons passed\n",steps);
 }

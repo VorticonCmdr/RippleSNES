@@ -922,7 +922,7 @@ served site. Publication requires a separate decision.
 
 ## ST011 roadmap
 
-**G125–G126 have generated coverage. Retail firmware verification is pending.** Target [Hayazashi Nidan Morita Shougi](https://snescentral.com/chips.php?chiptype=ST011)
+**G125–G127 have generated coverage. Retail firmware verification is pending.** Target [Hayazashi Nidan Morita Shougi](https://snescentral.com/chips.php?chiptype=ST011)
 (Japan, revision 0). Run the chip's own shogi program on a reusable
 µPD96050 interpreter. Keep the existing [ST010 implementation](../core/st010.c)
 and its firmware-free loading path unchanged. A future test adapter
@@ -982,7 +982,7 @@ accuracy claims.
 | --- | --- | --- |
 | [G125 · Board detection and memory mapping](g125.md) | Add an isolated ST011 device behind the [G26 interface](g26.md). Trace reset to the first chip access. | Repeat G124 rejection checks. Exercise copier prefixes, malformed headers, FastROM, mirrors, open bus, WRAM priority, CPU and DMA crossings and safe swaps. Recheck ST010 and ST018 selection. |
 | [G126 · Firmware loading and test harness](g126.md) | Define the local file pair, a separate generated test input and an instruction trace shared with the reference harness. | Verify byte order and first and last words. Reject missing, truncated, swapped, mismatched and ST010 files atomically. Run generated fixtures without private files. |
-| G127 · Instruction execution and control flow | Implement reset, registers, fetch, decode, immediate loads, conditional jumps, calls and returns. | Compare the program counter, stack and registers after each instruction. Cover taken and untaken branches, page boundaries, wraparound and reset during execution. |
+| [G127 · Instruction execution and control flow](g127.md) | Implement reset, registers, fetch, decode, immediate loads, conditional jumps, calls and returns. | Compare the program counter, stack and registers after each instruction. Cover taken and untaken branches, page boundaries, wraparound and reset during execution. |
 | G128 · Arithmetic and parallel operations | Implement both accumulators, flags, multiplier, shifts, data addressing and simultaneous register transfers. | Check signed extremes, carry, overflow, product latency, pointer updates, ROM and RAM boundaries and instructions that read and write the same register. Compare complete instruction traces. |
 | G129 · Host interface and shared RAM | Connect data and status ports, request and half-word flags, byte mode and the shared 2,048-word RAM. | Run generated host and chip programs together. Check polling, both transfer directions, interrupted words, reset, even and odd byte writes and visibility from both processors. |
 | G130 · Clock synchronization | Start with the [ares 15 MHz estimate](https://github.com/ares-emulator/ares/blob/99a40a48677075c4b6b120ef69c656fe48fbed98/mia/medium/super-famicom.cpp#L354-L359). Carry fractional cycles on the [master clock](../core/quiet_clock.h) and synchronize before visible accesses. | Compare stepped and batched execution on NTSC and PAL. Test CPU and DMA accesses around request changes, simultaneous RAM access, long searches and polling without starving the host. |

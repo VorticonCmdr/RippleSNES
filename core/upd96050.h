@@ -14,4 +14,5 @@ typedef struct {
 } UpdCpu;
 
 void upd_unpack(UpdRom *, const uint8_t *program, const uint8_t *data);
+void upd_step(UpdCpu *, const UpdRom *, uint8_t *ram);
 #endif
