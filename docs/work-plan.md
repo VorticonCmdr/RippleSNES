@@ -151,6 +151,11 @@ read. [G114](g114.md) raised Chrome throughput by 44% in single-player
 and 39% in split screen over G113. The [SD Gundam GX
 check](g106.md) confirms the separate DSP-3 diagnostic.
 
+Next, [G115–G124](#dsp-3-roadmap) target **SD Gundam GX** (Japan).
+The main tests are resuming a compressed stream across partial reads
+and computing movement costs on a hex grid. G114 remains the local
+player until the DSP-3 compatibility checks pass.
+
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
 [G3](g3-results.md) combined them with page mapping and event-bounded DMA.
@@ -831,7 +836,80 @@ the first championship circuit in one- and two-player modes. Keep ROMs, firmware
 captures and traces outside Git and the served site. Publication
 requires a separate decision.
 
-Track [DSP-3, ST011 and ST018](g12.md#expansion-board-decisions) separately.
+## DSP-3 roadmap
+
+**G115–G124 are planned.** Use the local Japanese revision 0 cartridge
+of **SD Gundam GX** for retail checks from G115 onward. G114 identifies
+DSP-3 and rejects the load without replacing the running cartridge.
+Keep that behavior in the player through G122. Develop the host-visible
+commands in C behind the [G26 cartridge interface](g26.md), using
+isolated scalar and SIMD probes and generated programs. Aim to run the
+game without an external firmware file.
+
+### Board selection and memory map
+
+The local header agrees with the [SHVC-1B3B-01 board inventory](https://snescentral.com/article.php?id=0935)
+and the [Fullsnes DSP tables](https://patrickjohnston.org/ASM/ROM%20data/snestek.htm).
+The unprefixed payload is 1 MiB, the reset vector is `$8436` and the
+calculated checksum matches `$3888`. Use these last two values only as
+local replay evidence.
+
+| Winning header | Mode / type / maker | ROM exponent / payload | SRAM exponent / battery |
+| --- | --- | --- | --- |
+| FastROM LoROM at `$7FC0` | `$30 / $05 / $B2` | `$0A` / 1 MiB | `$03` / 8 KiB |
+
+Match the [browser hint](../web/loader.js) and [pinned Snes9x rule](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/memmap.cpp#L2095-L2102).
+Route this signature in the [registry](../core/expansion.c) before
+DSP-1, which also uses `$30 / $05`. Validate the original payload after
+removing a copier prefix and before padding. Reject malformed DSP-3
+candidates without falling through to another board. Keep titles,
+region, revision and game hashes out of mapper selection.
+
+Probe ROM at `00–1F/80–9F:8000–FFFF`. The [reference map](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/memmap.cpp#L2672-L2675)
+places DSP-3 in `20–3F/A0–BF`, including banks outside DSP-4's window.
+Test data at `8000–BFFF` and status at `C000–FFFF`. Check the 8 KiB
+SRAM mirrors in `70–7D/F0–FF:0000–7FFF`, WRAM priority at `7E–7F`,
+other ROM mirrors and open bus. Record which aliases the game uses
+and which remain mapping hypotheses.
+
+### Command streams and reference checks
+
+Use the [pinned dispatcher and ports](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/dsp3.cpp#L1017-L1097)
+in a separate test adapter. Compare each bus access, including the
+status before and after each byte. Start with reset data `$0080` and
+status `$84`. An 8-bit opcode can lead to low-byte-first words or
+further byte transfers. During [decode](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/dsp3.cpp#L362-L588),
+the host supplies words when requested and reads results as they
+become available. A request can interrupt a symbol midway through
+its bits. Track the byte latch, transfer direction, command phase,
+remaining bits and next deadline explicitly.
+
+Treat the 13 dispatched opcodes as a starting point. Fullsnes lists
+`$2F` as a version query returning `$0300`, while the pinned dispatcher
+omits it. The roles of `$02/$0C/$10/$1C` and the diagnostic responses
+need separate evidence. For `$1F`, distinguish the internal data ROM
+from the game ROM. Document the provenance of any required constants.
+Keep the reference implementation and firmware out of the player.
+Record unresolved commands and timing estimates in the compatibility
+report. Require independent hardware evidence for accuracy claims.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| G115 · Board detection and memory mapping | Add an isolated DSP-3 device and trace reset through the first port exchange. | Verify G114 rejection and the local header. Test both video regions, copier prefixes, malformed and ambiguous headers, mirrors, FastROM clocks, CPU and DMA crossings, SRAM isolation and safe swaps. Preserve DSP-1, DSP-2 and DSP-4 selection. |
+| G116 · Command protocol and timing | Model the data and status registers, byte and word phases, half-word flag and input requests on the [master clock](../core/quiet_clock.h). Start with `$0F`. | Compare reset, status polling, partial transfers, unexpected reads and writes, unknown commands and restart. Check CPU and DMA immediately before, at and after deadlines on stepped and batched clocks. Separate reference behavior from estimated delays. |
+| G117 · Coordinates and diagnostics | Implement dimensions `$06`, cell offsets `$03` and neighbor lookup `$07`. Characterize `$02/$0C/$10/$1C/$1F/$2F` and verify `$0F`. | Check independent small grids, six directions, odd and even columns, wrapping, invalid dimensions and exact result order. Record command lengths, termination, the data ROM transfer and discrepancies with documentation. |
+| G118 · Bitmap conversion | Implement `$18` as a counted stream of eight-byte groups converted to bitplanes. | Compare every output bit using single-bit patterns, stripes and repeated groups. Test zero and maximum counts, partial reads, reset and a fresh command. Verify a generated tile through VRAM DMA and rendered pixels. |
+| G119 · Decoder input and tables | Start `$38` with code and output counts, an MSB-first bit reader within each word, symbol construction and prefix tables. | Use independently encoded streams. Exercise every symbol update, both table widths and every bit split across input words. Bound table sizes and indices. Truncated or malformed input must never hang the emulator or read outside the device. |
+| G120 · Decoder output and restart | Complete `$38` literal output and two-part LZ references. Establish which expansion work belongs to the host. | Compare direction changes, 8- and 12-bit operands, remaining output counts and final reads with the reference. Pause between token words, reset mid-stream and decode a second stream. Check the reconstructed bytes in WRAM and VRAM. |
+| G121 · Hex-grid movement | Implement start cell `$3E` and the [multi-phase `$1E` search](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/dsp3.cpp#L591-L963). Exchange cell indices, terrain, costs and resulting weights. | Compare exact traversal order and `$FFFF` phase boundaries. Check hand-computed maps, obstacles, ties, map edges, repeated and expanding radii, changed origins and invalid cell indices. Bound storage and work per step. |
+| G122 · System integration | Combine decoding, graphics transfers, input, movement and audio in a generated scenario. Replay SD Gundam GX from reset through scenario setup, unit selection, movement, combat and an opponent turn. | Compare port traffic, WRAM, SRAM, PPU transfers, pictures, PCM, sample counts and response to input. Locate the first divergence. Replay identical port traffic against the isolated reference and report observed commands separately from generated coverage. |
+| G123 · Persistence and compatibility | Enable the verified layout experimentally. Version the device state and expose the raw 8 KiB battery file separately. Add player diagnostics. | Restore across scalar and SIMD mid-word, mid-symbol, between LZ words and during each search phase, including scheduled work. Reject damaged states atomically. Check in-game save and reopen, reset, import/export, rewind, prediction, movies, older states and swaps in Chrome, Firefox and WebKit. |
+| G124 · Profiling and optimization | Profile startup, port polling, decoding, bitplanes, movement searches and retail turns before selecting changes. Preserve each visible access and deadline. | Compare with G123, G114 for existing boards and inputs, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile coverage, disabled overhead, throughput, latency, presentation, size and memory under the [measurement policy](#measurement-policy). |
+
+Keep ROMs, firmware, saves, captures and traces outside Git and the
+served site. Publication requires a separate decision.
+
+Track [ST011 and ST018](g12.md#expansion-board-decisions) separately.
 Revisit dynamic compilation only if profiles justify it.
 
 ## Measurement policy
