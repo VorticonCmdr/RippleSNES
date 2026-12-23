@@ -1,6 +1,7 @@
 #ifndef RIPPLE_SPC7110_H
 #define RIPPLE_SPC7110_H
 #include "snes.h"
+#include "spc7110_decode.h"
 
 // The model identifies the physical data ROM capacity in MiB.
 typedef struct {
@@ -12,7 +13,17 @@ typedef struct {
     uint8_t alu[16], pending[6];
     uint64_t mathDue;
 #endif
+#if SPC7110 >= 72
+    uint8_t dc[13], mode;
+    uint32_t origin;
+    uint64_t decodeDue;
+    SpcStream stream;
+#endif
 } Spc7110;
+
+void spc_dcu_fields(Spc7110 *d, StateHandler *sh);
+uint8_t spc_dcu_read(Cart *c, unsigned index);
+void spc_dcu_write(Cart *c, unsigned index, uint8_t value);
 
 void spc_schedule(Cart *c);
 void spc_math_write(Cart *c, unsigned index, uint8_t value);

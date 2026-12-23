@@ -22,8 +22,16 @@ with TemporaryDirectory() as tmp:
     sources = ['expansion', 'sa1', 'sa1_cpu', 'sa1_irq', 'sa1_timing', 'sa1_math',
                'sa1_dma', 'sa1_chars', 'sdd1', 'sdd1_decode', 'sdd1_dma', 'sdd1_state']
     sources.extend(['spc7110', 'spc7110_data', 'spc7110_math'])
-    subprocess.run([os.environ.get('CC', 'cc'), '-O1', '-I', ROOT / 'core', '-I', core,
-                    '-fsanitize=address,undefined', '-fno-sanitize-recover=all', *flags,
-                    ROOT / 'checks/spc7110-native.c', *(ROOT / f'core/{n}.c' for n in sources),
-                    *sorted(core.glob('*.c')), '-o', binary], check=True)
-    subprocess.run([binary], check=True, timeout=30)
+    if version >= 72:
+        sources.extend(['spc7110_decode', 'spc7110_dcu'])
+    results = []
+    for span in ([True, False] if version >= 72 else [True]):
+        if not span:
+            flags.remove('-DDMA_SPAN')
+        subprocess.run([os.environ.get('CC', 'cc'), '-O1', '-I', ROOT / 'core', '-I', core,
+                        '-fsanitize=address,undefined', '-fno-sanitize-recover=all', *flags,
+                        ROOT / 'checks/spc7110-native.c', *(ROOT / f'core/{n}.c' for n in sources),
+                        *sorted(core.glob('*.c')), '-o', binary], check=True)
+        results.append(subprocess.check_output([binary], timeout=30))
+    assert results[0] == results[-1]
+    print(results[0].decode(), end='')
