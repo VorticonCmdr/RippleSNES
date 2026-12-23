@@ -759,7 +759,7 @@ Publication remains a separate decision.
 
 ## DSP-4 roadmap
 
-**G106–G114 are planned.** Target **Top Gear 3000** (USA) first.
+**G106 is complete. G107–G114 are planned.** Target **Top Gear 3000** (USA) first.
 Track Europe and [The Planet's Champ TG 3000](https://snes.nesdev.org/wiki/DSP_Expansion)
 (Japan) separately. Implement the host-visible commands in C behind
 the [G26 cartridge interface](g26.md). The player should need no
@@ -814,7 +814,7 @@ validated traces for hardware accuracy claims.
 
 | Step | Work | Evidence to advance |
 | --- | --- | --- |
-| G106 · Board detection and memory mapping | Add an isolated DSP-4 device. Trace reset through the first complete command word. | Confirm G105 rejects the candidate. Exercise both regions, copier prefixes, malformed and ambiguous headers, reset vectors, FastROM clocks, mirrors, WRAM priority, CPU and DMA boundaries and safe swaps. Preserve DSP-1 and DSP-2 admission and DSP-3 rejection. |
+| [G106 · Board detection and memory mapping](g106.md) | Add an isolated DSP-4 device. Trace reset through the first complete command word. | Confirm G105 rejects the candidate. Exercise both regions, copier prefixes, malformed and ambiguous headers, reset vectors, FastROM clocks, mirrors, WRAM priority, CPU and DMA boundaries and safe swaps. Preserve DSP-1 and DSP-2 admission and DSP-3 rejection. |
 | G107 · Command protocol and timing | Implement low and high byte transfers, bounded input and output, status, busy and continuation phases on the [master clock](../core/quiet_clock.h). Start with signed multiply `$0000`. | Compare stepped and batched reads before, at and after deadlines. Cover partial words, premature reads, writes during output, unknown commands, reset, consecutive requests and CPU/DMA interleaving. |
 | G108 · Arithmetic and sprite bookkeeping | Verify the transforms in `$000A` and `$0011`. Implement row limits `$0003/$000E`, sprite table clear `$0005`, entry insertion `$000B` and high table output `$0006`. | Test signed extremes, nibble order, rounding and wrap. Check clipping, row saturation, packed X and size bits, all 32 high table bytes and state retained between commands. Leave uncertain command meanings explicit. |
 | G109 · Road projection | Implement single-player road `$0001` and turnoff `$0007` as resumable streams. Specify fixed-point widths, interpolation and scroll output. | Compare segment counts, destination pointers and every scanline for hills, curves, clipping and zero-length spans. Exercise `$8001` where defined, `$8000` termination, repeated updates and a fresh command afterward. |
