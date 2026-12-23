@@ -174,6 +174,21 @@ commands without a firmware file. The [USA replay](docs/roc.md) of *F1 ROC II*
 reaches the Moon City final. Timing is approximate. *Exhaust Heat II*
 still needs retail testing.
 
+### Drawing roads with the DSP-4
+
+In *Top Gear 3000*, a single road command can last for many turns
+between the console and the cartridge. The game reads a batch of
+scroll values, sends another distance and asks for more. That made
+a good test for save states. Loading one has to pick up at the next
+byte, even in the middle of drawing a curve.
+
+The [local USA replay](docs/g112.md) reaches lap two in both full
+screen and two-player split screen. Choose **Championship**, then
+**1 Player Full** or **2 Players**. Select **Race** after confirming
+the names, then scroll to **Exit** in the shop. The default accelerator
+is SNES **X**. Use save states to keep progress. This cartridge has no
+battery RAM. Timing is approximate and later tracks remain untested.
+
 ### First start in Super Power League 4
 
 The game runs two built-in checks. With a new save, press SNES **A**
@@ -191,7 +206,7 @@ The [toolchain guide](docs/README.md#build-and-play) also covers separate
 
 ```sh
 export WASI_SDK_PATH=/absolute/path/to/wasi-sdk
-npm run g105:build
+npm run g114:build
 npm run start:isolated
 ```
 
@@ -219,7 +234,8 @@ links to the results from each milestone.
   [ares license notice](core/ares.license.txt).
 - [Snes9x](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/seta010.cpp)
   provides a separate [test reference](docs/g101.md) for ST010
-  calculations. The player contains no Snes9x library.
+  calculations and [DSP-4 command streams](docs/g107.md). The player
+  contains no Snes9x library.
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their
   [Space Grotesk](web/space-grotesk.license.txt) and
   [IBM Plex Mono](web/ibm-plex-mono.license.txt) licenses.

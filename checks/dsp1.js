@@ -120,7 +120,8 @@ for (const file of files) {
     for (const [layout, offset, value, expected] of [
       [small, 0x16, 5, 'DSP-2'],
       [large, 0x1a, 0xb2, 'DSP-3'],
-      [small, 0x15, 0x30, 'DSP-4'],
+      // A 1 MiB FastROM is valid from G113. This 512 KiB board is not.
+      [{ ...small, size: 9 }, 0x15, 0x30, 'DSP-4'],
       [large, 0x15, 0x20, 'DSP-2'],
       [large, 0x18, 1],
       [hi, 0x18, 0],

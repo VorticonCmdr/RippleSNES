@@ -33,6 +33,12 @@ static void bus_map(Cart *cart) {
             // ports and devices with changing bus grants on the decoder.
             if (cart->type == 6) p->read = dsp1_rom_page(cart, bank, addr);
 #endif
+#if DSP4_STAGE >= 114
+            // Only 00–1f/80–9f high halves are fixed DSP-4 ROM.
+            // Port side effects and open bus still use the decoder.
+            if (cart->type == 15 && !(bank & 0x60) && addr >= 0x8000)
+                p->read = cart->rom + ((bank & 31) << 15) + (addr & 0x7fff);
+#endif
 #if ST010 >= 105
             // All ST010 high halves except WRAM (handled above) are
             // immutable LoROM. Keep the low half on the timed decoder.

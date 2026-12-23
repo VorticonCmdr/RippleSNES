@@ -130,7 +130,7 @@ transfers, bitmap operations and arithmetic in G83–G86. The [G87
 replay](g87.md) reaches the Hall of Champions and resurrects Iaido
 in Dungeon Master USA. [G88](g88.md) enables the board and validates
 partial transfers across saves. [G89](g89.md) maps fixed ROM pages and
-compares both players. The local player is on G105. GitHub Pages remains
+compares both players. The local player is on G114. GitHub Pages remains
 on G25 pending a separate release decision.
 
 [G90–G98](#obc-1-and-super-scope-roadmap) pair the OBC-1
@@ -144,9 +144,12 @@ and standings in both regions. [G104](g104.md) adds persistence and
 [G105](g105.md) measures fixed ROM mapping. The [USA retail replay](roc.md)
 reaches the Moon City final. Hardware timing remains pending.
 
-Next, the [DSP-4 roadmap](#dsp-4-roadmap) targets **Top Gear 3000**
-in G106–G114. The main challenge is resuming a projection command
-after the host reads one batch of results and sends more input.
+[G106–G114](#dsp-4-roadmap) add DSP-4. The [Top Gear 3000 USA
+replays](g112.md) reach lap two with one and two players. The
+[G113 player](g113.md) can resume a projection after a partial
+read. [G114](g114.md) raised Chrome throughput by 44% in single-player
+and 39% in split screen over G113. The [SD Gundam GX
+check](g106.md) confirms the separate DSP-3 diagnostic.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -758,12 +761,12 @@ Publication remains a separate decision.
 
 ## DSP-4 roadmap
 
-**G106–G113 are complete. G114 is planned.** Target **Top Gear 3000** (USA) first.
-Track Europe and [The Planet's Champ TG 3000](https://snes.nesdev.org/wiki/DSP_Expansion)
-(Japan) separately. Implement the host-visible commands in C behind
-the [G26 cartridge interface](g26.md). The player should need no
-external DSP firmware. Keep G105 as the local player through G112.
-Use isolated scalar and SIMD probes until the G113 compatibility checks.
+**G106–G114 are complete locally.** Top Gear 3000 (USA) revision 0
+is the first verified cartridge. Europe and [The Planet's Champ TG 3000](https://snes.nesdev.org/wiki/DSP_Expansion)
+(Japan) remain untested. The host-visible commands use the
+[G26 cartridge interface](g26.md) and require no external firmware.
+G106–G112 used isolated scalar and SIMD probes. G113 enabled the
+experimental board in the local player.
 
 ### Board selection and ports
 
@@ -821,7 +824,7 @@ validated traces for hardware accuracy claims.
 | [G111 · Split-screen roads and lighting](g111.md) | Add multiplayer projection `$000D`, lit road `$000F` and lit turnoff `$0010`. | Alternate viewports and row limits. Compare color exchanges, channel rounding, segment boundaries and scanline tables, including empty spans. Verify that one viewport cannot corrupt the next. |
 | [G112 · System integration](g112.md) | Combine steering, road and window HDMA, sprites and audio in a generated race. Replay available retail cartridges from reset through race selection, the start, turns, overtaking and a lap. Include two-player split screen. | Compare command traffic, WRAM, PPU transfers, pictures, PCM, sample counts and input response with pinned references. Locate the first divergence. Report region, revision, modes and observed commands separately. Four-controller input requires separate multitap work. |
 | [G113 · Persistence and compatibility](g113.md) | Enable verified layouts experimentally. Version and validate partial words, buffered output, suspended projections, sprite state and scheduled work. Add player diagnostics. | Restore across scalar and SIMD at every pause, including mid-word and mid-result. Reject corrupt states atomically. Check reset, rewind, prediction, movies, older saves and swaps in Chrome, Firefox and WebKit. Confirm the player offers no cartridge battery file. |
-| G114 · Profiling and optimization | Measure startup, port traffic, projection, sprite processing and one- and two-player races separately. Profile before optimizing. Keep port side effects and deadlines observable. | Compare against G113, G105 for existing boards and input paths, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile coverage, latency, throughput, presentation, size and memory under the [measurement policy](#measurement-policy). |
+| [G114 · Profiling and optimization](g114.md) | Measure startup, port traffic, projection, sprite processing and one- and two-player races separately. Profile before optimizing. Keep port side effects and deadlines observable. | Compare against G113, G105 for existing boards and input paths, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile coverage, latency, throughput, presentation, size and memory under the [measurement policy](#measurement-policy). |
 
 Use generated fixtures throughout. The [USA revision 0 replay](g112.md) covers
 the first championship circuit in one- and two-player modes. Keep ROMs, firmware, saves,

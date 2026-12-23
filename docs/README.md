@@ -103,9 +103,17 @@ in save states. [G105](g105.md) compares ROM access and frame times.
 The [F1 ROC II USA replay](roc.md) covers qualification and the
 start of the final. Exhaust Heat II remains untested.
 
+The [DSP-4 roadmap](work-plan.md#dsp-4-roadmap) covers the 1 MiB
+FastROM board used by Top Gear 3000. The [USA replay](g112.md)
+checks the first circuit with one and two controllers. All 15
+commands have generated tests. [G113](g113.md) preserves projections
+and unread bytes across saves. [G114](g114.md) measures fixed ROM
+access. Timing uses a provisional eight-clock delay per command step.
+This layout has no battery RAM and needs no external firmware.
+
 ## Touch and mouse pointing
 
-Build the current player with `npm run g105:build` and start it with
+Build the current player with `npm run g114:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,
