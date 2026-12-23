@@ -10,6 +10,7 @@ LeagueTrace *dungeon_trace(void) { return &league; }
 #define SAMPLE(op,v) (v)
 #endif
 
+#if DSP2 == 83
 typedef struct {
     uint8_t command, pending;
 } Dsp2;
@@ -25,7 +26,7 @@ static void state(Cart *c, StateHandler *sh) {
     sh_handleBytes(sh,&d->command,&d->pending,NULL);
 }
 
-static uint8_t status(const Dsp2 *d) { return d->pending ? 4 : 0x84; }
+static uint8_t status(const Cart *c) { return ((Dsp2 *)c->deviceState)->pending ? 4 : 0x84; }
 static uint8_t take(Cart *c) {
     Dsp2 *d = c->deviceState;
     return d->pending ? d->command : 0x80;
@@ -38,6 +39,10 @@ static void put(Cart *c, uint8_t v) {
     }
 }
 
+#else
+#include "dsp2_protocol.h"
+#endif
+
 static bool ram(unsigned bank) {
     return (bank & 0x70) == 0x70 && bank != 0x7e && bank != 0x7f;
 }
@@ -48,7 +53,7 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
     if (a >= 0x8000) {
         if (b < 0x20) return c->rom[(b << 15) | (a & 0x7fff)];
         if (b < 0x40) {
-            if (a >= 0xc000) return SAMPLE(2,status(c->deviceState));
+            if (a >= 0xc000) return SAMPLE(2,status(c));
             return SAMPLE(0,take(c));
         }
     }
@@ -60,8 +65,11 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
     if ((bank & 0x60) == 0x20 && a >= 0x8000 && a < 0xc000) {
 #if DSP2 == 83
         if (!league.reserved[0] && v != 0x80) league.reserved[0] = ((unsigned)bank << 16) | a;
+        league_sample(1,v);
+#elif DSP2 == 87
+        league_sample(((Dsp2 *)c->deviceState)->phase == COMMAND ? 3 : 1,v);
 #endif
-        put(c,SAMPLE(1,v));
+        put(c,v);
     }
 }
 

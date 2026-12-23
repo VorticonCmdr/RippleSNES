@@ -2,6 +2,10 @@
 // stdin: a 512 KiB to 5 MiB image followed by one or two little-endian pad masks per frame.
 // fd 3: optional KartTrace, sample count, cropped RGB565 picture and interleaved stereo PCM.
 #include <libretro.h>
+#ifdef DUNGEON
+#include "league-trace.h"
+LeagueTrace *observe_dungeon(void);
+#endif
 #ifdef SPC
 #include "league-trace.h"
 #endif
@@ -113,6 +117,12 @@ int main(int argc, char **argv) {
         memset(retro_get_memory_data(RETRO_MEMORY_SAVE_RAM),0,8192);
     }
 #endif
+#ifdef DUNGEON
+    LeagueTrace *dungeon = observe_dungeon();
+    require(dungeon && retro_get_memory_size(RETRO_MEMORY_SAVE_RAM)==32768, "DSP-2 board");
+    memset(retro_get_memory_data(RETRO_MEMORY_SAVE_RAM),0,32768);
+    memset(retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM),0,131072);
+#endif
     bool dual = argc == 3 && !strcmp(argv[2], "dual");
     if (dual) retro_set_controller_port_device(1, RETRO_DEVICE_JOYPAD);
 #ifdef KART
@@ -164,6 +174,13 @@ int main(int argc, char **argv) {
         samples = pictures = 0;
         retro_run();
         require(pictures == 1, "expected one callback per frame");
+#ifdef DUNGEON
+        uint8_t *work = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+        memcpy(dungeon->reserved, work, sizeof dungeon->reserved);
+        require(!dungeon->overflow && fwrite(dungeon,32+dungeon->size,1,out)==1 &&
+                fwrite(work+0x10000,1040,1,out)==1,"DSP-2 trace");
+        dungeon->size = 0;
+#endif
 #ifdef SPC
         LeagueTrace *t = retro_get_memory_data(0x7110);
         if (sharp) {

@@ -7,7 +7,7 @@ import { compare, timeline } from './flight-metrics.js'
 
 export const revision = 'e466fef5b122825090097eb78370638d554fd492'
 const lib = resolve('build/g31/snes9x/libretro')
-const frontend = (kart) => resolve(kart ? 'build/g40/kart-reference' : 'build/g31/flight-reference')
+const frontend = (kart) => resolve(kart === 'dungeon' ? 'build/g87/dungeon-reference' : kart ? 'build/g40/kart-reference' : 'build/g31/flight-reference')
 
 export function buildAdapter(kart = false) {
   assert.equal(endianness(), 'LE')
@@ -18,10 +18,11 @@ export function buildAdapter(kart = false) {
   const source = ['-O2', '-I', lib, 'checks/flight-reference.c']
   const link = [resolve(lib, 'snes9x_libretro.' + ext), '-o', frontend(kart)]
   if (kart) {
-    const obj = 'build/g40/frontend.o'
-    execFileSync(cc, [...source, '-DKART', '-c', '-o', obj], { stdio: 'inherit' })
+    const dungeon = kart === 'dungeon'
+    const obj = dungeon ? 'build/g87/frontend.o' : 'build/g40/frontend.o'
+    execFileSync(cc, [...source, dungeon ? '-DDUNGEON' : '-DKART', '-c', '-o', obj], { stdio: 'inherit' })
     execFileSync(process.env.CXX || 'c++', ['-std=c++17', '-O2', '-I', resolve(lib, '..'),
-      'checks/kart-reference.cpp', obj, ...link], { stdio: 'inherit' })
+      dungeon ? 'checks/dungeon-reference.cpp' : 'checks/kart-reference.cpp', obj, ...link], { stdio: 'inherit' })
   } else execFileSync(cc, [...source, ...link], { stdio: 'inherit' })
 }
 
@@ -41,10 +42,11 @@ export async function replay(rom, pads, onFrame, mode = false) {
   const spc = mode === 'spc'
   const league = mode === 'league'
   const sharp = mode === 'sharp'
-  const variable = mode === 'alpha' || league || sharp
-  const head = sharp ? 1072 : spc ? 1040 : variable ? 32 : kart ? 72 * 4 : traceMode ? 16 * 4 : 0
+  const dungeon = mode === 'dungeon'
+  const variable = mode === 'alpha' || league || sharp || dungeon
+  const head = sharp || dungeon ? 1072 : spc ? 1040 : variable ? 32 : kart ? 72 * 4 : traceMode ? 16 * 4 : 0
   const library = spc || league || sharp ? resolve('build/g74') : mode === 'alpha' ? resolve('build/g65') : traceMode ? resolve(mode === 'kirby' ? 'build/g50' : 'build/g58') : lib
-  const binary = spc || variable || traceMode ? resolve(library, (league || sharp ? 'spc' : mode) + '-reference') : frontend(kart)
+  const binary = dungeon ? frontend('dungeon') : spc || variable || traceMode ? resolve(library, (league || sharp ? 'spc' : mode) + '-reference') : frontend(kart)
   const dual = mode === 'alpha' || mode === 'dual'
   if (dual) pads = Uint16Array.from(pads.flat())
   const child = spawn(binary, [String(rom.length), ...(sharp ? ['sharp'] : league ? ['league'] : dual ? ['dual'] : [])], {

@@ -1,4 +1,4 @@
-"""Exercise SPC7110 events at master-clock boundaries."""
+"""Exercise cartridge events at master-clock boundaries."""
 import os
 import sys
 from pathlib import Path
@@ -32,13 +32,17 @@ with TemporaryDirectory() as tmp:
     if sharp:
         flags.append(f'-DSRTC={version}')
         sources.append('srtc')
+    if version >= 84:
+        flags.append(f'-DDSP2={version}')
+        sources.append('dsp2')
+    test = 'dsp2' if version >= 84 else 'srtc' if sharp else 'spc7110'
     results = []
     for span in ([True, False] if version >= 72 else [True]):
         if not span:
             flags.remove('-DDMA_SPAN')
         subprocess.run([os.environ.get('CC', 'cc'), '-O1', '-I', ROOT / 'core', '-I', core,
                         '-fsanitize=address,undefined', '-fno-sanitize-recover=all', *flags,
-                        ROOT / ('checks/srtc-native.c' if sharp else 'checks/spc7110-native.c'), *(ROOT / f'core/{n}.c' for n in sources),
+                        ROOT / f'checks/{test}-native.c', *(ROOT / f'core/{n}.c' for n in sources),
                         *sorted(core.glob('*.c')), '-o', binary], check=True)
         results.append(subprocess.check_output([binary], timeout=30))
     assert results[0] == results[-1]
