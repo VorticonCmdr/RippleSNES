@@ -35,7 +35,10 @@ with TemporaryDirectory() as tmp:
     if version >= 84:
         flags.append(f'-DDSP2={version}')
         sources.append('dsp2')
-    test = 'dsp2' if version >= 84 else 'srtc' if sharp else 'spc7110'
+    if version >= 90:
+        flags.append(f'-DOBC1={version}')
+        sources.append('obc1')
+    test = 'obc1' if version >= 90 else 'dsp2' if version >= 84 else 'srtc' if sharp else 'spc7110'
     results = []
     for span in ([True, False] if version >= 72 else [True]):
         if not span:

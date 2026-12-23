@@ -1,3 +1,6 @@
+#ifdef OBC1
+#include "obc1.h"
+#endif
 #include <stddef.h>
 #include "snes.h"
 #ifdef DSP2
@@ -28,6 +31,10 @@
 // Only a winning expansion header reaches this registry. Keep unsupported
 // boards rejected until a device has its own admission checks and tests.
 const CartDevice *cart_device(const uint8_t *header, unsigned offset, unsigned length) {
+#ifdef OBC1
+    if (header[0x16] == 0x25)
+        return obc1_board(header, offset, length);
+#endif
 #ifdef SRTC
     if (header[0x16] == 0x55)
         return srtc_board(header, offset, length);
