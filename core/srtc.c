@@ -3,6 +3,13 @@
 #include "srtc.h"
 #include <stddef.h>
 #include "rtc_time.h"
+#if SRTC == 80
+#include "../checks/league-trace.h"
+LeagueTrace *sharp_trace(void) { return &league; }
+#define SAMPLE(op,v) league_sample(op,v)
+#else
+#define SAMPLE(op,v) (v)
+#endif
 
 // Fullsnes serial transactions. A zero index denotes the opening marker.
 // Reads outside read mode return zero. The upper bits follow the software
@@ -134,7 +141,7 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
 #if SRTC >= 79
             srtc_sync(c);
 #endif
-            return serial_read(c->deviceState);
+            return SAMPLE(0,serial_read(c->deviceState));
         }
         if (ram(bank,a)) return c->ram[a & 8191];
     }
@@ -146,7 +153,7 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
 #if SRTC >= 79
         srtc_sync(c);
 #endif
-        serial_write(c->deviceState,v);
+        serial_write(c->deviceState,SAMPLE(1,v));
     }
     if (ram(bank,a)) c->ram[a & 8191] = v;
 }

@@ -98,8 +98,18 @@ int main(int argc, char **argv) {
     retro_set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
 #ifdef SPC
     bool baseball = argc==3 && !strcmp(argv[2],"league");
-    if (baseball) {
-        require(retro_get_memory_size(RETRO_MEMORY_SAVE_RAM)==8192, "SPC7110 battery");
+    bool sharp = argc==3 && !strcmp(argv[2],"sharp");
+    if (sharp) {
+        uint8_t *clock = retro_get_memory_data(RETRO_MEMORY_RTC);
+        require(clock && retro_get_memory_size(RETRO_MEMORY_RTC)>=20,"S-RTC");
+        memset(clock,0,20);
+        clock[6]=clock[8]=1;
+        clock[11]=10;
+        clock[12]=6;
+        memset(retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM),0,131072);
+    }
+    if (baseball || sharp) {
+        require(retro_get_memory_size(RETRO_MEMORY_SAVE_RAM)==8192, "battery");
         memset(retro_get_memory_data(RETRO_MEMORY_SAVE_RAM),0,8192);
     }
 #endif
@@ -156,7 +166,12 @@ int main(int argc, char **argv) {
         require(pictures == 1, "expected one callback per frame");
 #ifdef SPC
         LeagueTrace *t = retro_get_memory_data(0x7110);
-        if (baseball) {
+        if (sharp) {
+            uint8_t *ram = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+            require(t && !t->overflow && ram,"Sharp packet");
+            memcpy(t->reserved,ram,sizeof t->reserved);
+            require(fwrite(t,32+t->size,1,out)==1 && fwrite(ram+0x10000,1040,1,out)==1,"Sharp trace");
+        } else if (baseball) {
             require(t && !t->overflow && fwrite(t,32+t->size,1,out)==1,"SPC stream");
         } else {
             uint8_t *ram = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);

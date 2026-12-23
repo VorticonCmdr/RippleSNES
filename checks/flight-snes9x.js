@@ -40,13 +40,14 @@ export async function replay(rom, pads, onFrame, mode = false) {
   const kart = mode === true, traceMode = mode === 'kirby' || mode === 'x2'
   const spc = mode === 'spc'
   const league = mode === 'league'
-  const variable = mode === 'alpha' || league
-  const head = spc ? 1040 : variable ? 32 : kart ? 72 * 4 : traceMode ? 16 * 4 : 0
-  const library = spc || league ? resolve('build/g74') : mode === 'alpha' ? resolve('build/g65') : traceMode ? resolve(mode === 'kirby' ? 'build/g50' : 'build/g58') : lib
-  const binary = spc || variable || traceMode ? resolve(library, (league ? 'spc' : mode) + '-reference') : frontend(kart)
+  const sharp = mode === 'sharp'
+  const variable = mode === 'alpha' || league || sharp
+  const head = sharp ? 1072 : spc ? 1040 : variable ? 32 : kart ? 72 * 4 : traceMode ? 16 * 4 : 0
+  const library = spc || league || sharp ? resolve('build/g74') : mode === 'alpha' ? resolve('build/g65') : traceMode ? resolve(mode === 'kirby' ? 'build/g50' : 'build/g58') : lib
+  const binary = spc || variable || traceMode ? resolve(library, (league || sharp ? 'spc' : mode) + '-reference') : frontend(kart)
   const dual = mode === 'alpha' || mode === 'dual'
   if (dual) pads = Uint16Array.from(pads.flat())
-  const child = spawn(binary, [String(rom.length), ...(league ? ['league'] : dual ? ['dual'] : [])], {
+  const child = spawn(binary, [String(rom.length), ...(sharp ? ['sharp'] : league ? ['league'] : dual ? ['dual'] : [])], {
     stdio: ['pipe', 'ignore', 'inherit', 'pipe'],
     env: { ...process.env, DYLD_LIBRARY_PATH: library, LD_LIBRARY_PATH: library },
   })

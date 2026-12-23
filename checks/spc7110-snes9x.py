@@ -32,7 +32,7 @@ with TemporaryDirectory() as tmp:
     # Keep both the generated and local retail paths in this private adapter.
     lib = work / 'libretro'
     shutil.copyfile(ROOT / 'checks/league-trace.h', work / 'league-trace.h')
-    for file in ('spc7110.cpp', 'dma.cpp', 'libretro/libretro.cpp'):
+    for file in ('spc7110.cpp', 'srtc.cpp', 'dma.cpp', 'libretro/libretro.cpp'):
         path = work / file
         header = '../league-trace.h' if file.startswith('libretro') else 'league-trace.h'
         path.write_bytes(f'#include "{header}"\n'.encode() + path.read_bytes())
@@ -47,6 +47,16 @@ with TemporaryDirectory() as tmp:
     assert text.count('time(0)') == 1
     text = text.replace('return decomp.read();','return league_sample(0,decomp.read());')
     rtc.write_text('extern unsigned ripple_frame;\n'+text.replace('time(0)', '(100+(ripple_frame ? (ripple_frame-1)*1000/60099 : 0))'))
+    # Sharp clock tests use a fixed epoch and the previous NTSC frame boundary.
+    sharp = work / 'srtcemu.cpp'
+    text = sharp.read_text()
+    assert text.count('time(0)') == 1
+    sharp.write_text('extern unsigned ripple_frame;\n'+text.replace('time(0)', '(ripple_frame ? (ripple_frame-1)*1000/60099 : 0)'))
+    sharp = work / 'srtc.cpp'
+    text = sharp.read_text()
+    assert text.count('srtcemu.mmio_read(address)') == text.count('srtcemu.mmio_write(address, data)') == 1
+    sharp.write_text(text.replace('srtcemu.mmio_read(address)', 'league_sample(0,srtcemu.mmio_read(address))')
+                    .replace('srtcemu.mmio_write(address, data)', 'srtcemu.mmio_write(address, league_sample(1,data))'))
     frontend = lib / 'libretro.cpp'
     frontend.write_bytes(b'unsigned ripple_frame = 0;\n'+frontend.read_bytes())
     insert(frontend, 'void retro_run()\n{', '    ++ripple_frame;')
