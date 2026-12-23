@@ -1,3 +1,6 @@
+#ifdef SDD1_PLAYER
+#include "sdd1.h"
+#endif
 #ifdef CX4_PLAYER
 #include "cx4.h"
 #endif
@@ -139,6 +142,9 @@ static bool restore(unsigned length) {
 #endif
 #ifdef CX4_PLAYER
     if (console->cart->type == 8 && !cx4_valid_state(input, lake_size)) return false;
+#endif
+#ifdef SDD1_PLAYER
+    if (console->cart->type == 9 && !sdd1_valid_state(input, lake_size)) return false;
 #endif
     if (!snes_loadState(console, input, lake_size)) return false;
     extra_state(extra, true);

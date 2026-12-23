@@ -89,7 +89,7 @@ and jumping affect the picture one frame later than in Snes9x.
 player with cross-build saves, prediction and rewind.
 [G60](g60.md) maps idle CX4 ROM pages and batches waits and cached
 instructions. X2 throughput rose 58–88% over G59 across three desktop
-engines. The local player is on G60. GitHub Pages remains on G25.
+engines.
 [G61](g61.md) starts the [S-DD1 roadmap](#s-dd1-roadmap) with an
 isolated mapper probe. Street Fighter Alpha 2 requests 2,048 bytes
 for VRAM on frame 9.
@@ -102,6 +102,9 @@ clocks agree through refresh, IRQ and HDMA.
 [G65](g65.md) reaches a Versus fight in Street Fighter Alpha 2.
 All 608 transfers matched ares. Stage selection differs from Snes9x
 with identical inputs.
+[G66](g66.md) enables both S-DD1 layouts experimentally with validated
+saves. The 6 MiB board has generated coverage only. The local player
+is on G66. GitHub Pages remains on G25.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -394,15 +397,13 @@ behavior. Document any assumptions that remain.
 | [G63 · DMA channel selection](g63.md) | Observe writes to `$43x2–6` for all eight channels and trace launches at `$420B`. Match the programmed source and count with both enable masks. Separate the cartridge latches from live DMA counters. | Trace fixed, incrementing, decrementing and reverse transfers, CPU reads, HDMA, overlapping sources and multiple armed channels. Check rearming, completion flags and a zero count of 65,536 bytes. |
 | [G64 · Bus integration and timing](g64.md) | Feed decoded bytes into the existing DMA byte path. Resolve compressed input through the current ROM map. Guard direct page reads and DMA spans against bypassing active streams. | Compare destination bytes in WRAM and VRAM, CPU stalls and event order with and without shortcuts. Exercise bank and window crossings, refresh, HDMA interruption, cancellation and reset. Verify unaffected transfers against G60. |
 | [G65 · System integration](g65.md) | Replay Street Fighter Alpha 2 through startup, character selection, the loading transition and a playable fight. Exercise movement and attacks. Add Star Ocean startup and gameplay when available. | Compare decompressed bytes, DMA requests, pictures, PCM, timing and input response with pinned references. Trace the first mismatch back to a source read or console event. Report coverage by revision and region. |
-| G66 · Persistence and compatibility | Version mapper, channel and decoder state. Validate before restore. Enable only verified layouts in the local player with board diagnostics and the appropriate battery controls. | Restore partially consumed streams in the harness and frame saves across scalar and SIMD. Reject corrupt and mismatched saves. Check rewind, prediction, browser storage, SRAM isolation, replacement and other boards in Chrome, Firefox and WebKit. |
+| [G66 · Persistence and compatibility](g66.md) | Version mapper, channel and decoder state. Validate before restore. Enable only verified layouts in the local player with board diagnostics and the appropriate battery controls. | Restore partially consumed streams in the harness and frame saves across scalar and SIMD. Reject corrupt and mismatched saves. Check rewind, prediction, browser storage, SRAM isolation, replacement and other boards in Chrome, Firefox and WebKit. |
 | G67 · Profiling and optimization | Measure scene loads separately from steady gameplay. Profile ROM mapping, decompression and DMA on desktop and mobile. Optimize only measured bottlenecks. | Repeat byte and frame comparisons. Report load latency, worst frames, mean and p95, presentation, audio, size and memory against G66. Use G60 controls for existing boards and retain G25 for ordinary cartridges. |
 
-The [G26 bus patch](../patches/g26-devices.patch) returns after writes
-to the console DMA registers. G63 needs an explicit way for S-DD1 to
-observe them without delivering the write twice. Start G64 with the
-[DMA span shortcut](../core/dma_span.h) disabled for affected reads.
-Keep the vendor snapshot unchanged and use isolated scalar and SIMD
-builds through G65. The local player stays on G60 until G66.
+[G63](g63.md) observes DMA register writes once inside the controller.
+The [DMA span shortcut](../core/dma_span.h) excludes fixed high-ROM
+reads. G61–G65 used isolated scalar and SIMD builds while the local
+player stayed on G60. The vendor snapshot remains unchanged.
 Publication requires a separate decision.
 
 After S-DD1, revisit the [remaining expansion families](g12.md#expansion-board-decisions).

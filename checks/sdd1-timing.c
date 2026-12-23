@@ -81,6 +81,46 @@ static uint64_t transfer(Snes *s, bool armed, unsigned hdma) {
     return s->cycles;
 }
 
+// Pause between individual DMA reads, including an unconsumed planar
+// partner. Normal player saves are made at frame boundaries.
+static void resume(Snes *s, unsigned split) {
+    snes_reset(s, true);
+    setup(s, true);
+    snes_write(s, 0x420b, 1);
+    DmaChannel *q = &s->dma->channel[0];
+    uint8_t expected[4096], v;
+    for (unsigned i=0; i<split; ++i) {
+        assert(sdd1_dma_read(s->cart, 0, q, &v));
+        --q->size;
+    }
+    unsigned n = snes_saveState(s, NULL);
+    uint8_t *save = malloc(n);
+    assert(snes_saveState(s, save) == n && sdd1_valid_state(save, n));
+    for (unsigned i=split; i<4096; ++i) {
+        assert(sdd1_dma_read(s->cart, 0, q, &expected[i]));
+        --q->size;
+    }
+    snes_reset(s, true);
+    assert(!((Sdd1 *)s->cart->deviceState)->owner);
+    assert(snes_loadState(s, save, n));
+    assert(q->size == 4096-split);
+    for (unsigned i=split; i<4096; ++i) {
+        assert(sdd1_dma_read(s->cart, 0, q, &v) && v == expected[i]);
+        --q->size;
+    }
+    assert(!((Sdd1 *)s->cart->deviceState)->armed);
+    uint8_t *d = save + n - 122;
+    const unsigned offsets[] = {54,55,59,76,85,117,119};
+    const uint8_t invalid[] = {0,9,255,1,33,16,8};
+    for (unsigned i=0; i<sizeof invalid; ++i) {
+        v = d[offsets[i]];
+        d[offsets[i]] = invalid[i];
+        assert(!sdd1_valid_state(save, n));
+        d[offsets[i]] = v;
+    }
+    free(save);
+}
+
 int main(void) {
     Snes *s = board();
     uint16_t vram[2048];
@@ -99,5 +139,9 @@ int main(void) {
     }
     assert(cycles[2] > cycles[0]);
     printf("PASS master clocks %llu, cancelled %llu, HDMA %llu\n", cycles[0],cycles[1],cycles[2]);
+    resume(s,1);
+    resume(s,510);
+    resume(s,4095);
+    puts("PASS partial streams and malformed decoder records");
     snes_free(s);
 }

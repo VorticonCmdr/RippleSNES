@@ -153,6 +153,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         patches.append('g61-header')
     if sdd1 >= 63:
         patches.append('g63-sdd1-dma')
+    if sdd1 >= 66:
+        patches.append('g66-state-words')
     if set(trials) - {'blank'}:
         patches.append('profile-trials')
     if 'blank' in trials:
@@ -251,6 +253,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         if sdd1 in (63, 64):
             sources.extend(['-DSDD1_MONITOR', ROOT / 'checks/sdd1-monitor.c'])
             exports += ('sdd1_trace',)
+        if sdd1 >= 66:
+            sources.extend(['-DSDD1_PLAYER', ROOT / 'core/sdd1_state.c'])
         if sdd1 == 65:
             sources.extend([ROOT / 'checks/alpha-trace.c',
                             '-Wl,--wrap=ppu_write,--wrap=snes_runFrame,--wrap=sdd1_dma_read'])
@@ -412,6 +416,8 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
             attributes += ' data-sa1'
         if version >= 59:
             attributes += ' data-cx4'
+        if version >= 66:
+            attributes += ' data-sdd1'
         index.write_text(index.read_text().replace('<html ', f'<html {attributes} ', 1))
     if profile and version == 12:
         # Keep all experimental players separate from the G12 control.
@@ -496,6 +502,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g66', action='store_true', help='build the player with experimental S-DD1 support')
     parser.add_argument('--g65', action='store_true', help='build the S-DD1 replay probe')
     parser.add_argument('--g64', action='store_true', help='build the S-DD1 streaming DMA probe')
     parser.add_argument('--g63', action='store_true', help='build the S-DD1 DMA selection probe')
@@ -580,7 +587,7 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60) if getattr(args, f'g{n}')]
+    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60, 66) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52, 60) if getattr(args, f'g{n}_pair')]
     probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59), 61, 62, 63, 64, 65) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
@@ -610,6 +617,8 @@ if __name__ == '__main__':
             worker_site(ROOT / 'build/g51/g42', 42)
         if players[0] >= 59:
             worker_site(ROOT / 'build/g59/g52', 52)
+        if players[0] >= 66:
+            worker_site(ROOT / 'build/g66/g60', 60)
         worker_site(site, players[0])
     elif pairs:
         version = pairs[0]

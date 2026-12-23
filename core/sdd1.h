@@ -26,6 +26,7 @@ typedef struct {
 #endif
 } Sdd1;
 
+bool sdd1_valid_state(uint8_t *state, unsigned length);
 void sdd1_fields(Sdd1 *d, StateHandler *sh);
 const CartDevice *sdd1_board(const uint8_t *header, unsigned offset, unsigned length);
 unsigned sdd1_offset(const Cart *c, uint32_t address);

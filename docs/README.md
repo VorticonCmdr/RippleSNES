@@ -56,9 +56,15 @@ in the local player. Retail PAL games and Mega Man X3 remain untested.
 [G60](g60.md) measures the faster CX4 bus and interpreter against G59
 and checks ordinary games and other expansion boards against G52.
 
+The [S-DD1 roadmap](work-plan.md#s-dd1-roadmap) covers a 4 MiB ROM
+and a 6 MiB board with 8 KiB of battery RAM. [G65](g65.md) checks
+Street Fighter Alpha 2 USA revision 0 through a Versus fight.
+[G66](g66.md) enables both layouts experimentally in the local player.
+Star Ocean and retail PAL games remain untested.
+
 ## Touch and mouse pointing
 
-Build the current player with `npm run g60:build` and start it with
+Build the current player with `npm run g66:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,
@@ -520,10 +526,11 @@ To serve the isolated comparison build, also set
   does not depend on a lifter, translated regions or a game manifest.
 - [ares](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/component/processor/gsu)
   provided the GSU reference for G28 through G30 and the
-  [HG51B reference](g54.md) for CX4 instructions.
+  [HG51B reference](g54.md) for CX4 instructions. [G62](g62.md) also uses
+  the ares S-DD1 decoder for independent checks.
   Super FX builds include the [ares notice](../core/ares.license.txt).
 - [Snes9x](https://github.com/snes9xgit/snes9x/tree/e466fef5b122825090097eb78370638d554fd492)
-  is the optional external reference for G31–G34, G36–G50 and G53. It has its own
+  is the optional external reference for G31–G34, G36–G50, G53, G58 and G65. It has its own
   [license](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/LICENSE)
   and is built separately for local tests. No Snes9x code ships in the player.
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their

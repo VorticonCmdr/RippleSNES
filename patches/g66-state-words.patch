@@ -1,0 +1,23 @@
+--- a/snes/statehandler.c
++++ b/snes/statehandler.c
+@@ -151,5 +151,5 @@
+     } else {
+       uint32_t val = 0;
+-      for(int i = 0; i < 32; i += 8) val |= sh_readByte(sh) << i;
++      for(int i = 0; i < 32; i += 8) val |= (uint32_t)sh_readByte(sh) << i;
+       *v = val;
+     }
+@@ -169,5 +169,5 @@
+     } else {
+       uint32_t val = 0;
+-      for(int i = 0; i < 32; i += 8) val |= sh_readByte(sh) << i;
++      for(int i = 0; i < 32; i += 8) val |= (uint32_t)sh_readByte(sh) << i;
+       *v = (int32_t) val;
+     }
+@@ -207,5 +207,5 @@
+     } else {
+       uint32_t val = 0;
+-      for(int i = 0; i < 32; i += 8) val |= sh_readByte(sh) << i;
++      for(int i = 0; i < 32; i += 8) val |= (uint32_t)sh_readByte(sh) << i;
+       uint8_t valData[4] = {};
+       *((uint32_t*) valData) = val;

@@ -115,6 +115,13 @@ code? The [local player](docs/g59.md) now saves that work too. I tested
 the original US release through the factory entrance. *Mega Man X3*
 is still untested.
 
+In *Street Fighter Alpha 2*, the SNES can read the same cartridge
+address thousands of times and get a different byte each time. The
+S-DD1 decompresses graphics as the console copies them. The
+[Versus replay](docs/g65.md) checks those bytes from startup through
+the first fight. *Star Ocean* uses a larger board with battery RAM.
+So far I’ve tested that layout with generated cartridges only.
+
 ## Build and play
 
 You'll need Node.js, Python 3.10+, `patch` and the WASI SDK. From the
@@ -124,7 +131,7 @@ The [toolchain guide](docs/README.md#build-and-play) also covers separate
 
 ```sh
 export WASI_SDK_PATH=/absolute/path/to/wasi-sdk
-npm run g60:build
+npm run g66:build
 npm run start:isolated
 ```
 
@@ -146,7 +153,7 @@ links to the results from each milestone.
   paths build on the earlier static recompilation experiments. The interpreter
   does not depend on a lifter, translated regions or a game manifest.
 - [ares](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/component/processor/gsu)
-  served as a reference for Super FX and CX4 behavior. The player includes the
+  served as a reference for Super FX, CX4 and [S-DD1](docs/g62.md). The player includes the
   [ares license notice](core/ares.license.txt).
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their
   [Space Grotesk](web/space-grotesk.license.txt) and

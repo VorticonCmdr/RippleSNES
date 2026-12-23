@@ -14,11 +14,11 @@ static void sync_board(Cart *c, uint64_t now) {
 }
 
 #ifdef SDD1_STREAM
-#define SDD1_VERSION 3
+#define SDD1_VERSION(id) (0x300 | id)
 #elif defined(SDD1_DMA)
-#define SDD1_VERSION 2
+#define SDD1_VERSION(id) 2
 #else
-#define SDD1_VERSION 1
+#define SDD1_VERSION(id) 1
 #endif
 
 static void state(Cart *c, StateHandler *sh) {
@@ -90,7 +90,7 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
 const CartDevice *sdd1_board(const uint8_t *h, unsigned offset, unsigned length) {
     if (offset != 0x7fc0 || h[0x15] != 0x32 || h[0x3d] < 0x80 ||
         (h[0x1c] ^ h[0x1e]) != 255 || (h[0x1d] ^ h[0x1f]) != 255) return NULL;
-#define BOARD(id, ram) { .mapper = 9, .model = id, .version = SDD1_VERSION, .bytes = sizeof(Sdd1), \
+#define BOARD(id, ram) { .mapper = 9, .model = id, .version = SDD1_VERSION(id), .bytes = sizeof(Sdd1), \
     .ramBytes = ram, .battery = (ram != 0), .reset = reset, .sync = sync_board, \
     .read = read_board, .write = write_board, .state = state }
     static const CartDevice small = BOARD(1, 0), large = BOARD(2, 8192);

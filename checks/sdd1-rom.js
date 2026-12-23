@@ -79,3 +79,20 @@ export function mapProgram(pal, large) {
   })
   return {rom, expected}
 }
+
+export function storageRom(pal, large) {
+  const rom = host(pal,large,({code,dest,write,channel})=>{
+    write(0x6000,0x5a)
+    write(0x7fff,0xa5)
+    dest(0x10000)
+    channel(1,0xc80000,17)
+    write(0x4800,2)
+    write(0x4801,2)
+    write(0x420b,2)
+    code.push(0x4c,0,0x80)
+  })
+  rom.copy(rom,0x100,0,0x100)
+  rom.set([0,0x81],0x7ffc)
+  rom.set(cartridge().subarray(0,0x100))
+  return rom
+}

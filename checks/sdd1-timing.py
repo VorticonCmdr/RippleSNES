@@ -9,7 +9,7 @@ from compatibility import ROOT, prepare
 with TemporaryDirectory() as tmp:
     patches = ['g20-pointing', 'g22-mouse', 'g14-snapshots', 'g26-devices', 'g27-board',
                'g44-cpu', 'g34-wait', 'g32-region', 'g45-bus', 'g46-vectors', 'g49-characters',
-               'g61-header', 'g63-sdd1-dma']
+               'g61-header', 'g63-sdd1-dma', 'g66-state-words']
     core, flags = prepare(Path(tmp), True, True, shortcuts=True, mapped_reads=True,
                           extra_patches=patches)
     flags += ['-D' + flag for flag in (
@@ -17,7 +17,7 @@ with TemporaryDirectory() as tmp:
         'SA1_CHARS SA1_FAST_BUS CART_DEVICES SDD1_BOARD SDD1_DMA SDD1_STREAM').split()]
     binary = Path(tmp) / 'check'
     sources = ['expansion', 'sa1', 'sa1_cpu', 'sa1_irq', 'sa1_timing', 'sa1_math',
-               'sa1_dma', 'sa1_chars', 'sdd1', 'sdd1_decode', 'sdd1_dma']
+               'sa1_dma', 'sa1_chars', 'sdd1', 'sdd1_decode', 'sdd1_dma', 'sdd1_state']
     subprocess.run([os.environ.get('CC', 'cc'), '-O1', '-I', ROOT / 'core', '-I', core,
                     '-fsanitize=address,undefined', '-fno-sanitize-recover=all', *flags,
                     ROOT / 'checks/sdd1-timing.c', *(ROOT / f'core/{n}.c' for n in sources),
