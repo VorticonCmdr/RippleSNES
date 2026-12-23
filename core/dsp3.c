@@ -15,7 +15,7 @@ static uint8_t sample(unsigned tag, unsigned address, uint8_t value) {
 #endif
 
 #if DSP3_STAGE == 115
-typedef struct { uint16_t data, status; } Dsp3;
+typedef struct { uint16_t data, status, phase; } Dsp3;
 static uint8_t transfer(Cart *c, bool write, uint8_t v) {
     (void)c;
     return write ? v : 128;
@@ -58,7 +58,7 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
     if (b>=32 && b<64 && a>=0x8000 && a<0xc000) {
 #if DSP3_STAGE == 115 || DSP3_STAGE == 122
         Dsp3 *d=c->deviceState;
-        sample(d->status==0x84 ? 3 : 1,(bank<<16)|a,v);
+        sample(!d->phase && d->status==0x84 ? 3 : 1,(bank<<16)|a,v);
 #endif
         transfer(c,true,v);
     }

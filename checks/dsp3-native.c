@@ -31,6 +31,29 @@ static void check(bool pal, bool batch) {
         assert(snes_read(s,(b<<16)|0xbfff)==128);
         assert(snes_read(s,(b<<16)|0xc000)==132);
     }
+#if DSP3_STAGE >= 116
+    unsigned data=0x208000, status=0xbfc000;
+    for (unsigned reset=0;reset<2;reset++) {
+        snes_write(s,data,15);
+        uint64_t due=s->cycles+8;
+        assert(s->cartEvent==due && !snes_read(s,status));
+        snes_runCycles(s,6);
+        snes_write(s,data,1);
+        assert(snes_read(s,data)==15 && !snes_read(s,status));
+        if (reset) cart_reset(s->cart);
+        snes_runCycles(s,2);
+        assert(s->cycles==due && snes_read(s,status)==(reset?132:128));
+        if (reset) continue;
+        snes_runCycles(s,2);
+        snes_write(s,data,42);
+        assert(snes_read(s,status)==144);
+        snes_write(s,data+1,0);
+        snes_runCycles(s,8);
+        assert(snes_read(s,data)==0 && snes_read(s,data)==0);
+        snes_runCycles(s,8);
+        assert(snes_read(s,status)==132);
+    }
+#endif
     assert(s->cartEvent==UINT64_MAX && !s->cart->irq);
     printf("DSP-3 PAL=%u batch=%u clocks passed\n",pal,batch);
     snes_free(s);
