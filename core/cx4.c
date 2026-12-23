@@ -2,6 +2,12 @@
 #include "cx4.h"
 #include <stddef.h>
 
+#ifdef CX4_CPU
+#define CX4_VERSION 0x200
+#else
+#define CX4_VERSION 0x100
+#endif
+
 static void reset(Cart *c) {
     *(Cx4 *)c->deviceState = (Cx4){ .io = { [0x10] = 0x33, [0x12] = 1 } };
 }
@@ -14,6 +20,9 @@ static void sync_board(Cart *c, uint64_t now) {
 
 static void state(Cart *c, StateHandler *sh) {
     Cx4 *d = c->deviceState;
+#ifdef CX4_CPU
+    cx4_cpu_state(&d->cpu, sh);
+#endif
     sh_handleByteArray(sh, d->ram, sizeof d->ram);
     sh_handleByteArray(sh, d->io, sizeof d->io);
     sh_handleByteArray(sh, d->vectors, sizeof d->vectors);
@@ -58,6 +67,13 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t value) {
             case 0xf50: value &= 0x77; break;
         }
         d->io[a - 0xf40] = value;
+#ifdef CX4_CPU
+        if (a == 0xf4f && !d->cpu.running) {
+            d->cpu.pb = d->io[13] | ((d->io[14] & 127) << 8);
+            d->cpu.pc = value;
+            d->cpu.running = true;
+        }
+#endif
     } else if (a >= 0xf60 && a < 0xf80) {
         d->vectors[a - 0xf60] = value;
     } else if (a >= 0xf80 && (a & 63) < sizeof d->gpr) {
@@ -72,7 +88,7 @@ const CartDevice *cx4_board(const uint8_t *h, unsigned offset, unsigned length) 
     if ((h[0x1c] ^ h[0x1e]) != 0xff || (h[0x1d] ^ h[0x1f]) != 0xff) return NULL;
     // Both layouts expand to 2 MiB with the same board signature. Encode
     // the wiring in the state version so they cannot restore each other.
-#define BOARD(kind) { .mapper = 8, .model = kind, .version = 0x100 | kind, .bytes = sizeof(Cx4), \
+#define BOARD(kind) { .mapper = 8, .model = kind, .version = CX4_VERSION | kind, .bytes = sizeof(Cx4), \
     .reset = reset, .sync = sync_board, .read = read_board, .write = write_board, .state = state }
     static const CartDevice single = BOARD(CX4_SINGLE), split = BOARD(CX4_SPLIT);
 #undef BOARD

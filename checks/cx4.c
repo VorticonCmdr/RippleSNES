@@ -135,6 +135,14 @@ int main(int argc, char **argv) {
     banks(single, false);
     memory(split);
     memory(single);
+#ifdef CX4_CPU
+    extern void check_cx4_cpu(Snes *);
+    check_cx4_cpu(split);
+#endif
+#ifdef REFERENCE
+    extern void check_cx4_reference(void);
+    check_cx4_reference();
+#endif
     snes_free(split);
     snes_free(single);
     puts("PASS CX4 bank edges, ROM selection, mirrors, idle ports and reset");

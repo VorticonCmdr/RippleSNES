@@ -511,10 +511,11 @@ To serve the isolated comparison build, also set
   paths build on the earlier static recompilation experiments. The interpreter
   does not depend on a lifter, translated regions or a game manifest.
 - [ares](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/component/processor/gsu)
-  provided the GSU behavior reference and optional comparison core for G28 through G30.
+  provided the GSU reference for G28 through G30 and the
+  [HG51B reference](g54.md) for CX4 instructions.
   Super FX builds include the [ares notice](../core/ares.license.txt).
 - [Snes9x](https://github.com/snes9xgit/snes9x/tree/e466fef5b122825090097eb78370638d554fd492)
-  is the optional external reference for G31–G34 and G36–G50. It has its own
+  is the optional external reference for G31–G34, G36–G50 and G53. It has its own
   [license](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/LICENSE)
   and is built separately for local tests. No Snes9x code ships in the player.
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their

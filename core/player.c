@@ -12,6 +12,15 @@ int printf(const char *format, ...) {
 
 static Snes *console;
 
+#ifdef CX4_STEP_PROBE
+#include "cx4.h"
+// G54 injects one word with the console clock frozen.
+unsigned step_cx4(unsigned op) {
+    if (!console || console->cart->type != 8) return 0;
+    return cx4_execute(console->cart->deviceState, op);
+}
+#endif
+
 #ifdef SA1_STEP_PROBE
 #include "sa1.h"
 // G44 only. Keep the two CPUs independently controllable in test programs.
