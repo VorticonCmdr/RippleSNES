@@ -2,6 +2,10 @@
 // stdin: a 512 KiB to 5 MiB image followed by one or two little-endian pad masks per frame.
 // fd 3: optional KartTrace, sample count, cropped RGB565 picture and interleaved stereo PCM.
 #include <libretro.h>
+#ifdef GEAR
+#include "league-trace.h"
+LeagueTrace *observe_gear(void);
+#endif
 #ifdef RACE
 #include "league-trace.h"
 LeagueTrace *observe_st010(void);
@@ -155,6 +159,13 @@ int main(int argc, char **argv) {
     memset(work,0,131072);
 #endif
     bool dual = argc == 3 && !strcmp(argv[2], "dual");
+#ifdef GEAR
+    LeagueTrace *gear = observe_gear();
+    uint8_t *work = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+    require(gear && work && retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM)>=131072,"DSP-4 board");
+    memset(work,0,131072);
+    dual = true;
+#endif
     if (scope) {
         retro_set_controller_port_device(1, (1 << 8) | RETRO_DEVICE_LIGHTGUN);
         memset(retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM), 0, 131072);
@@ -190,7 +201,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     unsigned expected = RETRO_REGION_NTSC;
-#ifdef RACE
+#if defined(RACE) || defined(GEAR)
     if (argc == 3 && !strcmp(argv[2], "race-pal")) expected = RETRO_REGION_PAL;
 #endif
     require(rgb565 && clock_set && retro_get_region() == expected &&
@@ -230,7 +241,12 @@ int main(int argc, char **argv) {
             uint8_t *ram = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
             require(fwrite(ram+16, 1, 560, out)==560, "Scope report");
         }
-#ifndef RACE
+#ifdef GEAR
+        gear->reserved[5] = pictures;
+        require(!gear->overflow && fwrite(gear,32+gear->size,1,out)==1 &&
+                fwrite(work,131072,1,out)==1,"DSP-4 trace");
+        gear->size = 0;
+#elif !defined(RACE)
         require(pictures == 1, "expected one callback per frame");
 #endif
 #ifdef DUNGEON

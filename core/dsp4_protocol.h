@@ -159,6 +159,10 @@ static uint8_t take(Cart *c) {
 
 static void put(Cart *c, uint8_t v) {
     Dsp4 *d = c->deviceState;
+#if DSP4_STAGE == 112
+    bool first = d->step == COMMAND && !d->used && !d->length && !d->busy;
+    league_sample(first ? 3 : 1,v);
+#endif
     if (d->busy) return;
     if (d->length) {
         (void)take(c);
