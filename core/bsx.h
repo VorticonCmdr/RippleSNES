@@ -5,6 +5,7 @@
 #include "bsx_flash.h"
 enum { BSX_SIZE=1<<20, BSX_PSRAM=1<<19, BSX_SRAM=32768, BSX_ID=32 };
 typedef struct {
+    uint64_t deadline;
     PackInfo info;
     PackIO io;
     Mcc map;

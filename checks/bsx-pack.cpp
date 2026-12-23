@@ -53,5 +53,28 @@ int main(){
     compare(); put(0x72); compare();
     for(unsigned v:{0x38,0x99}) { put(v); put(0xd0); put(0x72); compare(); }
     put(0x97); put(0); put(0x70); compare(); put(0x50); compare();
+    auto checkArray=[&] {
+        compare(); put(0xff); compare();
+        assert(!memcmp(bytes,chip.memory.data,sizeof bytes));
+    };
+    for(unsigned a:{0,1,65535,65536,1048575}) {
+        put(0x40); put(0x5a,a); checkArray();
+        put(0x10); put(0xff,a); checkArray();
+        put(0xfb); put(0x23,a^1); put(0x45,a); checkArray();
+    }
+    put(0x0c); put(255,0); put(0,65500); checkArray();
+    put(0x20); put(0); put(0x70); compare(); put(0x50);
+    for(unsigned a:{0,0x50000,0xf0000}) {
+        put(0x20); put(0xd0,a);
+        flash_finish(&f,&info,bytes,true);
+        checkArray();
+        put(0x77); put(0xd0,a);
+        chip.writable(false);
+        put(0x10); put(0,a); checkArray();
+        put(0x71); compare(); put(0x50); chip.writable(true);
+    }
+    put(0xa7); put(0xd0);
+    while(f.busy) flash_finish(&f,&info,bytes,true);
+    checkArray();
     printf("%u flash comparisons passed\n",checks);
 }

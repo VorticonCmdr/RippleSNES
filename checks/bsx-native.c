@@ -76,12 +76,41 @@ static void remap(Snes *s) {
     }
     snes_reset(s,true);
 }
+static void erase(Snes *s) {
+    Bsx *d=s->cart->deviceState;
+    d->flash[65535]=71;
+    d->flash[65536]=22;
+    snes_write(s,0xc00000,0x90);
+    assert(snes_read(s,0xc00000)==255);
+    snes_write(s,0x0c5000,128);
+    snes_write(s,0x0d5000,128);
+    snes_write(s,0x0e5000,128);
+    snes_write(s,0xc00000,0x90);
+    assert(snes_read(s,0xc00000)==0xb0);
+    for(unsigned pass=0;pass<2;pass++) {
+        snes_write(s,0xc00000,0x20);
+        snes_write(s,0xc0ffff,0xd0);
+        uint64_t end=s->cartEvent;
+        assert(end==s->cycles+6443182 && !snes_read(s,0xc00000));
+        while(s->cycles<end-2) snes_runCycles(s,2);
+        assert(!snes_read(s,0xc00000) && d->flash[65535]==71);
+        if (!pass) {
+            snes_reset(s,true);
+            assert(s->cartEvent==UINT64_MAX && snes_read(s,0xc0ffff)==71);
+            snes_write(s,0x0c5000,128); snes_write(s,0x0d5000,128); snes_write(s,0x0e5000,128);
+        }
+    }
+    snes_runCycles(s,2);
+    assert(snes_read(s,0xc00000)==128 && d->flash[65535]==255 && d->flash[65536]==22);
+    assert(s->cartEvent==UINT64_MAX);
+}
 int main(void) {
     for(int i=0;i<2;i++) {
         fast=i;
         Snes *s=machine();
         boot(s);
         remap(s);
+        erase(s);
         snes_free(s);
         printf("BS-X clock mode %d passed\n",i);
     }

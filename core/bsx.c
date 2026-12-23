@@ -7,9 +7,19 @@ static void reset_board(Cart *c) {
     Bsx *d=c->deviceState;
     d->io=(PackIO){.locks=65535};
     d->map=(Mcc){MCC_RESET,MCC_RESET};
+    d->deadline=UINT64_MAX;
     cart_schedule(c,UINT64_MAX);
 }
-static void sync_board(Cart *c,uint64_t now) { (void)c; (void)now; }
+// 300 ms per block in the reference, rounded to the next NTSC tick pair.
+enum { ERASE_CLOCKS=6443182 };
+static void sync_board(Cart *c,uint64_t now) {
+    Bsx *d=c->deviceState;
+    while (d->io.busy && now>=d->deadline) {
+        flash_finish(&d->io,&d->info,d->flash,d->map.active&8192);
+        d->deadline=d->io.busy?d->deadline+ERASE_CLOCKS:UINT64_MAX;
+        cart_schedule(c,d->deadline);
+    }
+}
 static uint8_t read_board(Cart *c,uint8_t bank,uint16_t a) {
     Bsx *d=c->deviceState;
     Window w=mcc_window(d->map.active,((unsigned)bank<<16)|a);
@@ -29,6 +39,10 @@ static void write_board(Cart *c,uint8_t bank,uint16_t a,uint8_t v) {
     case MCC_PACK:
         if (d->inserted && (d->map.active&4096))
             flash_write(&d->io,&d->info,d->flash,w.offset,v,d->map.active&8192);
+        if (d->io.busy && d->deadline==UINT64_MAX) {
+            d->deadline=c->snes->cycles+ERASE_CLOCKS;
+            cart_schedule(c,d->deadline);
+        }
         break;
     case MCC_PORT: mcc_write(&d->map,w.offset,v); break;
     case MCC_SAVE: c->ram[w.offset]=v; break;
