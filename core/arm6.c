@@ -301,3 +301,14 @@ bool arm6_tick(Arm6 *a, St018Bus *bus) {
     execute(a,a->op);
     return !a->pending && !a->idle;
 }
+
+bool arm6_valid(const Arm6 *a) {
+    if ((a->cpsr & ~0xf00000dfu) || (!bank(a->cpsr) && (a->cpsr&31)!=USER) ||
+        a->fill>2 || (a->r[15]&3) || a->idle>5 || a->pending>BLOCK ||
+        (a->pending && (a->idle || a->fill!=2)) || a->mask>65535) return false;
+    if (a->pending==BLOCK) return a->mask && (a->op>>25&7)==4;
+    if (a->mask) return false;
+    if (a->pending==SINGLE) return (a->op>>26&3)==1;
+    if (a->pending) return (a->op&0x0fb00ff0)==0x01000090;
+    return true;
+}

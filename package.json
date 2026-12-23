@@ -214,6 +214,8 @@
     "g115:retail": "node checks/gx-first.js",
     "g116:reference": "python3 checks/dsp3-reference.py",
     "g132:check": "node --test checks/st011-clock.js checks/st011-system.js",
+    "g140:build": "python3 build.py --g140",
+    "g140:check": "RIPPLE_ST018=140 node --test checks/st018-clock.js checks/st018-firmware.js && python3 checks/spc7110-native.py 140",
     "g136:build": "python3 build.py --g136",
     "g136:check": "node --test checks/st018-firmware.js",
     "st018:reference": "python3 checks/st018-reference.py",

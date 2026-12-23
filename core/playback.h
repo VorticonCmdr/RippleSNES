@@ -1,3 +1,6 @@
+#if ST018_STAGE >= 140
+#include "st018.h"
+#endif
 #if ST011_STAGE >= 130
 #include "st011.h"
 #endif
@@ -207,6 +210,9 @@ static bool restore(unsigned length) {
 #endif
 #if ST011_STAGE >= 130
     if (console->cart->type == 17 && !st011_valid_state(input,lake_size,console->cart)) return false;
+#endif
+#if ST018_STAGE >= 140
+    if (console->cart->type == 18 && !st018_valid_state(input,lake_size,console->cart)) return false;
 #endif
     if (!snes_loadState(console, input, lake_size)) return false;
     extra_state(extra, true);

@@ -9,6 +9,7 @@ typedef struct {
     uint64_t last;
     uint32_t phase;
 } St018;
+bool st018_valid_state(const uint8_t *, unsigned, const Cart *);
 #endif
 const CartDevice *st018_board(const uint8_t *, unsigned, unsigned);
 #endif

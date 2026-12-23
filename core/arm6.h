@@ -11,6 +11,7 @@ typedef struct {
     uint32_t pending, idle, address, mask, value, end;
 } Arm6;
 
+bool arm6_valid(const Arm6 *);
 void arm6_reset(Arm6 *);
 bool arm6_tick(Arm6 *, St018Bus *);
 #endif
