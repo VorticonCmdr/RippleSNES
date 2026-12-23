@@ -107,6 +107,8 @@ saves. The 6 MiB board has generated coverage only.
 [G67](g67.md) maps S-DD1 ROM pages directly. Fight throughput rose
 37–49% over G66 on desktop and 82% in an Android emulator. The
 local player is on G67. GitHub Pages remains on G25.
+The [SPC7110 roadmap](#spc7110-roadmap) is next. G68–G76 cover
+both cartridge variants, including the optional real-time clock.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -412,7 +414,60 @@ reads. G61–G65 used isolated scalar and SIMD builds while the local
 player stayed on G60. The vendor snapshot remains unchanged.
 Publication requires a separate decision.
 
-After S-DD1, revisit the [remaining expansion families](g12.md#expansion-board-decisions).
+## SPC7110 roadmap
+
+**Planned for G68–G76.** Start with generated cartridges for both
+variants. The [loader](../web/loader.js) already names both header
+types. The [cartridge registry](../core/expansion.c) still rejects them.
+Use the winning HiROM header, original payload length and verified
+program ROM, data ROM and SRAM layout for admission. Keep game names
+and digests in the replay harness.
+
+| Mode / type | Hardware | Retail replay targets when available |
+| --- | --- | --- |
+| `$3A / $F5` | SPC7110 without a clock | Super Power League 4 first, then Momotaro Dentetsu Happy |
+| `$3A / $F9` | SPC7110 with Epson RTC-4513 | Far East of Eden Zero (Tengai Makyou Zero) |
+
+Reuse the [cartridge bus](g26.md), [DMA timing tests](g64.md) and
+[state validation approach](g66.md). SPC7110 needs its own decoder.
+CPU and DMA reads at `$4800` and its bank `$50` alias consume the same
+output stream. Keep S-DD1 channel selection specific to S-DD1. The
+SNES DMA controller retains transfer order, destination writes and
+console timing. Keep cartridge firmware and graphics packs out of
+the player.
+
+Use the [SPC7110 register notes](https://wiki.superfamicom.org/spc7110)
+and compare generated traces with the pinned ares
+[SPC7110](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/sfc/coprocessor/spc7110)
+and [Epson RTC](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/sfc/coprocessor/epsonrtc)
+implementations. Use [pinned Snes9x](g31.md#repeat-the-checks) for
+independent gameplay comparisons. Record disagreements about register
+side effects, invalid modes and timing pending hardware traces.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| G68 · Cartridge detection and memory mapping | Probe both headers. Separate program ROM and data ROM, map the three selectable windows at `$D0–FF` and implement SRAM and mapping controls at `$4830–34`. | Check mirrors, bank boundaries, missing pages, SRAM protection, reset, invalid headers and cartridge swaps. Confirm G67 still rejects both variants. |
+| G69 · Data ports and address generation | Implement `$4810–1A`, including the 24-bit pointer, adjustment, increment and control modes. | Compare bytes and register values after each access. Cover partial writes in both orders, signed steps, wrapping and differences between `$4810` and `$481A`. |
+| G70 · Arithmetic unit | Implement signed and unsigned 16 × 16 multiplication and 32 ÷ 16 division at `$4820–2F`. Model completion on the shared clock. | Check product, quotient, remainder and status before and after completion. Exercise zero divisors, signed overflow, reset and overlapping requests. |
+| G71 · Streaming decompression | Build a standalone decoder with bounded input, adaptive contexts and 1, 2 and 4 bits per pixel output. Preserve partially emitted tiles. | Match independent byte vectors for all three modes. Test tile boundaries, uneven reads, restart, truncated input and reserved mode 3. |
+| G72 · Bus integration and timing | Connect table lookup, seek, stride, count and status at `$4800–0C`. Route CPU and DMA reads through the same decoder and guard mapped reads and DMA spans. | Interleave port and bank reads. Compare WRAM and VRAM bytes, counters, stalls and event order with shortcuts on and off through refresh, IRQ, HDMA and cancellation. |
+| G73 · Real-time clock | Implement the optional Epson clock at `$4840–42`. Separate calendar state and serial access from the host time source. | Check initialization, read and write sequences, status, stop and resume, leap days, year rollover and power cycles. Verify the clock-free board exposes no RTC state. |
+| G74 · System integration | Replay startup, scene loading and interactive gameplay on both variants as local cartridges become available. Exercise calendar setup and a timed event on the RTC board. | Compare requests, decoded bytes, pictures, PCM, timing and input response with pinned references. Trace first differences and record coverage by revision and region. |
+| G75 · Persistence and compatibility | Version and validate mapper, arithmetic, decoder and optional clock state. Enable verified layouts experimentally in the local player with diagnostics and battery controls. | Restore mid-command, mid-tile and mid-calendar access across scalar and SIMD. Reject corrupt and mismatched saves. Check prediction, rewind, SRAM and RTC isolation, replacement and other boards in Chrome, Firefox and WebKit. |
+| G76 · Profiling and optimization | Measure loading and steady gameplay separately. Profile ROM mapping, data ports, decompression and DMA on desktop and mobile. Optimize measured bottlenecks. | Repeat byte and frame comparisons. Report latency, worst frames, mean, p95, presentation, audio, size and memory against G75. Use G67 controls for existing boards and retain G25 for ordinary cartridges. |
+
+For G73, supply an explicit initial time and advance the calendar
+from emulated time during play. Apply elapsed wall time once when
+opening a battery save. Restoring a snapshot, rewinding, predicting
+a frame or replaying recorded input must reproduce the saved timeline.
+Test with a fixed clock and keep host time outside the Wasm core.
+
+Use isolated scalar and SIMD probes through G74. Keep the local
+player on G67 until G75. Report generated coverage separately from
+retail replays. Leave unverified layouts disabled and the vendor
+snapshot unchanged. Publication requires a separate decision.
+
+After SPC7110, revisit the [remaining expansion families](g12.md#expansion-board-decisions).
 Revisit dynamic compilation only if profiles justify it.
 
 ## Measurement policy
