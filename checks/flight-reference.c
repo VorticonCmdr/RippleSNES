@@ -73,7 +73,8 @@ int main(int argc, char **argv) {
     static uint8_t rom[4 << 20];
     bool ports = argc == 3 && (!strcmp(argv[2], "ntsc") || !strcmp(argv[2], "pal"));
     size_t size = argc >= 2 ? strtoul(argv[1], NULL, 10) : 1 << 20;
-    require(size == (1 << 19) || size == (1 << 20) || size == (2 << 20) || size == sizeof rom, "ROM size");
+    require(size == (1 << 19) || size == (1 << 20) || size == 0x180000 ||
+            size == (2 << 20) || size == sizeof rom, "ROM size");
     FILE *out = fdopen(3, "wb");
     require(out && fread(rom, 1, size, stdin) == size, "ROM input");
     retro_set_environment(environment);

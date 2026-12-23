@@ -1,0 +1,82 @@
+// G53 host-side probe. Mapping choices and hardware references in docs/g53.md.
+#include "cx4.h"
+#include <stddef.h>
+
+static void reset(Cart *c) {
+    *(Cx4 *)c->deviceState = (Cx4){ .io = { [0x10] = 0x33, [0x12] = 1 } };
+}
+
+static void sync_board(Cart *c, uint64_t now) {
+    // No instruction, DMA or cache clock in the board probe.
+    (void)c;
+    (void)now;
+}
+
+static void state(Cart *c, StateHandler *sh) {
+    Cx4 *d = c->deviceState;
+    sh_handleByteArray(sh, d->ram, sizeof d->ram);
+    sh_handleByteArray(sh, d->io, sizeof d->io);
+    sh_handleByteArray(sh, d->vectors, sizeof d->vectors);
+    sh_handleByteArray(sh, d->gpr, sizeof d->gpr);
+}
+
+static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
+    const Cx4 *d = c->deviceState;
+    if (bank >= 0x70 && bank <= 0x77 && a < 0x8000) return 0; // no SRAM
+    if ((bank & 0x40) || a < 0x6000) return c->snes->openBus;
+    if (a >= 0x8000) {
+        unsigned offset = ((bank & 63u) << 15) | (a & 0x7fff);
+        // In single-chip mode only CE1 is asserted. The split board's
+        // first ROM ignores A20. LakeSnes already mirrors its 512 KiB tail.
+        if (d->io[0x12]) {
+            if (c->device->model == CX4_SPLIT) offset &= 0xfffff;
+        } else if (c->device->model == CX4_SINGLE && offset >= 0x100000) {
+            return c->snes->openBus; // no second chip installed
+        }
+        return c->rom[offset];
+    }
+    a &= 0xfff;
+    if (a < 0xc00) return d->ram[a];
+    if (a >= 0xf40 && a <= 0xf52) return d->io[a - 0xf40];
+    if (a >= 0xf60 && a < 0xf80) return d->vectors[a - 0xf60];
+    if (a >= 0xf80 && (a & 63) < sizeof d->gpr) return d->gpr[a & 63];
+    return 0; // idle status and unused ports
+}
+
+static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t value) {
+    if ((bank & 0x40) || a < 0x6000 || a >= 0x8000) return;
+    Cx4 *d = c->deviceState;
+    a &= 0xfff;
+    if (a < 0xc00) {
+        d->ram[a] = value;
+    } else if (a >= 0xf40 && a <= 0xf52) {
+        // DMA bank, cache select and start PC latch without triggering work.
+        switch (a) {
+            case 0xf48: case 0xf51: case 0xf52: value &= 1; break;
+            case 0xf4c: value &= 3; break;
+            case 0xf4e: value &= 0x7f; break;
+            case 0xf50: value &= 0x77; break;
+        }
+        d->io[a - 0xf40] = value;
+    } else if (a >= 0xf60 && a < 0xf80) {
+        d->vectors[a - 0xf60] = value;
+    } else if (a >= 0xf80 && (a & 63) < sizeof d->gpr) {
+        d->gpr[a & 63] = value;
+    }
+}
+
+const CartDevice *cx4_board(const uint8_t *h, unsigned offset, unsigned length) {
+    if (offset != 0x7fc0 || h[0x15] != 0x20 || h[0x16] != 0xf3 || h[0x17] != 11 ||
+        h[0x18] || h[0x1a] != 0x33 || h[-3] || h[-1] != 0x10 || h[0x3d] < 0x80)
+        return NULL;
+    if ((h[0x1c] ^ h[0x1e]) != 0xff || (h[0x1d] ^ h[0x1f]) != 0xff) return NULL;
+    // Both layouts expand to 2 MiB with the same board signature. Encode
+    // the wiring in the state version so they cannot restore each other.
+#define BOARD(kind) { .mapper = 8, .model = kind, .version = 0x100 | kind, .bytes = sizeof(Cx4), \
+    .reset = reset, .sync = sync_board, .read = read_board, .write = write_board, .state = state }
+    static const CartDevice single = BOARD(CX4_SINGLE), split = BOARD(CX4_SPLIT);
+#undef BOARD
+    if (length == 0x180000) return &split;
+    if (length == 0x200000) return &single;
+    return NULL;
+}

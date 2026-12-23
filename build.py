@@ -42,7 +42,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           dsp1=False, dsp1_protocol=False, dsp1_math=False, dsp1_transforms=False, dsp1_projection=False,
           dsp1_sync_row=False, dsp1_trace=False, dsp1_rom_pages=False, sa1=False, sa1_cpu=False, sa1_step=False,
           sa1_timing=False, sa1_irq=False, sa1_math=False, sa1_dma=False, sa1_chars=False,
-          sa1_trace=False, sa1_player=False, sa1_fast=False,
+          sa1_trace=False, sa1_player=False, sa1_fast=False, cx4=False,
           line_probe=None, symbols=None,
           trials=(), prepare_sources=None):
     events = events or 'events' in timing
@@ -236,6 +236,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.extend(['-DDSP1_ROM_PAGES', '-DGSU_DIRECT_SYNC'])
         if dsp1_sync_row:
             sources.append('-DDSP1_SYNC_ROW')
+        if cx4:
+            sources.extend(['-DCX4_BOARD', ROOT / 'core/cx4.c'])
         if sa1:
             sources.extend(['-DSA1_BOARD', ROOT / 'core/sa1.c'])
         if sa1_cpu:
@@ -334,7 +336,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   sa1=version >= 43, sa1_cpu=version >= 44, sa1_step=version == 44,
                   sa1_timing=version >= 45, sa1_irq=version >= 46, sa1_math=version >= 47, sa1_dma=version >= 48,
                   sa1_chars=version >= 49, sa1_trace=version == 50, sa1_player=version >= 51,
-                  sa1_fast=version >= 52,
+                  sa1_fast=version >= 52, cx4=version >= 53,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -443,6 +445,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g53', action='store_true', help='build the CX4 host probe and G52 controls')
     parser.add_argument('--g52', action='store_true', help='build the player with faster SA-1 bus access')
     parser.add_argument('--g52-pair', action='store_true', help='build G25, G42, G51 and G52 benchmark modules')
     parser.add_argument('--g51', action='store_true', help='build the player with experimental SA-1 support')
@@ -515,7 +518,7 @@ if __name__ == '__main__':
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
     players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52) if getattr(args, f'g{n}_pair')]
-    probes = [n for n in (35, 36, 37, 38, 39, 40, 43, 44, 45, 46, 47, 48, 49, 50) if getattr(args, f'g{n}')]
+    probes = [n for n in (35, 36, 37, 38, 39, 40, 43, 44, 45, 46, 47, 48, 49, 50, 53) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')
@@ -527,7 +530,7 @@ if __name__ == '__main__':
     if probes:
         # No playable site or browser save storage for an incomplete device.
         milestone = probes[0]
-        baseline = 42 if milestone >= 43 else 34
+        baseline = 52 if milestone >= 53 else 42 if milestone >= 43 else 34
         for version, name in [(baseline, f'g{baseline}'), (milestone, 'probe')]:
             out = ROOT / f'build/g{milestone}' / name
             out.mkdir(parents=True, exist_ok=True)

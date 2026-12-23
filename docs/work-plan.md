@@ -74,8 +74,10 @@ jumping first affect the picture one frame later than in Snes9x.
 [G51](g51.md) enables experimental SA-1 in the local player with
 cross-build saves, battery storage, rewind and prediction.
 [G52](g52.md) improves Kirby gameplay throughput by 7–14% across
-three desktop engines. Conversion results vary by engine. GitHub
-Pages remains on G25.
+three desktop engines. Conversion results vary by engine.
+[G53](g53.md) starts the [CX4 roadmap](#cx4-roadmap) with an isolated
+host memory probe. Mega Man X2 requests its first program on frame 62.
+The local player remains on G52 and GitHub Pages remains on G25.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -297,7 +299,42 @@ with G42 controls. Keep the vendor snapshot unchanged.
 
 An emulator comparison establishes regression evidence. Use hardware
 measurements to resolve timing and protection questions. Publication
-remains a separate decision. Follow SA-1 with CX4 and S-DD1, then the
+remains a separate decision.
+
+## CX4 roadmap
+
+Implement Capcom's CX4 at the instruction level. The SNES writes a
+program base, page and starting PC. The chip executes 16-bit words
+from the cartridge through two cache pages. This lets generated programs
+exercise the same processor as the games, including unfamiliar entry
+points. Generate the 1,024 internal 24-bit constants from the
+[Fullsnes formulas](https://patrickjohnston.org/ASM/ROM%20data/snestek.htm)
+and verify the result independently. Keep game code and firmware dumps
+out of the project.
+
+Start with the [two-ROM](https://snescentral.com/pcbboards.php?chip=SHVC-2DC0N-01)
+and [single-ROM](https://snescentral.com/pcbboards.php?chip=SHVC-1DC0N-01)
+LoROM boards. Use [ikari_01's hardware observations](https://forums.nesdev.org/viewtopic.php?t=14647)
+for cache, bus, timing and interrupt tests. Track uncertainties from
+[G12](g12.md#expansion-board-decisions) explicitly. Snes9x can check
+host-visible results of known commands. Use instruction traces or
+hardware observations for internal behavior and cycle counts.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| [G53 · Board and host memory map](g53.md) | Add an isolated probe for header detection, ROM selection, shared RAM, register aliases, vectors and idle status. Capture the first host request without running the chip. | Exercise both sizes and regions, host DMA, reset, invalid loads, snapshots and swaps. Trace local Mega Man X2 startup. Verify G52 rejection and existing cartridge behavior. |
+| G54 · Instruction interpreter | Implement the register file, 24-bit ALU, flags, multiplier, shifts, branches, calls and internal RAM in isolation. | Step generated programs through signed limits, flag changes, stack wrap, byte lanes, skips, STOP and reset. Compare registers and control flow with independent vectors. |
+| G55 · Data ROM and program cache | Verify the constant table, implement table reads and fetch code through two tagged 512-byte pages. Handle explicit loads, locks, misses, page rollover and returns. | Check all constants against an independent digest, exercise both page boundaries and locked misses, and replay the first local entry in isolation. |
+| G56 · Clock and cartridge bus | Schedule the 20 MHz processor on the console clock. Model cache fills, pending reads and writes, wait states, bus ownership and vector substitution. | Check measured instruction and transfer costs, early reads, CPU and SNES DMA contention, single-step versus batched runs and drift in both regions. |
+| G57 · DMA, suspension and IRQ | Implement CX4 transfers and invalid routes, timed and indefinite suspension, resume, stop, pending status and IRQ acknowledgement. | Check byte order, lengths, simultaneous events, interrupt masking, reset and restoration during transfers. Compare command outputs and host polling traces. |
+| G58 · System integration | Replay Mega Man X2 from cold boot through responsive gameplay and visible CX4 effects. Add X3 when available. | Compare input response, frames, PCM, commands and shared RAM with a pinned reference. Trace the first divergence. Report untested titles and regions. |
+| G59 · Persistence and compatibility | Validate versioned snapshots, prediction, rewind, browser storage, diagnostics and cartridge replacement. Enable verified layouts in the local player. | Restore pending work across scalar and SIMD, reject corrupt and mismatched states, verify no battery allocation and rerun other families across browsers. |
+| G60 · Profiling and optimization | Measure gameplay, cache fills, transfers and interpreter costs on desktop and mobile. Optimize measured bottlenecks. | Repeat correctness checks and report paired timings, size, memory, presentation and audio with G52 controls and the G25 ordinary baseline. |
+
+Keep the player on G52 through G58. Use generated tests in both Wasm
+builds and keep local cartridge identities in the harness. Preserve
+the vendor snapshot. Publication requires a separate decision.
+Follow CX4 with S-DD1, then the
 [remaining expansion families](g12.md#expansion-board-decisions).
 Revisit dynamic compilation only if profiles justify it.
 

@@ -1,0 +1,142 @@
+#include "cx4.h"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+static Snes *board(unsigned length) {
+    uint8_t *rom = calloc(1, length);
+    for (unsigned i = 0; i < length / 32768; ++i) {
+        rom[i * 32768] = i;
+        rom[i * 32768 + 32767] = i + 128;
+    }
+    uint8_t *h = rom + 0x7fc0;
+    h[-1] = 0x10;
+    h[0x15] = 0x20;
+    h[0x16] = 0xf3;
+    h[0x17] = 11;
+    h[0x1a] = 0x33;
+    h[0x1c] = h[0x1d] = 0xff;
+    h[0x3d] = 0x80;
+    Snes *s = snes_init();
+    assert(snes_loadRom(s, rom, length) && s->cart->type == 8);
+    free(rom);
+    return s;
+}
+
+static void banks(Snes *s, bool split) {
+    assert(!s->cart->ramSize && !s->cart->device->battery);
+    assert(snes_cpuRead(s, 0x7f52) == 1);
+    for (unsigned mode = 0; mode <= 1; ++mode) {
+        snes_cpuWrite(s, 0xbf7f52, mode);
+        for (unsigned i = 0; i < 64; ++i) {
+            unsigned a = (i << 16) | 0x8000;
+            unsigned page = i;
+            if (split && i >= 32) page = mode ? i - 32 : 32 + i % 16;
+            for (unsigned mirror = 0; mirror <= 0x800000; mirror += 0x800000) {
+                snes_cpuWrite(s, a + mirror, 99);
+                if (!split && !mode && i >= 32) {
+                    assert(snes_cpuRead(s, a + mirror) == 99);
+                } else {
+                    assert(snes_cpuRead(s, a + mirror) == page);
+                    assert(snes_cpuRead(s, a + mirror + 32767) == page + 128);
+                }
+            }
+        }
+    }
+    for (unsigned i = 0x70; i < 0x78; ++i) {
+        snes_cpuWrite(s, i << 16, 0x12);
+        assert(!snes_cpuRead(s, i << 16) && !snes_cpuRead(s, (i << 16) | 0x7fff));
+    }
+    unsigned gaps[] = {0x005fff, 0x406000, 0x408000, 0x6fffff, 0x708000, 0xc07f52};
+    for (unsigned i = 0; i < sizeof gaps / sizeof *gaps; ++i) {
+        s->openBus = 0x5a;
+        assert(snes_cpuRead(s, gaps[i]) == 0x5a);
+    }
+}
+
+static void memory(Snes *s) {
+    for (unsigned i = 0; i < 3072; ++i) snes_cpuWrite(s, 0x806000 + i, 1 + i % 251);
+    snes_cpuWrite(s, 0x7e6000, 0x77);
+    assert(snes_cpuRead(s, 0x7e6000) == 0x77);
+    for (unsigned i = 0; i < 3072; ++i) assert(snes_cpuRead(s, 0x3f7000 + i) == 1 + i % 251);
+    for (unsigned i = 0; i < 48; ++i) snes_cpuWrite(s, 0x7fc0 + i, i + 10);
+    for (unsigned i = 0; i < 48; ++i) assert(snes_cpuRead(s, 0xbf6f80 + i) == i + 10);
+    for (unsigned i = 0; i < 32; ++i) {
+        snes_cpuWrite(s, 0x6f60 + i, i + 1);
+        assert(snes_cpuRead(s, 0x807f60 + i) == i + 1);
+    }
+    assert(snes_cpuRead(s, 0x00fffd) == 0x80); // idle vectors still come from ROM
+    const uint8_t masks[] = {1,255,255,255,3,255,127,255,0x77,1,1};
+    for (unsigned i = 0; i < sizeof masks; ++i) {
+        snes_cpuWrite(s, 0x7f48 + i, 255);
+        assert(snes_cpuRead(s, 0xbf6f48 + i) == masks[i]);
+    }
+    unsigned holes[] = {0x6c00, 0x7f3f, 0x7f5e, 0x7fb0, 0x7fbf, 0x7ff0, 0x7fff};
+    for (unsigned i = 0; i < sizeof holes / sizeof *holes; ++i) {
+        snes_cpuWrite(s, holes[i], 255);
+        assert(!snes_cpuRead(s, holes[i]));
+    }
+    snes_cpuWrite(s, 0x7f52, 0);
+    snes_reset(s, true);
+    assert(!snes_cpuRead(s, 0x6000) && !snes_cpuRead(s, 0x7f7f) && !snes_cpuRead(s, 0x7faf));
+    assert(snes_cpuRead(s, 0x7f52) == 1 && snes_cpuRead(s, 0x7f50) == 0x33);
+    assert(!s->cart->irq && s->cartEvent == UINT64_MAX);
+}
+
+// Trace only the first write to each trigger in the native test process.
+static const CartDevice *original;
+static unsigned frame, seen, polls;
+static uint8_t trace_read(Cart *c, uint8_t bank, uint16_t a) {
+    if (!(bank & 0x40) && (a | 0x1000) == 0x7f5e) ++polls;
+    return original->read(c, bank, a);
+}
+
+static void trace_write(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
+    original->write(c, bank, a, v);
+    if ((bank & 0x40) || a < 0x6000 || a >= 0x8000) return;
+    unsigned port = a | 0x1000;
+    unsigned bit = port == 0x7f47 ? 1 : port == 0x7f48 ? 2 : port == 0x7f4f ? 4 : 0;
+    if (!bit || (seen & bit)) return;
+    seen |= bit;
+    const uint8_t *io = ((Cx4 *)c->deviceState)->io;
+    unsigned base = io[9] | (io[10] << 8) | (io[11] << 16);
+    unsigned page = io[13] | (io[14] << 8);
+    unsigned entry = (base + (page << 9) + 2 * io[15]) & 0xffffff;
+    printf("Frame %u, clock %llu, $%02X:%04X = $%02X, base $%06X, page $%04X, "
+           "PC $%02X, address $%06X, %u prior status reads\n", frame,
+           (unsigned long long)c->snes->cycles, bank, a, v, base, page, io[15], entry, polls);
+}
+
+static void trace(const char *path) {
+    FILE *f = fopen(path, "rb");
+    assert(f);
+    uint8_t *rom = malloc(0x200200);
+    size_t n = fread(rom, 1, 0x200200, f);
+    assert(fgetc(f) == EOF && !ferror(f));
+    fclose(f);
+    unsigned prefix = n % 32768;
+    Snes *s = snes_init();
+    assert((!prefix || prefix == 512) && snes_loadRom(s, rom + prefix, n - prefix));
+    free(rom);
+    assert(s->cart->type == 8);
+    original = s->cart->device;
+    CartDevice traced = *original;
+    traced.write = trace_write;
+    traced.read = trace_read;
+    s->cart->device = &traced;
+    for (frame = 1; frame <= 180 && !(seen & 4); ++frame) snes_runFrame(s);
+    assert(seen & 4);
+    snes_free(s);
+}
+
+int main(int argc, char **argv) {
+    Snes *split = board(0x180000), *single = board(0x200000);
+    banks(split, true);
+    banks(single, false);
+    memory(split);
+    memory(single);
+    snes_free(split);
+    snes_free(single);
+    puts("PASS CX4 bank edges, ROM selection, mirrors, idle ports and reset");
+    if (argc > 1) trace(argv[1]);
+}
