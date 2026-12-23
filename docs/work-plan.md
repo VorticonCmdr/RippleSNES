@@ -90,6 +90,8 @@ player with cross-build saves, prediction and rewind.
 [G60](g60.md) maps idle CX4 ROM pages and batches waits and cached
 instructions. X2 throughput rose 58–88% over G59 across three desktop
 engines. The local player is on G60. GitHub Pages remains on G25.
+The [S-DD1 roadmap](#s-dd1-roadmap) is next. G61 starts with an
+isolated board probe and the first Street Fighter Alpha 2 DMA request.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -348,8 +350,52 @@ Both Wasm builds have generated coverage. The only retail check uses
 Mega Man X2 USA revision 0. Keep cartridge identities in the harness
 and the vendor snapshot untouched. Add an X3 replay and hardware traces
 when available. Publication requires a separate decision.
-Follow CX4 with S-DD1, then the
-[remaining expansion families](g12.md#expansion-board-decisions).
+
+## S-DD1 roadmap
+
+Implement S-DD1 as a ROM mapper and a streaming decompressor on the
+cartridge bus. Keep the SNES DMA controller responsible for transfer
+order, destination writes and elapsed console time. For a qualifying
+fixed-source transfer, the host keeps reading the same address while
+the decoder advances its own compressed input cursor. Produce one
+output byte per eligible read. Keep all stream state on the cartridge.
+No graphics packs, external firmware or game-specific patches are needed.
+
+Start with the local **Street Fighter Alpha 2 USA revision 0** cartridge
+(4 MiB, no SRAM). Test the **Star Ocean** layout (6 MiB, 8 KiB of
+battery-backed SRAM) with generated cartridges. Add a retail replay
+when a local copy is available. Use the original payload length and
+winning header for board selection. Keep digests in the replay harness.
+
+Use [Fullsnes](https://patrickjohnston.org/ASM/ROM%20data/snestek.htm)
+for the board and register overview, [Near's hardware observations](https://forums.nesdev.org/viewtopic.php?t=14156)
+for mirrors and register readback, and [Andreas Naive's algorithm description](https://wiki.superfamicom.org/s-dd1)
+for the decoder. Compare generated streams with
+[pinned ares](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/sfc/coprocessor/sdd1)
+and gameplay with [pinned Snes9x](g31.md#repeat-the-checks).
+[Snes9x decodes a block up front](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/dma.cpp#L127-L158).
+Use hardware traces to resolve disputed channel, boundary and timing
+behavior. Document any assumptions that remain.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| G61 · Board and host memory map | Probe mode `$32`, types `$43` and `$45`. Map the boot ROM, SRAM aliases, channel masks at `$4800–01` and four 1 MiB ROM windows at `$C0–FF` selected by `$4804–07`. Trace the first armed transfer without decoding it. | Check both layouts and regions, reset, register masks and mirrors, unmapped reads, invalid headers, swaps and ordinary DMA. Record the local channel, source, bank selection, destination and count. Confirm G60 still rejects S-DD1. |
+| G62 · Streaming decompressor | Build a standalone decoder with a bounded input reader, eight Golomb bit generators, adaptive probability states, context histories and planar or packed byte output. | Compare all 16 header combinations against independent vectors. Cover codeword boundaries, long runs, odd lengths, pending byte pairs, restart and chunked reads. Decode the first local stream in isolation. |
+| G63 · DMA channel selection | Observe writes to `$43x2–6` for all eight channels and trace launches at `$420B`. Match the programmed source and count with both enable masks. Separate the cartridge latches from live DMA counters. | Trace fixed, incrementing, decrementing and reverse transfers, CPU reads, HDMA, overlapping sources and multiple armed channels. Check rearming, completion flags and a zero count of 65,536 bytes. |
+| G64 · Bus integration and timing | Feed decoded bytes into the existing DMA byte path. Resolve compressed input through the current ROM map. Guard direct page reads and DMA spans against bypassing active streams. | Compare destination bytes in WRAM and VRAM, CPU stalls and event order with and without shortcuts. Exercise bank and window crossings, refresh, HDMA interruption, cancellation and reset. Verify unaffected transfers against G60. |
+| G65 · System integration | Replay Street Fighter Alpha 2 through startup, character selection, the loading transition and a playable fight. Exercise movement and attacks. Add Star Ocean startup and gameplay when available. | Compare decompressed bytes, DMA requests, pictures, PCM, timing and input response with pinned references. Trace the first mismatch back to a source read or console event. Report coverage by revision and region. |
+| G66 · Persistence and compatibility | Version mapper, channel and decoder state. Validate before restore. Enable only verified layouts in the local player with board diagnostics and the appropriate battery controls. | Restore partially consumed streams in the harness and frame saves across scalar and SIMD. Reject corrupt and mismatched saves. Check rewind, prediction, browser storage, SRAM isolation, replacement and other boards in Chrome, Firefox and WebKit. |
+| G67 · Profiling and optimization | Measure scene loads separately from steady gameplay. Profile ROM mapping, decompression and DMA on desktop and mobile. Optimize only measured bottlenecks. | Repeat byte and frame comparisons. Report load latency, worst frames, mean and p95, presentation, audio, size and memory against G66. Use G60 controls for existing boards and retain G25 for ordinary cartridges. |
+
+The [G26 bus patch](../patches/g26-devices.patch) returns after writes
+to the console DMA registers. G63 needs an explicit way for S-DD1 to
+observe them without delivering the write twice. Start G64 with the
+[DMA span shortcut](../core/dma_span.h) disabled for affected reads.
+Keep the vendor snapshot unchanged and use isolated scalar and SIMD
+builds through G65. The local player stays on G60 until G66.
+Publication requires a separate decision.
+
+After S-DD1, revisit the [remaining expansion families](g12.md#expansion-board-decisions).
 Revisit dynamic compilation only if profiles justify it.
 
 ## Measurement policy
