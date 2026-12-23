@@ -45,10 +45,12 @@ reads. [G48](g48.md) adds normal DMA among ROM, I-RAM and BW-RAM.
 with Snes9x. [G51](g51.md) enables experimental SA-1 in the local player.
 The original US cartridge is the only retail SA-1 test. Timing differs
 from Snes9x. Other layouts have generated test coverage only.
+[G52](g52.md) speeds up SA-1 memory reads and clock synchronization.
+The report includes the cost to ordinary games and other expansion boards.
 
 ## Touch and mouse pointing
 
-Build the current player with `npm run g51:build` and start it with
+Build the current player with `npm run g52:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,

@@ -12,6 +12,8 @@ import { normalizedPixels } from './pixels.js'
 import { measure } from './measure.js'
 import * as flight from '../checks/flight-input.js'
 import * as kart from './race.js'
+import * as kirby from '../checks/kirby-input.js'
+import { charProgram } from '../checks/sa1-char-rom.js'
 import * as doom from '../checks/doom-input.js'
 
 const { values, positionals } = parseArgs({
@@ -19,24 +21,38 @@ const { values, positionals } = parseArgs({
   options: {
     race: { type: 'boolean' },
     g42: { type: 'boolean' },
+    g52: { type: 'boolean' },
+    sa1: { type: 'boolean' },
+    conversion: { type: 'boolean' },
     webview: { type: 'string' },
     profile: { type: 'string' },
     engines: { type: 'string', default: 'chrome' },
     scalar: { type: 'boolean' },
   },
 })
-const { race } = values
-if (race && values.g42) throw Error('Choose --race for DSP-1 or --g42 for Super FX')
+const { race, sa1, conversion, g52 } = values
+const sa1Workload = sa1 || conversion
+if ([race, sa1, conversion, values.g42].filter(Boolean).length > 1 || (g52 && values.g42))
+  throw Error('Choose one expansion workload')
+if (g52 && values.profile === 'g42')
+  throw Error('Use the G42 paired build with --profile g42 for the G42 control')
 if (values.g42 && values.profile === 'g34')
   throw Error('Use the G34 paired build with --profile g34 for the Super FX control')
-const root = race || values.g42 ? 'build/g42' : 'build/g34'
-const names = race ? ['g41', 'g42'] : values.g42 ? ['g34', 'g42'] : ['g33', 'g34']
-assert.equal(positionals.length, race ? 1 : 2, race ? 'Pass the Kart path' : 'Pass Star Fox then Doom')
+const root = sa1Workload || g52 ? 'build/g52' : race || values.g42 ? 'build/g42' : 'build/g34'
+const names = sa1Workload ? ['g51', 'g52'] : g52 ? ['g42', 'g52'] :
+  race ? ['g41', 'g42'] : values.g42 ? ['g34', 'g42'] : ['g33', 'g34']
+assert.equal(positionals.length, conversion ? 0 : race || sa1 ? 1 : 2,
+  conversion ? 'Generated input only' : sa1 ? 'Pass Kirby' : race ? 'Pass the Kart path' : 'Pass Star Fox then Doom')
 if (values.profile) assert.ok(names.includes(values.profile))
-const games = race ? [1, 2].map((n) => ['race' + n, kart, kart.start, positionals[0], n]) : [
-  ['doom', doom, 900, positionals[1]],
-  ['flight', flight, 5600, positionals[0]],
-]
+const tiles = {
+  cartridge: () => charProgram(false, true, 8, 0, true).rom,
+  route: () => new Uint16Array(1200),
+}
+const games = conversion ? [['tiles', tiles, 600]] : sa1 ? [['kirby', kirby, 1400, positionals[0]]] :
+  race ? [1, 2].map((n) => ['race' + n, kart, kart.start, positionals[0], n]) : [
+    ['doom', doom, 900, positionals[1]],
+    ['flight', flight, 5600, positionals[0]],
+  ]
 const suffix = values.scalar ? '.wasm' : '-simd.wasm'
 const mode = values.scalar ? 'scalar' : 'simd'
 function bytes(build, name = 'player') {
@@ -144,7 +160,9 @@ for (const engine of values.webview ? ['android'] : values.engines.split(',')) {
     for (const [id, game, start, path, players] of games) {
       const rom = game.cartridge(path).toString('base64')
       const frames = race ? game.race(players) : Array.from(game.route(), (p) => [p, 0])
-      const data = { rom, frames, start, mapper: race ? 6 : 5 }
+      // Keep profile and paired windows identical, with complete 100-frame blocks.
+      if (sa1) frames.length = 2100
+      const data = { rom, frames, start, mapper: sa1Workload ? 7 : race ? 6 : 5 }
       const page = await browser.newPage()
       await page.addScriptTag({ content: setup })
       const result = values.profile

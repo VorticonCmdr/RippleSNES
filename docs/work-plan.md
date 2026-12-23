@@ -72,7 +72,9 @@ VRAM reports agree with Snes9x at all three color depths.
 [G50](g50.md) reaches Green Greens in Kirby Super Star. Walking and
 jumping first affect the picture one frame later than in Snes9x.
 [G51](g51.md) enables experimental SA-1 in the local player with
-cross-build saves, battery storage, rewind and prediction. GitHub
+cross-build saves, battery storage, rewind and prediction.
+[G52](g52.md) improves Kirby gameplay throughput by 7–14% across
+three desktop engines. Conversion results vary by engine. GitHub
 Pages remains on G25.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
@@ -264,7 +266,7 @@ and performance. Publishing remains a separate decision.
 
 ## SA-1 roadmap
 
-The next target is the SA-1, a second 65C816-family processor with
+The SA-1 adds a second 65C816-family processor with
 shared memory and its own peripherals. Use the existing cartridge
 interface and reuse LakeSnes instruction semantics where they fit.
 Keep CPU registers, bus accesses, clocks, interrupts and wait states
@@ -291,7 +293,7 @@ with G42 controls. Keep the vendor snapshot unchanged.
 | [G49 · Character conversion](g49.md) | Implement both conversion paths, planar tile formatting, buffering and SNES DMA handshakes. | Compare generated 2-, 4- and 8-bit patterns to independent expected tiles. Check row strides, alternating buffers, cancellation and IRQ order. |
 | [G50 · System integration](g50.md) | Replay a local route through Kirby Super Star startup, menus and active gameplay. Investigate the earliest difference at the bus or instruction level. | Compare progress, responsiveness, video, PCM, CPU handoffs and timing against a pinned reference. Label any unverified timing and additional cartridge coverage. |
 | [G51 · Persistence and compatibility](g51.md) | Verify state versions for both processors, rewind, prediction, battery storage, replacement and diagnostics. Enable only verified boards in the local player. | Cross builds and regions, reject malformed or incompatible saves, restore in-flight transfers and pending interrupts, retest other families and browser storage. Record supported layouts and remaining gaps. |
-| G52 · Profiling and optimization | Measure active gameplay, CPU scheduling, shared memory and conversion costs on desktop and mobile. Optimize only measured bottlenecks. | Repeat correctness, presentation and audio checks. Report size, memory, frame times and changes from G42 for ordinary, DSP-1 and Super FX games. Retain the G25 ordinary baseline. |
+| [G52 · Profiling and optimization](g52.md) | Measure active gameplay, CPU scheduling, shared memory and conversion costs on desktop and mobile. Optimize only measured bottlenecks. | Repeat correctness, presentation and audio checks. Report size, memory, frame times and changes from G42 for ordinary, DSP-1 and Super FX games. Retain the G25 ordinary baseline. |
 
 An emulator comparison establishes regression evidence. Use hardware
 measurements to resolve timing and protection questions. Publication

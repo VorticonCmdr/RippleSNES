@@ -2,7 +2,7 @@ import { image } from './sa1-rom.js'
 
 // Build a two-tile-wide image. Store the reference independently by
 // selecting one bit from each pixel, in SNES tile byte order.
-export function charProgram(pal, automatic, depth, offset = 0) {
+export function charProgram(pal, automatic, depth, offset = 0, repeat = false) {
   const rom = image(pal, 10, 5)
   const host = [0x78], sa = [0x78]
   const write = (target, a, v) => target.push(0xa9,v & 255,0x8d,a & 255,a >> 8)
@@ -48,6 +48,7 @@ export function charProgram(pal, automatic, depth, offset = 0) {
   put(0x2200, 0)
   const wait = (mask) => host.push(0xad,0,0x23,0x29,mask,0xf0,0xf9)
   wait(1)
+  const loop = host.length
   if (automatic) {
     put(0x2232, 0)
     put(0x2233, 0x20)
@@ -59,7 +60,7 @@ export function charProgram(pal, automatic, depth, offset = 0) {
     put(0x2202, 0x20)
   }
   // Leave the two full buffers live at the first VBlank for restoration.
-  host.push(0xad,0x12,0x42,0x10,0xfb)
+  if (!repeat) host.push(0xad,0x12,0x42,0x10,0xfb)
   function dma(control, port, address, length) {
     const fields = [control, port, address, address >> 8, address >> 16, length, length >> 8]
     fields.forEach((v, i) => put(0x4300 + i, v))
@@ -70,6 +71,12 @@ export function charProgram(pal, automatic, depth, offset = 0) {
   put(0x2117, 0)
   dma(1, 0x18, automatic ? 0x402000 : 0x3200, expected.length)
   if (automatic) put(0x2231, 0x80)
+  if (repeat) {
+    // Stress automatic conversion without VBlank delays. Count batches
+    // of four tiles in WRAM and return directly to the trigger sequence.
+    if (!automatic) throw Error('Only packed conversion can be restarted by the host')
+    host.push(0xe6,0, 0x4c,loop & 255,0x80 + (loop >> 8))
+  }
   // Read VRAM back through the PPU. The Snes9x adapter exposes 32
   // report bytes, so it can also request a later slice of the tiles.
   put(0x2116, offset / 2)

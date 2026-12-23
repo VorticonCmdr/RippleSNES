@@ -116,7 +116,7 @@ The [toolchain guide](docs/README.md#build-and-play) also covers separate
 
 ```sh
 export WASI_SDK_PATH=/absolute/path/to/wasi-sdk
-npm run g51:build
+npm run g52:build
 npm run start:isolated
 ```
 

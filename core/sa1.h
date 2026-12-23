@@ -130,7 +130,33 @@ void sa1_irq_host_write(Cart *c, unsigned a, uint8_t v);
 void sa1_irq_write(Cart *c, unsigned a, uint8_t v);
 uint8_t sa1_counter(Cart *c, unsigned a);
 void sa1_fire(Cart *c);
+static inline void sa1_pins(Sa1 *d, Cpu *cpu) {
+    cpu_setIrq(cpu, (d->irq.flags & d->cie & 0xe0) != 0);
+    if (d->irq.nmiEdge) {
+        cpu_nmi(cpu);
+        d->irq.nmiEdge = false;
+    }
+}
+
+static inline void sa1_sample_pins(Sa1 *d, unsigned index, bool replay) {
+    Sa1Irq *q = &d->irq;
+    Cpu *cpu = q->active;
+    unsigned bit = 1u << index;
+    if (replay) {
+        cpu->irqWanted = (q->irqSamples & bit) != 0;
+        cpu->nmiWanted = (q->nmiSamples & bit) != 0;
+    } else {
+        sa1_pins(d, cpu);
+        if (cpu->irqWanted) q->irqSamples |= bit;
+        if (cpu->nmiWanted) q->nmiSamples |= bit;
+    }
+}
+
+#ifdef SA1_FAST_BUS
+#define sa1_sample sa1_sample_pins
+#else
 void sa1_sample(Sa1 *d, unsigned index, bool replay);
+#endif
 uint64_t sa1_access_time(const Cart *c, const Sa1 *d);
 uint64_t sa1_deadline(const Sa1 *d);
 void sa1_reschedule(Cart *c);

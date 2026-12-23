@@ -42,7 +42,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           dsp1=False, dsp1_protocol=False, dsp1_math=False, dsp1_transforms=False, dsp1_projection=False,
           dsp1_sync_row=False, dsp1_trace=False, dsp1_rom_pages=False, sa1=False, sa1_cpu=False, sa1_step=False,
           sa1_timing=False, sa1_irq=False, sa1_math=False, sa1_dma=False, sa1_chars=False,
-          sa1_trace=False, sa1_player=False,
+          sa1_trace=False, sa1_player=False, sa1_fast=False,
           line_probe=None, symbols=None,
           trials=(), prepare_sources=None):
     events = events or 'events' in timing
@@ -143,6 +143,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         if not sa1_dma:
             raise ValueError('Character conversion requires SA-1 DMA')
         patches.append('g49-characters')
+    if (sa1_fast or sa1_player or sa1_trace) and not sa1_chars:
+        raise ValueError('The SA-1 player and system probes require both conversion engines')
     if sa1_dma and not sa1_math:
         raise ValueError('SA-1 DMA requires the G47 peripheral configuration')
     if sa1_math and not sa1_irq:
@@ -248,6 +250,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.extend(['-DSA1_DMA', ROOT / 'core/sa1_dma.c'])
         if sa1_chars:
             sources.extend(['-DSA1_CHARS', ROOT / 'core/sa1_chars.c'])
+        if sa1_fast:
+            sources.append('-DSA1_FAST_BUS')
         if sa1_player:
             sources.extend(['-DSA1_PLAYER', ROOT / 'core/sa1_state.c'])
         if sa1_trace:
@@ -330,6 +334,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   sa1=version >= 43, sa1_cpu=version >= 44, sa1_step=version == 44,
                   sa1_timing=version >= 45, sa1_irq=version >= 46, sa1_math=version >= 47, sa1_dma=version >= 48,
                   sa1_chars=version >= 49, sa1_trace=version == 50, sa1_player=version >= 51,
+                  sa1_fast=version >= 52,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -438,6 +443,8 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g52', action='store_true', help='build the player with faster SA-1 bus access')
+    parser.add_argument('--g52-pair', action='store_true', help='build G25, G42, G51 and G52 benchmark modules')
     parser.add_argument('--g51', action='store_true', help='build the player with experimental SA-1 support')
     parser.add_argument('--g50', action='store_true', help='build the instrumented SA-1 system probe and G42 controls')
     parser.add_argument('--g49', action='store_true', help='build the SA-1 character conversion probe and G42 controls')
@@ -506,8 +513,8 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51) if getattr(args, f'g{n}')]
-    pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42) if getattr(args, f'g{n}_pair')]
+    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52) if getattr(args, f'g{n}')]
+    pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52) if getattr(args, f'g{n}_pair')]
     probes = [n for n in (35, 36, 37, 38, 39, 40, 43, 44, 45, 46, 47, 48, 49, 50) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
@@ -540,13 +547,15 @@ if __name__ == '__main__':
         root = ROOT / f'build/g{version}'
         if args.g26_pair:
             worker_site(root / 'fixture', version, test_device=True)
-        if args.g34_pair or args.g42_pair:
+        if args.g34_pair or args.g42_pair or args.g52_pair:
             worker_site(root / 'g25', 25)
+        if args.g52_pair:
+            worker_site(root / 'g42', 42)
         if args.g42_pair:
             worker_site(root / 'g34', 34)
         previous = 25 if args.g32_pair else version - 1
-        worker_site(root / f'g{previous}', previous, profile=args.g34_pair or args.g42_pair)
-        worker_site(root / 'site', version, profile=args.g34_pair or args.g42_pair,
+        worker_site(root / f'g{previous}', previous, profile=args.g34_pair or args.g42_pair or args.g52_pair)
+        worker_site(root / 'site', version, profile=args.g34_pair or args.g42_pair or args.g52_pair,
                     line_probe=root / 'lines.wasm' if args.g15_pair else None,
                     scalar_trial=root / 'scalar-trial.wasm' if args.g18_pair else None)
     elif args.overall_g18:

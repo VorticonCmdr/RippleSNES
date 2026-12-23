@@ -13,9 +13,11 @@ parser.add_argument('--timing', action='store_true', help='run shared-clock and 
 parser.add_argument('--irq', action='store_true', help='include interrupts and timers')
 parser.add_argument('--math', action='store_true', help='include arithmetic and bitstream tests')
 parser.add_argument('--dma', action='store_true', help='include normal cartridge DMA')
+parser.add_argument('--fast', action='store_true', help='include G52 fast SA-1 reads and synchronization')
 parser.add_argument('--chars', action='store_true', help='include both character conversion modes')
 parser.add_argument('rom', nargs='?', type=Path)
 args = parser.parse_args()
+args.chars |= args.fast
 args.dma |= args.chars
 args.math |= args.dma
 args.irq |= args.math
@@ -47,6 +49,8 @@ with TemporaryDirectory() as tmp:
         flags.extend(['-DSA1_DMA', ROOT / 'core/sa1_dma.c'])
     if args.chars:
         flags.extend(['-DSA1_CHARS', ROOT / 'core/sa1_chars.c'])
+    if args.fast:
+        flags.append('-DSA1_FAST_BUS')
     binary = Path(tmp) / 'check'
     subprocess.run([os.environ.get('CC', 'cc'), '-O2', '-I', ROOT / 'core', '-I', core,
                     *flags, '-DCART_DEVICES', '-DSA1_BOARD', ROOT / 'checks/sa1.c',

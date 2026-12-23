@@ -9,14 +9,6 @@ void sa1_host_signal(Cart *c, uint8_t bits) {
     cart_irq(c, (d->irq.host & d->sie) != 0);
 }
 
-static void pins(Sa1 *d, Cpu *cpu) {
-    cpu_setIrq(cpu, (d->irq.flags & d->cie & 0xe0) != 0);
-    if (d->irq.nmiEdge) {
-        cpu_nmi(cpu);
-        d->irq.nmiEdge = false;
-    }
-}
-
 void sa1_signal(Cart *c, unsigned bits, uint64_t at) {
     Sa1 *d = c->deviceState;
     Sa1Irq *q = &d->irq;
@@ -25,24 +17,16 @@ void sa1_signal(Cart *c, unsigned bits, uint64_t at) {
     // Keep the boundary state frozen for a partial instruction. The bus
     // callbacks sample new requests at their actual completion time.
     if (q->active || d->timing.used || d->timing.half || (d->ccnt & 0x60)) return;
-    pins(d, &d->cpu);
+    sa1_pins(d, &d->cpu);
     if (d->cpu.waiting && !d->cpu.stopped && !d->timing.next &&
             (d->cpu.irqWanted || d->cpu.nmiWanted)) d->timing.next = at + 2;
 }
 
+#ifndef SA1_FAST_BUS
 void sa1_sample(Sa1 *d, unsigned index, bool replay) {
-    Sa1Irq *q = &d->irq;
-    Cpu *cpu = q->active;
-    unsigned bit = 1u << index;
-    if (replay) {
-        cpu->irqWanted = (q->irqSamples & bit) != 0;
-        cpu->nmiWanted = (q->nmiSamples & bit) != 0;
-    } else {
-        pins(d, cpu);
-        if (cpu->irqWanted) q->irqSamples |= bit;
-        if (cpu->nmiWanted) q->nmiSamples |= bit;
-    }
+    sa1_sample_pins(d, index, replay);
 }
+#endif
 
 void sa1_irq_host_write(Cart *c, unsigned a, uint8_t v) {
     Sa1 *d = c->deviceState;

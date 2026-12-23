@@ -106,6 +106,18 @@ static uint8_t access_bus(Cart *c, unsigned kind, uint32_t address, uint8_t valu
         t->blocked = true;
         return 0;
     }
+#ifdef SA1_FAST_BUS
+    // grant() has already resolved contention. Only bypass the callback
+    // for side-effect-free reads, never for a vector or reset sequence.
+    if (kind == SA1_READ && !d->resetting && !d->irq.active->readingVector &&
+            (address >= 0xc00000 || (address & 0x408000) == 0x8000)) {
+        ++d->accesses;
+        value = d->bus = sa1_rom_read(c, address >> 16, address);
+    } else if (kind == SA1_READ && ((address & 0x40f800) == 0 || (address & 0x40f800) == 0x3000)) {
+        ++d->accesses;
+        value = d->bus = d->iram[address & 0x7ff];
+    } else
+#endif
     if (kind == SA1_READ) value = d->cpu.read(c, address);
     else if (kind == SA1_WRITE) d->cpu.write(c, address, value);
     else d->cpu.idle(c, kind == SA1_WAIT);
@@ -233,7 +245,11 @@ void sa1_sync(Cart *c, uint64_t now) {
         if (event <= now && (!t->next || event <= t->next)) {
             if (event == d->irq.match) sa1_fire(c);
 #ifdef SA1_MATH
+#ifdef SA1_FAST_BUS
+            if (event == d->math.done || event == d->math.ready) sa1_math_finish(c, event);
+#else
             sa1_math_finish(c, event);
+#endif
 #endif
 #ifdef SA1_DMA
 #ifdef SA1_CHARS
@@ -252,9 +268,17 @@ void sa1_sync(Cart *c, uint64_t now) {
 #endif
         } else if (t->next && t->next <= now) {
             run_until(c, event <= now ? event - 1 : now);
-        } else break;
+        } else {
+#ifdef SA1_FAST_BUS
+            // The final comparison already computed both next deadlines.
+            c->snes->cartEvent = t->next && t->next < event ? t->next : event;
+#endif
+            break;
+        }
     }
+#ifndef SA1_FAST_BUS
     c->snes->cartEvent = sa1_deadline(d);
+#endif
 #else
     run_until(c, now);
     c->snes->cartEvent = t->next ? t->next : UINT64_MAX;
