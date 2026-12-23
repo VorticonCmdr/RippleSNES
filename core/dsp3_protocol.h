@@ -4,9 +4,12 @@
 // The low and high byte share one register, even when direction
 // changes between accesses. A complete transfer advances the command.
 enum { READY=128, BYTE_MODE=4, HIGH=16, NEED_INPUT=64, DELAY=8 };
-enum Phase { IDLE, RESULT, TEST };
+enum Phase { IDLE, RESULT, TEST, DIMENSIONS, DIRECTION, ADJACENT, OFFSET, VERSION, DUMP, ABSORB, ZERO_PAIR, COORD };
 typedef struct {
     uint16_t data, status, phase, opcode;
+#if DSP3_STAGE >= 117
+    uint16_t index,x,y,width,height;
+#endif
 } Dsp3;
 
 static void idle(Dsp3 *d) {
@@ -15,12 +18,29 @@ static void idle(Dsp3 *d) {
     d->data=0x80;
     d->status=READY|BYTE_MODE;
 }
+#if DSP3_STAGE >= 117
+#include "dsp3_grid.h"
+#endif
 static void advance(Dsp3 *d) {
     d->status=READY;
     switch (d->phase) {
         case IDLE:
             d->opcode=d->data;
+#if DSP3_STAGE >= 117
+            d->index=0;
+#endif
             switch (d->opcode) {
+#if DSP3_STAGE >= 117
+                case 0x02: d->phase=COORD; break;
+                case 0x03: d->phase=OFFSET; break;
+                case 0x06: d->phase=DIMENSIONS; break;
+                case 0x07: d->phase=DIRECTION; d->status|=BYTE_MODE; break;
+                case 0x0c: d->phase=TEST; break;
+                case 0x10: d->phase=ABSORB; break;
+                case 0x1c: d->phase=ZERO_PAIR; break;
+                case 0x1f: d->phase=DUMP; break;
+                case 0x2f: d->phase=VERSION; break;
+#endif
                 case 0x0f: d->phase=TEST; break;
                 default:
                     d->opcode=0;
@@ -28,6 +48,12 @@ static void advance(Dsp3 *d) {
                     break;
             }
             break;
+#if DSP3_STAGE >= 117
+        case DIMENSIONS: case DIRECTION: case ADJACENT: case OFFSET:
+        case VERSION: case DUMP: case ABSORB: case ZERO_PAIR: case COORD:
+            grid_step(d);
+            break;
+#endif
         case TEST:
             d->data=0;
             d->phase=RESULT;

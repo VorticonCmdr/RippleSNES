@@ -838,7 +838,7 @@ requires a separate decision.
 
 ## DSP-3 roadmap
 
-**G115–G116 are complete. G117–G124 are planned.** Use the local Japanese revision 0 cartridge
+**G115–G117 are complete. G118–G124 are planned.** Use the local Japanese revision 0 cartridge
 of **SD Gundam GX** for retail checks from G115 onward. G114 identifies
 DSP-3 and rejects the load without replacing the running cartridge.
 Keep that behavior in the player through G122. Develop the host-visible
@@ -897,7 +897,7 @@ report. Require independent hardware evidence for accuracy claims.
 | --- | --- | --- |
 | [G115 · Board detection and memory mapping](g115.md) | Add an isolated DSP-3 device and trace reset through the first port exchange. | Verify G114 rejection and the local header. Test both video regions, copier prefixes, malformed and ambiguous headers, mirrors, FastROM clocks, CPU and DMA crossings, SRAM isolation and safe swaps. Preserve DSP-1, DSP-2 and DSP-4 selection. |
 | [G116 · Command protocol and timing](g116.md) | Model the data and status registers, byte and word phases, half-word flag and input requests on the [master clock](../core/quiet_clock.h). Start with `$0F`. | Compare reset, status polling, partial transfers, unexpected reads and writes, unknown commands and restart. Check CPU and DMA immediately before, at and after deadlines on stepped and batched clocks. Separate reference behavior from estimated delays. |
-| G117 · Coordinates and diagnostics | Implement dimensions `$06`, cell offsets `$03` and neighbor lookup `$07`. Characterize `$02/$0C/$10/$1C/$1F/$2F` and verify `$0F`. | Check independent small grids, six directions, odd and even columns, wrapping, invalid dimensions and exact result order. Record command lengths, termination, the data ROM transfer and discrepancies with documentation. |
+| [G117 · Coordinates and diagnostics](g117.md) | Implement dimensions `$06`, cell offsets `$03` and neighbor lookup `$07`. Characterize `$02/$0C/$10/$1C/$1F/$2F` and verify `$0F`. | Check independent small grids, six directions, odd and even columns, wrapping, invalid dimensions and exact result order. Record command lengths, termination, the data ROM transfer and discrepancies with documentation. |
 | G118 · Bitmap conversion | Implement `$18` as a counted stream of eight-byte groups converted to bitplanes. | Compare every output bit using single-bit patterns, stripes and repeated groups. Test zero and maximum counts, partial reads, reset and a fresh command. Verify a generated tile through VRAM DMA and rendered pixels. |
 | G119 · Decoder input and tables | Start `$38` with code and output counts, an MSB-first bit reader within each word, symbol construction and prefix tables. | Use independently encoded streams. Exercise every symbol update, both table widths and every bit split across input words. Bound table sizes and indices. Truncated or malformed input must never hang the emulator or read outside the device. |
 | G120 · Decoder output and restart | Complete `$38` literal output and two-part LZ references. Establish which expansion work belongs to the host. | Compare direction changes, 8- and 12-bit operands, remaining output counts and final reads with the reference. Pause between token words, reset mid-stream and decode a second stream. Check the reconstructed bytes in WRAM and VRAM. |
