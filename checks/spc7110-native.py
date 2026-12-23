@@ -44,6 +44,10 @@ with TemporaryDirectory() as tmp:
     if version >= 90:
         flags.append(f'-DOBC1={version}')
         sources.append('obc1')
+    if version >= 101:
+        sys.path.insert(0, str(ROOT))
+        from lab import st010_tables
+        st010_tables.generate(core)
     if version >= 99:
         flags.append(f'-DST010={version}')
         sources.append('st010')
