@@ -99,6 +99,9 @@ local transfer in both builds.
 reads using both S-DD1 masks.
 [G64](g64.md) feeds decoded bytes through normal DMA. Tick and event
 clocks agree through refresh, IRQ and HDMA.
+[G65](g65.md) reaches a Versus fight in Street Fighter Alpha 2.
+All 608 transfers matched ares. Stage selection differs from Snes9x
+with identical inputs.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -390,7 +393,7 @@ behavior. Document any assumptions that remain.
 | [G62 · Streaming decompressor](g62.md) | Build a standalone decoder with a bounded input reader, eight Golomb bit generators, adaptive probability states, context histories and planar or packed byte output. | Compare all 16 header combinations against independent vectors. Cover codeword boundaries, long runs, odd lengths, pending byte pairs, restart and chunked reads. Decode the first local stream in isolation. |
 | [G63 · DMA channel selection](g63.md) | Observe writes to `$43x2–6` for all eight channels and trace launches at `$420B`. Match the programmed source and count with both enable masks. Separate the cartridge latches from live DMA counters. | Trace fixed, incrementing, decrementing and reverse transfers, CPU reads, HDMA, overlapping sources and multiple armed channels. Check rearming, completion flags and a zero count of 65,536 bytes. |
 | [G64 · Bus integration and timing](g64.md) | Feed decoded bytes into the existing DMA byte path. Resolve compressed input through the current ROM map. Guard direct page reads and DMA spans against bypassing active streams. | Compare destination bytes in WRAM and VRAM, CPU stalls and event order with and without shortcuts. Exercise bank and window crossings, refresh, HDMA interruption, cancellation and reset. Verify unaffected transfers against G60. |
-| G65 · System integration | Replay Street Fighter Alpha 2 through startup, character selection, the loading transition and a playable fight. Exercise movement and attacks. Add Star Ocean startup and gameplay when available. | Compare decompressed bytes, DMA requests, pictures, PCM, timing and input response with pinned references. Trace the first mismatch back to a source read or console event. Report coverage by revision and region. |
+| [G65 · System integration](g65.md) | Replay Street Fighter Alpha 2 through startup, character selection, the loading transition and a playable fight. Exercise movement and attacks. Add Star Ocean startup and gameplay when available. | Compare decompressed bytes, DMA requests, pictures, PCM, timing and input response with pinned references. Trace the first mismatch back to a source read or console event. Report coverage by revision and region. |
 | G66 · Persistence and compatibility | Version mapper, channel and decoder state. Validate before restore. Enable only verified layouts in the local player with board diagnostics and the appropriate battery controls. | Restore partially consumed streams in the harness and frame saves across scalar and SIMD. Reject corrupt and mismatched saves. Check rewind, prediction, browser storage, SRAM isolation, replacement and other boards in Chrome, Firefox and WebKit. |
 | G67 · Profiling and optimization | Measure scene loads separately from steady gameplay. Profile ROM mapping, decompression and DMA on desktop and mobile. Optimize only measured bottlenecks. | Repeat byte and frame comparisons. Report load latency, worst frames, mean and p95, presentation, audio, size and memory against G66. Use G60 controls for existing boards and retain G25 for ordinary cartridges. |
 

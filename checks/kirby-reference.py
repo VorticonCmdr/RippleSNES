@@ -10,8 +10,9 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 src = ROOT / 'build/g31/snes9x'
 x2 = '--x2' in sys.argv
-name = 'x2' if x2 else 'kirby'
-out = ROOT / ('build/g58' if x2 else 'build/g50')
+alpha = '--alpha' in sys.argv
+name = 'alpha' if alpha else 'x2' if x2 else 'kirby'
+out = ROOT / ('build/g65' if alpha else 'build/g58' if x2 else 'build/g50')
 out.mkdir(parents=True, exist_ok=True)
 revision = 'e466fef5b122825090097eb78370638d554fd492'
 if subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=src, text=True).strip() != revision:
@@ -33,12 +34,24 @@ with TemporaryDirectory() as tmp:
     header = name + '-trace.h'
     shutil.copyfile(ROOT / 'checks' / header, work / header)
     lib = work / 'libretro'
-    sources = ['c4emu.cpp'] if x2 else ['sa1.cpp', 'getset.h']
+    sources = ['dma.cpp'] if alpha else ['c4emu.cpp'] if x2 else ['sa1.cpp', 'getset.h']
     for file in [*sources, 'ppu.cpp', 'libretro/libretro.cpp']:
         path = work / file
         include = '../' + header if file.startswith('libretro') else header
         path.write_bytes(f'#include "{include}"\nextern {name.title()}Trace {name};\n'.encode() + path.read_bytes())
-    if x2:
+    if alpha:
+        with (work / 'dma.cpp').open('a') as f:
+            f.write('\nAlphaTrace alpha;\n')
+        insert(work / 'dma.cpp', 'SDD1_decompress(sdd1_decode_buffer, in_ptr, d->TransferBytes);',
+               '''                alpha_start(&alpha, Channel, (d->ABank << 16) | d->AAddress,
+                            d->TransferBytes, d->BAddress, d->TransferMode);
+                for (int k=0; k<(d->TransferBytes ? d->TransferBytes : 65536); ++k)
+                    alpha_byte(&alpha, sdd1_decode_buffer[k]);''')
+        insert(work / 'ppu.cpp', 'void S9xSetPPU (uint8 Byte, uint16 Address)\n{',
+               '    if (Address == 0x2100) alpha_display(&alpha, Byte, Registers.PBPC, CPU.V_Counter, CPU.Cycles);')
+        insert(lib / 'libretro.cpp', 'void* retro_get_memory_data(unsigned type)\n{',
+               '    if (type == 0x534444) return &alpha;')
+    elif x2:
         with (work / 'c4emu.cpp').open('a') as f:
             f.write('\nX2Trace x2;\n')
         insert(work / 'c4emu.cpp', 'void S9xSetC4 (uint8 byte, uint16 Address)\n{',

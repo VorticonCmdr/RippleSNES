@@ -251,6 +251,10 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         if sdd1 in (63, 64):
             sources.extend(['-DSDD1_MONITOR', ROOT / 'checks/sdd1-monitor.c'])
             exports += ('sdd1_trace',)
+        if sdd1 == 65:
+            sources.extend([ROOT / 'checks/alpha-trace.c',
+                            '-Wl,--wrap=ppu_write,--wrap=snes_runFrame,--wrap=sdd1_dma_read'])
+            exports += ('alpha_trace', 'alpha_full_brightness')
         if sdd1 == 62:
             sources.append(ROOT / 'checks/sdd1-decode.c')
             exports += ('sdd1_start', 'sdd1_pull')
@@ -492,6 +496,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g65', action='store_true', help='build the S-DD1 replay probe')
     parser.add_argument('--g64', action='store_true', help='build the S-DD1 streaming DMA probe')
     parser.add_argument('--g63', action='store_true', help='build the S-DD1 DMA selection probe')
     parser.add_argument('--g62', action='store_true', help='build the isolated S-DD1 decoder')
@@ -577,7 +582,7 @@ if __name__ == '__main__':
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
     players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52, 60) if getattr(args, f'g{n}_pair')]
-    probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59), 61, 62, 63, 64) if getattr(args, f'g{n}')]
+    probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59), 61, 62, 63, 64, 65) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')

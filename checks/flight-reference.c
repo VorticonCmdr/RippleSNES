@@ -2,6 +2,9 @@
 // stdin: a 512 KiB to 4 MiB image followed by one or two little-endian pad masks per frame.
 // fd 3: optional KartTrace, sample count, cropped RGB565 picture and interleaved stereo PCM.
 #include <libretro.h>
+#ifdef ALPHA
+#include "alpha-trace.h"
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -90,6 +93,8 @@ int main(int argc, char **argv) {
     const struct retro_game_info game = { "local.sfc", rom, size, NULL };
     require(retro_load_game(&game), "load");
     retro_set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
+    bool dual = argc == 3 && !strcmp(argv[2], "dual");
+    if (dual) retro_set_controller_port_device(1, RETRO_DEVICE_JOYPAD);
 #ifdef KART
     retro_set_controller_port_device(1, RETRO_DEVICE_JOYPAD);
     require(observe_dsp(), "expected DSP-1 HiROM callbacks");
@@ -125,14 +130,22 @@ int main(int argc, char **argv) {
         require(hi != EOF, "pad input");
         pad[0] = lo | (hi << 8);
 #ifdef KART
-        lo = getchar();
-        hi = getchar();
-        require(lo != EOF && hi != EOF, "second pad input");
-        pad[1] = lo | (hi << 8);
+        dual = true;
 #endif
+        if (dual) {
+            lo = getchar();
+            hi = getchar();
+            require(lo != EOF && hi != EOF, "second pad input");
+            pad[1] = lo | (hi << 8);
+        }
         samples = pictures = 0;
         retro_run();
         require(pictures == 1, "expected one callback per frame");
+#ifdef ALPHA
+        AlphaTrace *trace = retro_get_memory_data(0x534444);
+        require(trace && !trace->overflow && fwrite(trace, 32 + trace->size, 1, out) == 1, "S-DD1 trace");
+        memset(trace, 0, 32);
+#endif
 #ifdef X2
         X2Trace *trace = retro_get_memory_data(0x435834);
         require(trace && fwrite(trace, sizeof *trace, 1, out) == 1, "CX4 trace");

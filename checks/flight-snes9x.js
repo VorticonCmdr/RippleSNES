@@ -38,10 +38,13 @@ export function referencePorts(rom, pal) {
 // images, audio, states or cartridge bytes to disk or the player directory.
 export async function replay(rom, pads, onFrame, mode = false) {
   const kart = mode === true, traceMode = mode === 'kirby' || mode === 'x2'
-  const prefix = kart ? 72 * 4 : traceMode ? 16 * 4 : 0
-  const library = traceMode ? resolve(mode === 'kirby' ? 'build/g50' : 'build/g58') : lib
-  const binary = traceMode ? resolve(library, mode + '-reference') : frontend(kart)
-  const child = spawn(binary, [String(rom.length)], {
+  const alpha = mode === 'alpha'
+  const head = alpha ? 32 : kart ? 72 * 4 : traceMode ? 16 * 4 : 0
+  const library = alpha ? resolve('build/g65') : traceMode ? resolve(mode === 'kirby' ? 'build/g50' : 'build/g58') : lib
+  const binary = alpha || traceMode ? resolve(library, mode + '-reference') : frontend(kart)
+  const dual = alpha || mode === 'dual'
+  if (dual) pads = Uint16Array.from(pads.flat())
+  const child = spawn(binary, [String(rom.length), ...(dual ? ['dual'] : [])], {
     stdio: ['pipe', 'ignore', 'inherit', 'pipe'],
     env: { ...process.env, DYLD_LIBRARY_PATH: library, LD_LIBRARY_PATH: library },
   })
@@ -53,21 +56,30 @@ export async function replay(rom, pads, onFrame, mode = false) {
   const area = 256 * 224
   for await (const chunk of child.stdio[3]) {
     buffer = Buffer.concat([buffer, chunk])
-    while (buffer.length >= prefix + 2) {
+    while (buffer.length >= head + 2) {
+      const prefix = head + (alpha ? buffer.readUInt32LE(0) : 0)
+      if (buffer.length < prefix + 2) break
       const n = buffer.readUInt16LE(prefix)
       const size = prefix + 2 + area * 2 + n * 4
       if (buffer.length < size) break
+      // A variable packet can leave the next frame at an odd address.
+      if ((buffer.byteOffset + prefix) & 1) {
+        const aligned = Buffer.alloc(buffer.length + 1)
+        const pad = prefix & 1
+        buffer.copy(aligned,pad)
+        buffer = aligned.subarray(pad,pad+buffer.length)
+      }
       const start = buffer.byteOffset + prefix + 2
       const pixels = new Uint16Array(buffer.buffer, start, area)
       const pcm = new Int16Array(buffer.buffer, start + area * 2, n * 2)
-      const trace = prefix ? new Uint32Array(buffer.buffer.slice(buffer.byteOffset, start - 2)) : null
+      const trace = alpha ? buffer.subarray(0,prefix) : prefix ? new Uint32Array(buffer.buffer.slice(buffer.byteOffset, start - 2)) : null
       onFrame(++index, pixels, pcm, trace)
       buffer = buffer.subarray(size)
     }
   }
   assert.equal((await exit)[0], 0, 'reference exited unsuccessfully')
   assert.equal(buffer.length, 0)
-  assert.equal(index, pads.length / (kart ? 2 : 1))
+  assert.equal(index, pads.length / (kart || dual ? 2 : 1))
 }
 
 export async function independent(rom, pads, ripple, images) {
