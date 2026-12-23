@@ -1,8 +1,13 @@
+import { sound } from '../lab/suite.js'
 import { program } from './obc1-rom.js'
 import { objectVideo, blank, send } from './obc1-scene.js'
-export function gallery(pal = false) {
+export function gallery(pal = false, audio = false) {
   return program(pal, (h) => {
     const { code, write, read, dma } = h
+    if (audio) {
+      const upload = sound(true)
+      code.push(...upload.subarray(0, upload.indexOf(Buffer.from([0x80, 0xfe]))))
+    }
     objectVideo(h)
     write(0x7ff5, 0)
     write(0x7ff6, 0)

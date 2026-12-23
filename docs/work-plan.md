@@ -130,10 +130,13 @@ transfers, bitmap operations and arithmetic in G83–G86. The [G87
 replay](g87.md) reaches the Hall of Champions and resurrects Iaido
 in Dungeon Master USA. [G88](g88.md) enables the board and validates
 partial transfers across saves. [G89](g89.md) maps fixed ROM pages and
-compares both players. The local player is on G89. GitHub Pages remains
+compares both players. The local player is on G98. GitHub Pages remains
 on G25 pending a separate release decision.
-Next, [G90–G98](#obc-1-and-super-scope-roadmap) pair the OBC-1
+
+[G90–G98](#obc-1-and-super-scope-roadmap) pair the OBC-1
 cartridge in Metal Combat with reusable Super Scope input on port 2.
+Generated tests cover both devices. Retail calibration and gameplay
+remain pending.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -602,14 +605,16 @@ served site. Publication requires a separate decision.
 
 ## OBC-1 and Super Scope roadmap
 
-**G90–G97 are complete. G98 is planned.** Target **Metal Combat: Falcon’s Revenge**.
+**G90–G98 are complete locally with generated cartridges.** Retail
+verification of **Metal Combat: Falcon’s Revenge** remains pending.
 The [OBC-1](https://sneslab.net/wiki/OBC-1) helps the game build sprite
 tables in cartridge RAM. The [Super Scope](https://snes.nesdev.org/wiki/Super_Scope)
 reports buttons through the controller port and aim through the PPU
 counters. Test each independently before combining them. A plain LoROM
 must be able to use the Scope, and an OBC-1 cartridge must still load
-with two pads. Keep G89 as the local player through G96. Use isolated
-scalar and SIMD builds for development.
+with two pads. G90–G96 used isolated scalar and SIMD builds. G97
+enabled both features experimentally in the local player. G98 maps
+the board’s fixed ROM pages.
 
 ### Cartridge and sprite tables
 
@@ -662,7 +667,7 @@ exact CRT timing need independent evidence.
 | [G95 · Browser aiming and controls](g95.md) | Map mouse, pen and touch to the displayed game area. Offer a hideable crosshair, tap or hold to fire, separate Cursor, Pause and Turbo controls and an explicit offscreen shot. | Hit a generated target grid on main thread and worker. Test letterboxing, borders, hires, overscan, interlace, resize, rotation, fullscreen, multitouch, cancellation and focus loss. Keep the overlay out of emulated pixels and never clamp a miss to an edge hit. |
 | [G96 · Integrated play](g96.md) | Combine the OBC-1 scene and Scope with moving targets. Replay available cartridges from reset through aim adjustment and active play. | Measure input, latch, report and visible hit frames. Compare WRAM, OAM, pictures and PCM with a pinned reference. Locate the first divergence. Verify calibrated hits, misses, sustained fire, pause and simultaneous pad input. Report generated and retail coverage separately. |
 | [G97 · Persistence and compatibility](g97.md) | Enable verified features experimentally. Version device and input state, preserve pending pulses and partial reports, and record absolute aim, offscreen state, buttons and port changes in [movies](../web/playback.js). | Reject corrupt states atomically. Round-trip battery files and reopen progress. Check scalar/SIMD restore, rewind, prediction without duplicate shots, isolated movies, hot swaps, old pad and mouse states and recordings, and direct pointing in Chrome, Firefox and WebKit. |
-| G98 · Profiling and optimization | Measure board access, OAM DMA, idle and firing Scope, combined play and input-to-display latency. Profile before optimizing. Keep register accesses and latch events observable. | Compare against G97, G89 for existing boards and input paths, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile results, disabled overhead, size and memory under the [measurement policy](#measurement-policy). |
+| [G98 · Profiling and optimization](g98.md) | Measure board access, OAM DMA, idle and firing Scope, combined play and input-to-display latency. Profile before optimizing. Keep register accesses and latch events observable. | Compare against G97, G89 for existing boards and input paths, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile results, disabled overhead, size and memory under the [measurement policy](#measurement-policy). |
 
 ### Retail checks and release
 

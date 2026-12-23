@@ -86,9 +86,18 @@ requests and unread results. [G89](g89.md) measures the fixed ROM
 mapping. Status timing, scaling edges and the multiply quirk remain
 unverified. Commands `$07` and `$08` are unsupported.
 
+The [OBC-1 and Super Scope roadmap](work-plan.md#obc-1-and-super-scope-roadmap)
+covers OBC-1 object tables and 8 KiB battery RAM on 2 MiB FastROM
+cartridges. Choose [Super Scope on port 2](g95.md) for absolute aim.
+Both are opt-in through the matching board header or controller
+selection. [G96](g96.md) compares a moving target with Snes9x.
+[G97](g97.md) describes the save and movie formats and [G98](g98.md)
+measures fixed ROM mapping, beam timing overhead and presentation.
+Retail testing remains pending.
+
 ## Touch and mouse pointing
 
-Build the current player with `npm run g89:build` and start it with
+Build the current player with `npm run g98:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,

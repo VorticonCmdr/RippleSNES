@@ -145,6 +145,24 @@ to check each step, from moving the pointer to bringing Iaido back
 to life. The US release has experimental support. Use the D-pad to
 move the cursor and SNES **B** (keyboard **Z**) to click.
 
+### Aiming with the Super Scope
+
+The Super Scope gave me a different way to try pointing. A game can
+read the trigger through the controller port and find the aim point
+by asking where the TV beam was when the receiver saw it. In the
+local build, a click or tap schedules that signal as the emulator
+scans the picture. The [moving target test](docs/g96.md) combines
+the Scope with OBC-1, the chip that helps *Metal Combat* put sprites
+on the screen.
+
+Open **Controller ports** and select **Super Scope** on port 2.
+Click or tap to fire, or hold with **Turbo** enabled to repeat.
+Right-click for **Cursor**. **Miss** sends an offscreen shot.
+**Pause** sends the game's Scope button. You can hide the crosshair
+in settings. The Scope works independently of the cartridge chip.
+Both features are experimental and have only been tested with
+generated cartridges so far.
+
 ### First start in Super Power League 4
 
 The game runs two built-in checks. With a new save, press SNES **A**
@@ -162,7 +180,7 @@ The [toolchain guide](docs/README.md#build-and-play) also covers separate
 
 ```sh
 export WASI_SDK_PATH=/absolute/path/to/wasi-sdk
-npm run g89:build
+npm run g98:build
 npm run start:isolated
 ```
 
@@ -185,7 +203,8 @@ links to the results from each milestone.
   does not depend on a lifter, translated regions or a game manifest.
 - [ares](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/component/processor/gsu)
   served as a reference for Super FX, CX4, [S-DD1](docs/g62.md), [SPC7110](docs/g71.md),
-  [S-RTC](docs/g78.md) and the [DSP-2 board map](docs/g83.md). The player includes the
+  [S-RTC](docs/g78.md), the [DSP-2 board map](docs/g83.md) and
+  [OBC-1](docs/g90.md). The player includes the
   [ares license notice](core/ares.license.txt).
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their
   [Space Grotesk](web/space-grotesk.license.txt) and

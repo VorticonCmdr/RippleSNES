@@ -563,6 +563,8 @@ if __name__ == '__main__':
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
     parser.add_argument('--league', action='store_true', help='build the private SPC7110 trace probe')
+    parser.add_argument('--g98', action='store_true', help='build the player with OBC-1 ROM pages')
+    parser.add_argument('--g98-pair', action='store_true', help='build G25, G89, G97 and G98 benchmarks')
     parser.add_argument('--g97', action='store_true', help='build OBC-1 and Scope player')
     parser.add_argument('--g96', action='store_true', help='Integrated Scope and OBC-1 play')
     parser.add_argument('--g95', action='store_true', help='Browser Scope controls')
@@ -683,8 +685,8 @@ if __name__ == '__main__':
     if args.span and not args.bus:
         parser.error('--span requires --bus')
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
-    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60, 66, 67, 75, 76, 81, 82, 88, 89, 97) if getattr(args, f'g{n}')]
-    pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52, 60, 67, 76, 82, 89) if getattr(args, f'g{n}_pair')]
+    players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60, 66, 67, 75, 76, 81, 82, 88, 89, 97, 98) if getattr(args, f'g{n}')]
+    pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52, 60, 67, 76, 82, 89, 98) if getattr(args, f'g{n}_pair')]
     probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59), 61, 62, 63, 64, 65, 68, 69, 70, 71, 72, 73, 74, 77, 78, 79, 80, 83, 84, 85, 86, 87, 90, 91, 92, 93, 94, 95, 96) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.league + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
@@ -739,9 +741,11 @@ if __name__ == '__main__':
         root = ROOT / f'build/g{version}'
         if args.g26_pair:
             worker_site(root / 'fixture', version, test_device=True)
-        profile_pair = version in (34, 42, 52, 60, 67, 76, 82, 89)
+        profile_pair = version in (34, 42, 52, 60, 67, 76, 82, 89, 98)
         if profile_pair:
             worker_site(root / 'g25', 25)
+        if args.g98_pair:
+            worker_site(root / 'g89', 89)
         if args.g89_pair:
             worker_site(root / 'g82', 82)
         if args.g82_pair:

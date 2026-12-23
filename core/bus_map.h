@@ -33,6 +33,12 @@ static void bus_map(Cart *cart) {
             // ports and devices with changing bus grants on the decoder.
             if (cart->type == 6) p->read = dsp1_rom_page(cart, bank, addr);
 #endif
+#if OBC1 >= 98
+            // Only high ROM pages are immutable. OBC-1 selectors and
+            // the packed table share their 8 KiB page with battery RAM.
+            if (cart->type == 13 && !(bank & 0x40) && addr >= 0x8000)
+                p->read = cart->rom + ((bank & 63) << 15) + (addr & 0x7fff);
+#endif
 #if DSP2 >= 89
             // Only 00–1f/80–9f high halves contain fixed DSP-2 ROM.
             // Ports, SRAM and open bus still require the board decoder.

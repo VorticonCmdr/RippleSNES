@@ -17,6 +17,27 @@ static void check(bool pal, bool batch) {
     Snes *s=snes_init();
     assert(snes_loadRom(s,rom,length) && s->cart->type==13);
     free(rom);
+#if OBC1 >= 98
+    unsigned mapped=0;
+    for (unsigned i=0;i<2048;i++) {
+        unsigned bank=i>>3, address=(i&7)<<13;
+        const BusPage *page=s->cart->pages+i;
+        if ((bank&126)==126 || (!(bank&64) && !address)) continue; // WRAM
+        assert(!page->write);
+        if ((bank&64) || address<32768) {
+            assert(!page->read);
+            continue;
+        }
+        mapped++;
+        assert(page->mask==8191 && page->read);
+        for (unsigned j=0;j<=8191;j+=8191) {
+            unsigned offset=((bank&63)<<15)+(address&32767)+j;
+            assert(page->read+j==s->cart->rom+offset);
+            assert(page->read[j]==s->cart->device->read(s->cart,bank,address+j));
+        }
+    }
+    assert(mapped==512);
+#endif
     snes_runCycles(s,64);
     for (unsigned mode=0;mode<2;mode++) {
         snes_write(s,0x420d,mode);
