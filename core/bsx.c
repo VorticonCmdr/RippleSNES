@@ -1,0 +1,48 @@
+// Explicit multi-image device. Never selected by an ordinary ROM header.
+#include "bsx.h"
+#include <stdlib.h>
+#include <string.h>
+
+static void reset_board(Cart *c) {
+    cart_schedule(c,UINT64_MAX);
+}
+static void sync_board(Cart *c,uint64_t now) { (void)c; (void)now; }
+static uint8_t read_board(Cart *c,uint8_t bank,uint16_t a) {
+    if (!(bank&64) && a>=0x8000) return c->rom[((bank&31)<<15)|(a&32767)];
+    return c->snes->openBus;
+}
+static void write_board(Cart *c,uint8_t bank,uint16_t a,uint8_t v) {
+    (void)c; (void)bank; (void)a; (void)v;
+}
+static void state(Cart *c,StateHandler *sh) {
+    Bsx *d=c->deviceState;
+    sh_handleByteArray(sh,d->identity,BSX_ID);
+}
+static const CartDevice mcc={
+    .mapper=19,.version=1,.bytes=sizeof(Bsx),.ramBytes=BSX_SRAM,.battery=true,
+    .reset=reset_board,.sync=sync_board,.read=read_board,.write=write_board,.state=state,
+};
+
+bool bsx_mount(Snes *s,uint8_t *input,unsigned length,unsigned pack,unsigned receiver,unsigned seed) {
+    if (length!=BSX_SIZE || (pack && pack!=BSX_SIZE) || receiver>2 || seed>=86400) return false;
+    const uint8_t *tail=input+length+pack;
+    uint32_t time;
+    memcpy(&time,tail+1,4);
+    if (tail[0]!=receiver || seed!=time || !(input[0x7ffd]&128) ||
+        (pack && !memcmp(input,input+length,BSX_SIZE))) return false;
+    Bsx *d=calloc(1,sizeof *d);
+    if (!d) return false;
+    d->inserted=pack!=0;
+    d->receiver=receiver;
+    d->seed=seed;
+    if (pack) memcpy(d->flash,input+length,pack);
+    memcpy(d->identity,tail+5,BSX_ID);
+    Cart *c=s->cart;
+    c->device=&mcc;
+    c->deviceState=d;
+    c->board=0x42535801;
+    cart_load(c,19,input,BSX_SIZE,BSX_SRAM);
+    s->palTiming=false;
+    snes_reset(s,true);
+    return true;
+}

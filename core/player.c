@@ -11,6 +11,9 @@ int printf(const char *format, ...) {
 #endif
 
 static Snes *console;
+#ifdef BSX_STAGE
+#include "bsx.h"
+#endif
 
 #ifdef CX4_STEP_PROBE
 #include "cx4.h"
@@ -105,7 +108,16 @@ int load_rom(unsigned length) {
     unsigned prefix = length % 0x8000;
     if (prefix != 0 && prefix != 512) return 0;
     Snes *next = snes_init();
-    bool accepted = snes_loadRom(next, input + prefix, length - prefix);
+    bool accepted;
+#ifdef BSX_STAGE
+    if (firmwareMapper==19) {
+        const uint8_t *args=input+2*BSX_SIZE+5+BSX_ID;
+        unsigned values[3];
+        memcpy(values,args,sizeof values);
+        accepted=bsx_mount(next,input,length,values[0],values[1],values[2]);
+    } else
+#endif
+    accepted = snes_loadRom(next, input + prefix, length - prefix);
 #ifdef G12_COMPAT
     board = next->cart->board;
 #endif
@@ -113,6 +125,9 @@ int load_rom(unsigned length) {
 #if ST018_STAGE >= 136
     unsigned required = next->cart->type == 17 ? 17 : 0;
     if (next->cart->type == 18) required = 18;
+#ifdef BSX_STAGE
+    if (next->cart->type == 19) required = 19;
+#endif
     if (required != firmwareMapper) accepted = false;
     if (accepted && required == 18) {
         St018 *d = next->cart->deviceState;
@@ -158,6 +173,16 @@ int load_rom(unsigned length) {
 
 #if ST011_STAGE >= 126
 int load_rom(unsigned length) { return load_image(length, 0); }
+#ifdef BSX_STAGE
+int load_bsx(unsigned length,unsigned pack,unsigned receiver,unsigned seed) {
+    if (length!=BSX_SIZE || (pack && pack!=BSX_SIZE)) return 0;
+    unsigned args[]={pack,receiver,seed};
+    memcpy(input+2*BSX_SIZE+5+BSX_ID,args,sizeof args);
+    int result=load_image(length,19);
+    memset(input,0,2*BSX_SIZE+5+BSX_ID+sizeof args);
+    return result;
+}
+#endif
 
 #if ST018_STAGE >= 136
 int load_st018(unsigned length, unsigned program, unsigned data) {

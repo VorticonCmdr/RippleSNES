@@ -14,3 +14,8 @@ __pycache__/
 *.ripple.json
 [sS][tT]011*.[rR][oO][mM]
 [sS][tT]018*.[rR][oO][mM]
+
+[bB][sS]-[xX].[bB][iI][nN]
+[bB][sS]-[xX].[bB][iI][oO][sS]
+*.[bB][sS]
+*.bsx-save
