@@ -209,6 +209,8 @@
     "g43:check": "python3 checks/sa1.py && node --test checks/sa1.js",
     "g43:reference": "node checks/sa1-reference.js",
     "g43:kirby": "node checks/sa1-local.js",
+    "g85:build": "python3 build.py --g85",
+    "g85:check": "RIPPLE_DSP2=85 node --test checks/dsp2.js checks/dsp2-protocol.js checks/dsp2-bitmap.js && python3 checks/spc7110-native.py 85",
     "g84:build": "python3 build.py --g84",
     "g84:reference": "node checks/dungeon-build.js",
     "g84:check": "RIPPLE_DSP2=84 node --test checks/dsp2.js checks/dsp2-protocol.js && python3 checks/spc7110-native.py 84",
