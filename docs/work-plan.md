@@ -7,6 +7,12 @@ dependency. The compiler experiment that motivated this project remains
 separate. No address lists, per-title patches, ROM checksums for admission,
 translated game code or assets belong in the core.
 
+The [GitHub Pages workflow](../.github/workflows/pages.yml) builds and
+tests [G124](g124.md) for the [public player](https://www.decompile.tools/RippleSNES/).
+This release includes the expansion boards and input changes from G26
+through G124. Board support remains experimental. Only the contents
+of `build/site` are deployed.
+
 [G0 player](g0.md), [G1 verification](g1.md), [G2 compiler experiments](g2.md),
 [G3 bus and DMA](g3.md), [G4 frame output](g4.md),
 [G5 tiles and composition](g5.md), [G6 scanlines](g6.md),
@@ -35,8 +41,7 @@ PLOT and RPIX. Both Wasm builds agree across 600 Star Fox frames.
 with Snes9x. [G32](g32.md) verifies persistence across builds and enables
 the original MARIO board in the local player. The launch timing difference
 remains open. [G33](g33.md) adds later Super FX boards and verifies
-the opening of Doom USA revision 0. GitHub Pages stays on G25 pending
-publication. [G34](g34.md) batches Super FX events between host accesses
+the opening of Doom USA revision 0. [G34](g34.md) batches Super FX events between host accesses
 and measures desktop browsers and an Android WebView emulator. Physical
 phone performance and the ordinary-cartridge overhead remain open.
 [G35](g35.md) starts the [DSP-1 roadmap](#dsp-1-roadmap) with an
@@ -130,8 +135,7 @@ transfers, bitmap operations and arithmetic in G83–G86. The [G87
 replay](g87.md) reaches the Hall of Champions and resurrects Iaido
 in Dungeon Master USA. [G88](g88.md) enables the board and validates
 partial transfers across saves. [G89](g89.md) maps fixed ROM pages and
-compares both players. The local player is on G124. GitHub Pages remains
-on G25 pending a separate release decision.
+compares both players.
 
 [G90–G98](#obc-1-and-super-scope-roadmap) pair the OBC-1
 cartridge in Metal Combat with reusable Super Scope input on port 2.
@@ -840,7 +844,7 @@ requires a separate decision.
 
 ## DSP-3 roadmap
 
-**G115–G124 are complete locally.** [SD Gundam GX](g122.md) (Japan,
+**G115–G124 are complete.** [SD Gundam GX](g122.md) (Japan,
 revision 0) provided the retail checks. G114 through G122 kept the
 previous player’s rejection behavior. The [G123 player](g123.md)
 enables mapper 16 behind the [G26 cartridge interface](g26.md).
