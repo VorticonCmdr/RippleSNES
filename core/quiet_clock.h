@@ -12,6 +12,14 @@ static inline unsigned clock_horizon(const Snes *snes) {
     // The tick at H=0 handles frame/blank transitions and vertical IRQs.
     if (!h || h >= 1358) return h;
     unsigned next = h <= 16 ? 16 : h <= 512 ? 512 : h <= 1104 ? 1104 : 1358;
+#if OBC1 >= 94
+    const Scope *gun=&snes->input2->scope;
+    if (gun->low) return h;
+    if (gun->armed) {
+        unsigned hit=beam_h(snes,gun);
+        if (hit>=h && hit<next) next=hit;
+    }
+#endif
     if (snes->hIrqEnabled) {
         // Sample both the match and its falling edge, even if the interrupt
         // was acknowledged before the following tick.

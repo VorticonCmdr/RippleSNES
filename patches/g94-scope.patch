@@ -1,0 +1,50 @@
+--- a/snes/snes.c
++++ b/snes/snes.c
+@@ -16,4 +16,5 @@
+ #include "statehandler.h"
+ #include "sa1.h"
++#include "scope_beam.h"
+ 
+ static const double apuCyclesPerMaster = (32040 * 32) / (1364 * 262 * 60.0);
+@@ -212,4 +213,5 @@
+     cart_sync(snes->cart);
+   }
++  receiver_tick(snes);
+   // check for h/v timer irq's
+   bool condition = (
+@@ -381,5 +383,5 @@
+     }
+     case 0x4213: {
+-      return snes->ioPort; // standard pads do not drive either I/O pin
++      return receiver_port(snes);
+     }
+     case 0x4214: {
+@@ -434,5 +436,5 @@
+     }
+     case 0x4201: {
+-      if(!(val & 0x80) && (snes->ioPort & 0x80)) {
++      if(!(val & 0x80) && (receiver_port(snes) & 0x80)) {
+         // latch the ppu
+         ppu_read(snes->ppu, 0x37);
+--- a/snes/ppu.c
++++ b/snes/ppu.c
+@@ -9,4 +9,5 @@
+ #include "snes.h"
+ #include "statehandler.h"
++#include "scope_beam.h"
+ 
+ // array for layer definitions per mode:
+@@ -752,5 +753,5 @@
+     }
+     case 0x37: {
+-      if(!(ppu->snes->ioPort & 0x80)) return ppu->snes->openBus;
++      if(!(receiver_port(ppu->snes) & 0x80)) return ppu->snes->openBus;
+       ppu->hCount = ppu->snes->hPos / 4;
+       ppu->vCount = ppu->snes->vPos;
+@@ -843,5 +844,5 @@
+       val |= ppu->countersLatched << 6;
+       val |= ppu->evenFrame << 7;
+-      if(ppu->snes->ioPort & 0x80) ppu->countersLatched = false;
++      if(receiver_port(ppu->snes) & 0x80) ppu->countersLatched = false;
+       ppu->hCountSecond = false;
+       ppu->vCountSecond = false;

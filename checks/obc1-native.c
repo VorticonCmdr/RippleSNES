@@ -40,6 +40,44 @@ static void check(bool pal, bool batch) {
     input_latch(p,false);
     for (unsigned i=0;i<32;i++) assert(input_read(p)==(i>=8));
 #endif
+#if OBC1 >= 94
+    for (unsigned blocked=0;blocked<3;blocked++) {
+        s->hPos=1106; s->vPos=105; s->clockEvent=0;
+        s->ppu->forcedBlank=blocked==2;
+        s->inVblank=false;
+        s->inIrq=s->irqCondition=false;
+        s->hIrqEnabled=true;
+        s->hTimer=295;
+        s->ioPort=blocked==1 ? 127 : 255;
+        s->ppu->countersLatched=false;
+        s->cartEvent=s->cycles+76;
+        scope_sample(&p->scope,0x4070ffa0);
+        snes_runCycles(s,74);
+        assert(s->hPos==1180 && !s->inIrq && !s->ppu->countersLatched);
+        assert(snes_read(s,0x4213)==s->ioPort);
+        snes_runCycles(s,2);
+        assert(s->inIrq && s->cartEvent==UINT64_MAX && !p->scope.armed);
+        assert(s->ppu->countersLatched==!blocked);
+        if (!blocked) {
+            assert(snes_read(s,0x4213)==127);
+            assert(snes_read(s,0x213f)&64);
+            snes_read(s,0x2137);
+            snes_write(s,0x4201,127);
+            snes_write(s,0x4201,255);
+            assert(s->ppu->countersLatched && snes_read(s,0x213c)==39);
+        }
+        snes_runCycles(s,2);
+        assert(snes_read(s,0x4213)==s->ioPort);
+        if (!blocked) {
+            assert(snes_read(s,0x213f)&64);
+            assert(snes_read(s,0x213c)==39 && (snes_read(s,0x213c)&1));
+            assert(snes_read(s,0x213d)==105 && !(snes_read(s,0x213d)&1));
+            assert(!(snes_read(s,0x213f)&64));
+            snes_write(s,0x4201,127);
+            assert(s->ppu->hCount==296 && s->ppu->countersLatched);
+        }
+    }
+#endif
     assert(s->cartEvent==UINT64_MAX && !s->cart->irq);
     printf("OBC-1 PAL=%u batch=%u FastROM and I/O clocks passed\n",pal,batch);
     snes_free(s);
