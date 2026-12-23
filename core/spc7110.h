@@ -5,8 +5,15 @@
 // The model identifies the physical data ROM capacity in MiB.
 typedef struct {
     uint8_t map[5];
+#if SPC7110 >= 69
+    uint8_t port[9];
+#endif
 } Spc7110;
 
+static inline unsigned spc_word(const uint8_t *v) { return v[0] | (v[1] << 8); }
+static inline void spc_set_word(uint8_t *r, unsigned v) { r[0]=v; r[1]=v>>8; }
+uint8_t spc_port_read(Cart *c, unsigned index);
+void spc_port_write(Cart *c, unsigned index, uint8_t value);
 const CartDevice *spc7110_board(const uint8_t *h, unsigned offset, unsigned length);
 uint8_t spc7110_data(const Cart *c, uint32_t address);
 #endif

@@ -109,6 +109,7 @@ saves. The 6 MiB board has generated coverage only.
 local player is on G67. GitHub Pages remains on G25.
 [G68](g68.md) starts the [SPC7110 roadmap](#spc7110-roadmap) with
 three generated cartridge sizes, two board types and gated SRAM.
+[G69](g69.md) matches 20,608 register reads per build against ares.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -446,7 +447,7 @@ side effects, invalid modes and timing pending hardware traces.
 | Step | Work | Evidence to advance |
 | --- | --- | --- |
 | [G68 · Cartridge detection and memory mapping](g68.md) | Probe both headers. Separate program ROM and data ROM, map the three selectable windows at `$D0–FF` and implement SRAM and mapping controls at `$4830–34`. | Check mirrors, bank boundaries, missing pages, SRAM protection, reset, invalid headers and cartridge swaps. Confirm G67 still rejects both variants. |
-| G69 · Data ports and address generation | Implement `$4810–1A`, including the 24-bit pointer, adjustment, increment and control modes. | Compare bytes and register values after each access. Cover partial writes in both orders, signed steps, wrapping and differences between `$4810` and `$481A`. |
+| [G69 · Data ports and address generation](g69.md) | Implement `$4810–1A`, including the 24-bit pointer, adjustment, increment and control modes. | Compare bytes and register values after each access. Cover partial writes in both orders, signed steps, wrapping and differences between `$4810` and `$481A`. |
 | G70 · Arithmetic unit | Implement signed and unsigned 16 × 16 multiplication and 32 ÷ 16 division at `$4820–2F`. Model completion on the shared clock. | Check product, quotient, remainder and status before and after completion. Exercise zero divisors, signed overflow, reset and overlapping requests. |
 | G71 · Streaming decompression | Build a standalone decoder with bounded input, adaptive contexts and 1, 2 and 4 bits per pixel output. Preserve partially emitted tiles. | Match independent byte vectors for all three modes. Test tile boundaries, uneven reads, restart, truncated input and reserved mode 3. |
 | G72 · Bus integration and timing | Connect table lookup, seek, stride, count and status at `$4800–0C`. Route CPU and DMA reads through the same decoder and guard mapped reads and DMA spans. | Interleave port and bank reads. Compare WRAM and VRAM bytes, counters, stalls and event order with shortcuts on and off through refresh, IRQ, HDMA and cancellation. |

@@ -14,6 +14,9 @@ static void sync_board(Cart *c, uint64_t now) {
 static void state(Cart *c, StateHandler *sh) {
     Spc7110 *d = c->deviceState;
     sh_handleByteArray(sh, d->map, 5);
+#if SPC7110 >= 69
+    sh_handleByteArray(sh, d->port, 9);
+#endif
 }
 
 // Decode the configured address lines before mirroring within the
@@ -40,6 +43,9 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
     if (bank >= 0xc0 || (!(bank & 0x40) && a >= 0x8000)) return rom_read(c,bank,a);
     if (!(bank & 0x40)) {
         if (a >= 0x6000) return d->map[0] & 0x80 ? c->ram[a & 8191] : 0;
+#if SPC7110 >= 69
+        if ((a >= 0x4810 && a <= 0x4818) || a == 0x481a) return spc_port_read(c,a&15);
+#endif
         if (a >= 0x4830 && a <= 0x4834) return d->map[a-0x4830];
     }
     return c->snes->openBus;
@@ -49,6 +55,9 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
     Spc7110 *d = c->deviceState;
     if ((bank & 0x40) || a >= 0x8000) return;
     if (a >= 0x6000 && (d->map[0] & 0x80)) c->ram[a & 8191] = v;
+#if SPC7110 >= 69
+    if (a >= 0x4811 && a <= 0x4818) spc_port_write(c,a&15,v);
+#endif
     if (a >= 0x4830 && a <= 0x4834) d->map[a-0x4830] = v & (a == 0x4830 ? 0x87 : 7);
 }
 
