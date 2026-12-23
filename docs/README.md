@@ -95,9 +95,16 @@ selection. [G96](g96.md) compares a moving target with Snes9x.
 measures fixed ROM mapping, beam timing overhead and presentation.
 Retail testing remains pending.
 
+The [ST010 roadmap](work-plan.md#st010-roadmap) covers the 1 MiB
+FastROM board, all eight known commands and a [generated Mode 7
+race](g103.md). The player uses a provisional 64-clock command delay.
+[G104](g104.md) documents the 4 KiB battery file and pending requests
+in save states. [G105](g105.md) compares ROM access and frame times.
+Retail runs of F1 ROC II and Exhaust Heat II remain pending.
+
 ## Touch and mouse pointing
 
-Build the current player with `npm run g98:build` and start it with
+Build the current player with `npm run g105:build` and start it with
 `npm run start:isolated`. Open [RippleSNES](http://127.0.0.1:5197/) and load a ROM.
 
 For games with **native SNES mouse support**, open **Controller ports**,

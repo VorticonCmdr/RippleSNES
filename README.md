@@ -163,6 +163,16 @@ in settings. The Scope works independently of the cartridge chip.
 Both features are experimental and have only been tested with
 generated cartridges so far.
 
+### Steering with the ST010
+
+The cartridge in *F1 ROC II* has a chip that can steer opponents,
+sort the drivers and calculate how the track should look on each
+scanline. I built a [small test race](docs/g103.md) to check those
+jobs together. Pressing a button changes the view and lets the player
+overtake an opponent. The local build runs all eight known ST010
+commands without a firmware file. Timing is approximate. Both
+*F1 ROC II* and *Exhaust Heat II* still need testing with retail games.
+
 ### First start in Super Power League 4
 
 The game runs two built-in checks. With a new save, press SNES **A**
@@ -180,7 +190,7 @@ The [toolchain guide](docs/README.md#build-and-play) also covers separate
 
 ```sh
 export WASI_SDK_PATH=/absolute/path/to/wasi-sdk
-npm run g98:build
+npm run g105:build
 npm run start:isolated
 ```
 
@@ -203,9 +213,12 @@ links to the results from each milestone.
   does not depend on a lifter, translated regions or a game manifest.
 - [ares](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/component/processor/gsu)
   served as a reference for Super FX, CX4, [S-DD1](docs/g62.md), [SPC7110](docs/g71.md),
-  [S-RTC](docs/g78.md), the [DSP-2 board map](docs/g83.md) and
-  [OBC-1](docs/g90.md). The player includes the
+  [S-RTC](docs/g78.md), the [DSP-2 board map](docs/g83.md),
+  [OBC-1](docs/g90.md) and [ST010](docs/g99.md). The player includes the
   [ares license notice](core/ares.license.txt).
+- [Snes9x](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/seta010.cpp)
+  provides a separate [test reference](docs/g101.md) for ST010
+  calculations. The player contains no Snes9x library.
 - Local fonts are Space Grotesk and IBM Plex Mono, distributed with their
   [Space Grotesk](web/space-grotesk.license.txt) and
   [IBM Plex Mono](web/ibm-plex-mono.license.txt) licenses.

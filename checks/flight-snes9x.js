@@ -1,3 +1,4 @@
+import { mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
@@ -19,6 +20,7 @@ export function buildAdapter(kart = false) {
   const link = [resolve(lib, 'snes9x_libretro.' + ext), '-o', frontend(kart)]
   if (kart) {
     const dungeon = kart === 'dungeon', race = kart === 'st010'
+    if (race) mkdirSync('build/g103', { recursive: true })
     const obj = race ? 'build/g103/frontend.o' : dungeon ? 'build/g87/frontend.o' : 'build/g40/frontend.o'
     execFileSync(cc, [...source, race ? '-DRACE' : dungeon ? '-DDUNGEON' : '-DKART', '-c', '-o', obj], { stdio: 'inherit' })
     execFileSync(process.env.CXX || 'c++', ['-std=c++17', '-O2', '-I', resolve(lib, '..'),

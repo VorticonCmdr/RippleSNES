@@ -1,3 +1,4 @@
+import { windows as st010Windows } from '../checks/st010-workloads.js'
 import { windows as scopeWindows, workload as scopeCartridge } from '../checks/obc1-workloads.js'
 import * as dungeon from '../checks/dungeon-input.js'
 import { scene as dsp2Scene } from '../checks/dsp2-scene.js'
@@ -36,6 +37,8 @@ const { values, positionals } = parseArgs({
     sdd1: { type: 'boolean' },
     spc: { type: 'boolean' },
     inputs: { type: 'boolean' },
+    st010: { type: 'boolean' },
+    g105: { type: 'boolean' },
     obc1: { type: 'boolean' },
     g98: { type: 'boolean' },
     dsp2: { type: 'boolean' },
@@ -64,6 +67,8 @@ const { race, sa1, conversion, g52, component } = values
 if (component && (!values.spc || values.profile || !['colors','both'].includes(component)))
   throw Error('Use --spc --component both or --spc --component colors for an isolated pair')
 const dsp2Workload = values.dsp2 || values.dungeon
+if (values.g105 && (values.st010 || component))
+  throw Error('Use --g105 for earlier boards and controllers only')
 if (values.g98 && (values.obc1 || component))
   throw Error('Use --g98 for earlier boards and controllers only')
 if (values.g89 && (dsp2Workload || component || values.g82) || dsp2Workload && values.g82)
@@ -72,15 +77,17 @@ const sharpWorkload = values.sharp || values.daikaijuu
 const spcWorkload = values.league || values.spc
 if (values.g82 && (sharpWorkload || component))
   throw Error('Use --g82 for earlier boards only')
-if ([values.g98 || values.obc1, values.g89 || values.g82 || (!values.g98 && (dsp2Workload || sharpWorkload || spcWorkload)), values.g76, values.g67, values.g60, values.g52, values.g42].filter(Boolean).length > 1)
+if ([values.g105 || values.st010, values.g98 || (!values.g105 && values.obc1), values.g89 || values.g82 || (!values.g105 && !values.g98 && (dsp2Workload || sharpWorkload || spcWorkload)), values.g76, values.g67, values.g60, values.g52, values.g42].filter(Boolean).length > 1)
   throw Error('Choose a single benchmark generation')
 const sdd1Workload = values.alpha || values.sdd1
 const cx4Workload = values.x2 || values.cx4
 const sa1Workload = sa1 || conversion
-if ([values.inputs, values.obc1, values.dsp2, values.dungeon, values.sharp, values.daikaijuu, values.league, values.spc, values.alpha, values.sdd1, race, sa1, conversion, values.x2, values.cx4, values.g42].filter(Boolean).length > 1 ||
+if ([values.inputs, values.st010, values.obc1, values.dsp2, values.dungeon, values.sharp, values.daikaijuu, values.league, values.spc, values.alpha, values.sdd1, race, sa1, conversion, values.x2, values.cx4, values.g42].filter(Boolean).length > 1 ||
     [values.g60, g52, values.g42, sdd1Workload, values.g67 || cx4Workload].filter(Boolean).length > 1)
   throw Error('Choose one expansion workload')
-const [before, after] = values.obc1 ? [97, 98]
+const [before, after] = values.st010 ? [104, 105]
+  : values.g105 ? [98, 105]
+  : values.obc1 ? [97, 98]
   : values.g98 ? [89, 98]
   : dsp2Workload ? [88, 89]
   : values.g89 ? [82, 89]
@@ -105,8 +112,12 @@ if (values.profile) {
     throw Error('Use the G' + before + ' paired build to profile this control')
 }
 function workloadsToRun() {
+  if (values.st010) {
+    assert.equal(positionals.length, 0)
+    return st010Windows()
+  }
   if (values.inputs) {
-    if (!values.g98) throw Error('Use --inputs with --g98')
+    if (!values.g98 && !values.g105) throw Error('Use --inputs with --g98 or --g105')
     return [0, 1, 2].map((ports) => [
       'input-' + ports,
       {
@@ -261,7 +272,7 @@ async function compare(page, data) {
             rom: data.rom,
             frames: data.frames,
             warmup: data.start,
-            frameTimes: values.inputs || values.obc1 || dsp2Workload || sharpWorkload || spcWorkload || sdd1Workload,
+            frameTimes: values.st010 || values.inputs || values.obc1 || dsp2Workload || sharpWorkload || spcWorkload || sdd1Workload,
             resets: data.resets,
             span: 100,
             round: 0,
@@ -305,13 +316,13 @@ for (const engine of values.webview ? ['android'] : values.engines.split(',')) {
     const rows = []
     for (const [id, game, start, path, players] of games) {
       const rom = game.cartridge(path).toString('base64')
-      const frames = values.obc1 || values.inputs ? game.route() : values.alpha ? alpha.route() : race ? game.race(players) : Array.from(game.route(), (p) => [p, 0])
+      const frames = values.st010 || values.obc1 || values.inputs ? game.route() : values.alpha ? alpha.route() : race ? game.race(players) : Array.from(game.route(), (p) => [p, 0])
       // Keep profile and paired windows identical, with complete 100-frame blocks.
       if (values.dungeon || values.league || values.daikaijuu) frames.length = start + 600
       if (values.alpha) frames.length = start + 600
       if (sa1) frames.length = 2100
       if (values.x2) frames.length = 3300
-      const data = { rom, frames, start, resets: values.league ? league.resets : undefined, mapper: values.obc1 || values.inputs ? game.mapper : dsp2Workload ? 12 : sharpWorkload ? 11 : spcWorkload ? 10 : sdd1Workload ? 9 : cx4Workload ? 8 : sa1Workload ? 7 : race ? 6 : 5 }
+      const data = { rom, frames, start, resets: values.league ? league.resets : game.resets, mapper: values.st010 || values.obc1 || values.inputs ? game.mapper : dsp2Workload ? 12 : sharpWorkload ? 11 : spcWorkload ? 10 : sdd1Workload ? 9 : cx4Workload ? 8 : sa1Workload ? 7 : race ? 6 : 5 }
       const page = await browser.newPage()
       await page.addScriptTag({ content: setup })
       const result = values.profile
@@ -326,7 +337,7 @@ for (const engine of values.webview ? ['android'] : values.engines.split(',')) {
         console.log(engine, id, result.summary, result.speedup, result.wins, result.pairs)
         rows.push(result)
       }
-      const window = (values.g98 || values.g89 || values.g76 || values.g82) && values.alpha ? 'alpha-' + id : id
+      const window = (values.g105 || values.g98 || values.g89 || values.g76 || values.g82) && values.alpha ? 'alpha-' + id : id
       const filename = [engine, values.profile || component || 'pair', mode, window].join('-')
       writeFileSync(
         root + '/' + filename + '.json',

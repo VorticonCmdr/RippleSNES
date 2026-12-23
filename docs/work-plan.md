@@ -130,7 +130,7 @@ transfers, bitmap operations and arithmetic in G83–G86. The [G87
 replay](g87.md) reaches the Hall of Champions and resurrects Iaido
 in Dungeon Master USA. [G88](g88.md) enables the board and validates
 partial transfers across saves. [G89](g89.md) maps fixed ROM pages and
-compares both players. The local player is on G98. GitHub Pages remains
+compares both players. The local player is on G105. GitHub Pages remains
 on G25 pending a separate release decision.
 
 [G90–G98](#obc-1-and-super-scope-roadmap) pair the OBC-1
@@ -138,9 +138,11 @@ cartridge in Metal Combat with reusable Super Scope input on port 2.
 Generated tests cover both devices. Retail calibration and gameplay
 remain pending.
 
-Next, the [ST010 roadmap](#st010-roadmap) covers **F1 ROC II** in
-G99–G105. Start with the cartridge bus and shared RAM, then verify
-the eight known commands, racing behavior, saves and performance.
+[G99–G105](#st010-roadmap) add the ST010 board and all eight known
+commands. The [generated race](g103.md) matches Snes9x on pictures
+and standings in both regions. [G104](g104.md) adds persistence and
+[G105](g105.md) measures fixed ROM mapping. Retail testing and hardware
+timing remain pending.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -686,12 +688,13 @@ decision.
 
 ## ST010 roadmap
 
-**G99–G104 are complete. G105 is planned.** Target **F1 ROC II: Race of Champions**
-(USA) first and **Exhaust Heat II** (Japan) as a separate retail check.
-Implement the host-visible commands in C using the [G26 cartridge
-interface](g26.md). The player should work without an external firmware
-file. Keep G98 as the local player through G103 and use isolated scalar
-and SIMD probes. G104 is the first candidate for experimental support.
+**G99–G105 are complete locally with generated cartridges.** Retail
+checks remain pending for **F1 ROC II: Race of Champions** (USA) and
+**Exhaust Heat II** (Japan). No matching cartridge was available.
+The C implementation uses the [G26 cartridge interface](g26.md)
+without an external firmware file. G99–G103 used isolated scalar
+and SIMD probes. G104 enabled experimental support. The following
+table records the original verification goals for each step.
 
 ### Board selection and shared RAM
 
@@ -743,7 +746,7 @@ traces.
 | [G102 · Driver sorting, navigation and raster output](g102.md) | Implement placement sorting `$02`, opponent movement `$05` and Mode 7 raster tables `$07`. | Verify paired ranks and driver IDs, ties and count bounds. Trace repeated turns, heading wrap, waypoint changes and flags. Compare all 176 raster rows and input side effects, then feed the tables to the PPU through HDMA. |
 | [G103 · System integration](g103.md) | Combine steering, opponents and Mode 7 output in a generated scene. Replay available retail cartridges from reset through race selection, the start, overtaking and a lap. | Compare command traffic, shared RAM, WRAM, positions, standings, pictures, PCM and input response with pinned references. Locate the first divergence. Report observed commands and coverage separately for each region and revision. |
 | [G104 · Persistence and compatibility](g104.md) | Enable verified layouts experimentally. Version shared RAM, control state and pending work. Define the raw battery format and player diagnostics. | Verify reset, power cycles, battery export, import and reopen. Restore mid-command across scalar and SIMD without repeating work. Reject corrupt states atomically. Check rewind, prediction, movies, hot swaps and older saves in Chrome, Firefox and WebKit. |
-| G105 · Profiling and optimization | Measure startup, polling, arithmetic, opponent updates, raster generation and racing separately. Profile before optimizing. Preserve observable accesses and deadlines. | Compare against G104, G98 for existing boards and input paths, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile coverage, disabled overhead, size and memory under the [measurement policy](#measurement-policy). |
+| [G105 · Profiling and optimization](g105.md) | Measure startup, polling, arithmetic, opponent updates, raster generation and racing separately. Profile before optimizing. Preserve observable accesses and deadlines. | Compare against G104, G98 for existing boards and input paths, and G25 for ordinary cartridges. Repeat byte, event, frame, audio and state checks. Report desktop and mobile coverage, disabled overhead, size and memory under the [measurement policy](#measurement-policy). |
 
 Use generated fixtures throughout. Retail gameplay and battery-backed
 progress remain pending until local cartridges are available. Keep ROMs,

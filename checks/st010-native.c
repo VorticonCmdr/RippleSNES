@@ -16,6 +16,27 @@ static void check(bool pal, bool batch) {
     Snes *s=snes_init();
     assert(snes_loadRom(s,rom,length) && s->cart->type==14);
     free(rom);
+#if ST010 >= 105
+    unsigned mapped=0;
+    for (unsigned i=0;i<2048;i++) {
+        unsigned bank=i>>3, address=(i&7)<<13;
+        const BusPage *page=s->cart->pages+i;
+        if (bank==126 || bank==127 || (!(bank&64) && !address)) continue; // WRAM
+        assert(!page->write);
+        if (address<32768) {
+            assert(!page->read);
+            continue;
+        }
+        mapped++;
+        assert(page->mask==8191 && page->read);
+        for (unsigned j=0;j<=8191;j+=8191) {
+            unsigned offset=((bank&31)<<15)+(address&32767)+j;
+            assert(page->read+j==s->cart->rom+offset);
+            assert(page->read[j]==s->cart->device->read(s->cart,bank,address+j));
+        }
+    }
+    assert(mapped==1016);
+#endif
     snes_runCycles(s,64);
     for (unsigned mode=0;mode<2;mode++) {
         snes_write(s,0x420d,mode);
@@ -60,6 +81,17 @@ static void check(bool pal, bool batch) {
     snes_runCycles(s,2);
     snes_write(s,r+32,6);
     snes_write(s,r+33,128);
+#if ST010 >= 105
+    // Finish a request during a six-clock CPU fetch on the fixed page.
+    deadline=s->cartEvent;
+    snes_runCycles(s,60);
+    assert(snes_read(s,r+33)==128);
+    assert(snes_cpuRead(s,0x808000)==0x78 && s->cycles==deadline+2);
+    assert(s->cartEvent==UINT64_MAX && snes_read(s,r+16)==42);
+    snes_write(s,r+16,126);
+    snes_write(s,r+32,6);
+    snes_write(s,r+33,128);
+#endif
     cart_reset(s->cart);
     snes_runCycles(s,80);
     assert(!snes_read(s,r+33) && snes_read(s,r+16)==126);
