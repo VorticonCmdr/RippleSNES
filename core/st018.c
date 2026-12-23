@@ -10,6 +10,13 @@ unsigned st018_first(void) { return first; }
 
 static void reset(Cart *c) {
     first = 0;
+#if ST018_STAGE >= 139
+    St018 *d=c->deviceState;
+    d->last=c->snes->cycles;
+    d->phase=0;
+    arm6_reset(&d->cpu);
+    st018_bridge_reset(&d->bus);
+#endif
     cart_schedule(c, UINT64_MAX);
 }
 
@@ -30,7 +37,15 @@ static void state(Cart *c, StateHandler *sh) {
 static uint8_t port(Cart *c, uint8_t bank, uint16_t a, bool write, uint8_t v) {
     (void)c;
     if (!first) first = (unsigned)bank << 16 | a;
+#if ST018_STAGE >= 139
+    St018 *d=c->deviceState;
+    bool held=d->bus.bridge.reset;
+    uint8_t result=st018_host(&d->bus,a,write,v);
+    if (!held && d->bus.bridge.reset) arm6_reset(&d->cpu);
+    return result;
+#else
     return write ? v : 0;
+#endif
 }
 
 static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {

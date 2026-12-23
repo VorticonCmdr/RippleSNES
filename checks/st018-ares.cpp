@@ -45,6 +45,10 @@ struct ARMDSP : ARM7TDMI {
             return armtocpu.ready | signal<<2 | cputoarm.ready<<3 | ready<<7;
         }
     } bridge;
+    struct { void synchronize(ARMDSP&) {} } cpu;
+    void reset() { bridge={}; power(); }
+    n8 read(n24,n8);
+    void write(n24,n8);
     unsigned clocks;
     void step(u32 n) override { clocks+=n; }
     void sleep() override;
@@ -65,6 +69,7 @@ struct ARMDSP : ARM7TDMI {
 #include <coprocessor/armdsp/memory.cpp>
 #undef set
 #undef get
+#include <coprocessor/armdsp/io.cpp>
 }
 static ares::ARMDSP ref;
 static St018Bus bus;
@@ -74,6 +79,42 @@ static uint32_t random32() {
 }
 
 #include "st018-cpu.hpp"
+static void communication() {
+    ref.reset();
+    st018_bridge_reset(&bus);
+    for (unsigned i=0;i<16384;i++) {
+        unsigned r=random32(), v=r>>24, address=0x3800 | ((r>>8)&255);
+        unsigned target=0x40000000 | ((r>>10)&0xfc);
+        switch ((r>>4)&3) {
+        case 0: ref.write(address,v); st018_host(&bus,address,true,v); break;
+        case 1: assert(ref.read(address,0)==st018_host(&bus,address,false,0)); break;
+        case 2: ref.set(ref.Word,target,v); st018_write(&bus,target,false,v); break;
+        case 3: assert(ref.get(ref.Word,target)==st018_read(&bus,target,false,0)); break;
+        }
+        assert(ref.bridge.status()==bus.bridge.status && ref.bridge.reset==bus.bridge.reset);
+        assert(ref.bridge.timerlatch==bus.bridge.latch && ref.bridge.timer==bus.bridge.timer);
+    }
+    st018_bridge_reset(&bus);
+    st018_host(&bus,0x3802,true,1);
+    st018_host(&bus,0x3803,true,2);
+    st018_write(&bus,0x40000000,true,3);
+    st018_write(&bus,0x40000010,true,0);
+    assert(st018_host(&bus,0x38fd,false,0)==13);
+    assert(st018_read(&bus,0x40000010,true,0)==2);
+    assert(st018_host(&bus,0x3800,false,0)==3);
+    assert(st018_host(&bus,0x3800,false,0)==0);
+    st018_host(&bus,0x3802,false,0);
+    assert(!bus.bridge.status);
+    st018_write(&bus,0x40000024,false,0x101);
+    st018_write(&bus,0x40000020,true,3);
+    st018_write(&bus,0x4000002c,true,0);
+    st018_timer(&bus,258);
+    assert(bus.bridge.timer==1);
+    st018_timer(&bus,2);
+    assert(!bus.bridge.timer && bus.bridge.latch==259);
+    puts("16384 mailbox and timer comparisons passed");
+}
+
 int main() {
     ref.power();
     for(unsigned i=0;i<ST018_CODE;i++) ref.programROM[i]=bus.program[i]=random32()>>24;
@@ -94,5 +135,5 @@ int main() {
     }
     for(unsigned i=0;i<ST018_RAM;i++) assert(bus.ram[i]==ref.programRAM[i]);
     puts("32768 ARM bus comparisons passed");
-    control(); arithmetic();
+    control(); arithmetic(); communication();
 }
