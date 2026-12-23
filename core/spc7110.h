@@ -8,7 +8,14 @@ typedef struct {
 #if SPC7110 >= 69
     uint8_t port[9];
 #endif
+#if SPC7110 >= 70
+    uint8_t alu[16], pending[6];
+    uint64_t mathDue;
+#endif
 } Spc7110;
+
+void spc_schedule(Cart *c);
+void spc_math_write(Cart *c, unsigned index, uint8_t value);
 
 static inline unsigned spc_word(const uint8_t *v) { return v[0] | (v[1] << 8); }
 static inline void spc_set_word(uint8_t *r, unsigned v) { r[0]=v; r[1]=v>>8; }

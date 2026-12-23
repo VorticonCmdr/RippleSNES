@@ -6,9 +6,28 @@ static void reset(Cart *c) {
     *(Spc7110 *)c->deviceState = (Spc7110){.map = {0,0,1,2,0}};
 }
 
+#if SPC7110 >= 70
+#include <string.h>
+void spc_schedule(Cart *c) {
+    Spc7110 *d = c->deviceState;
+    uint64_t next = d->mathDue ? d->mathDue : UINT64_MAX;
+    cart_schedule(c,next);
+}
+#endif
+
 static void sync_board(Cart *c, uint64_t now) {
+#if SPC7110 >= 70
+    Spc7110 *d = c->deviceState;
+    if (d->mathDue && now >= d->mathDue) {
+        memcpy(d->alu+8,d->pending,6);
+        d->alu[15] &= 127;
+        d->mathDue = 0;
+        spc_schedule(c);
+    }
+#else
     (void)c;
     (void)now;
+#endif
 }
 
 static void state(Cart *c, StateHandler *sh) {
@@ -16,6 +35,11 @@ static void state(Cart *c, StateHandler *sh) {
     sh_handleByteArray(sh, d->map, 5);
 #if SPC7110 >= 69
     sh_handleByteArray(sh, d->port, 9);
+#endif
+#if SPC7110 >= 70
+    sh_handleByteArray(sh, d->alu, 16);
+    sh_handleByteArray(sh, d->pending, 6);
+    sh_handleLongLongs(sh,&d->mathDue,NULL);
 #endif
 }
 
@@ -46,6 +70,9 @@ static uint8_t read_board(Cart *c, uint8_t bank, uint16_t a) {
 #if SPC7110 >= 69
         if ((a >= 0x4810 && a <= 0x4818) || a == 0x481a) return spc_port_read(c,a&15);
 #endif
+#if SPC7110 >= 70
+        if ((a & 0xfff0) == 0x4820) return d->alu[a&15];
+#endif
         if (a >= 0x4830 && a <= 0x4834) return d->map[a-0x4830];
     }
     return c->snes->openBus;
@@ -57,6 +84,9 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
     if (a >= 0x6000 && (d->map[0] & 0x80)) c->ram[a & 8191] = v;
 #if SPC7110 >= 69
     if (a >= 0x4811 && a <= 0x4818) spc_port_write(c,a&15,v);
+#endif
+#if SPC7110 >= 70
+    if ((a & 0xfff0) == 0x4820) spc_math_write(c,a&15,v);
 #endif
     if (a >= 0x4830 && a <= 0x4834) d->map[a-0x4830] = v & (a == 0x4830 ? 0x87 : 7);
 }
