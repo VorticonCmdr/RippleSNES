@@ -4,7 +4,7 @@
 // The low and high byte share one register, even when direction
 // changes between accesses. A complete transfer advances the command.
 enum { READY=128, BYTE_MODE=4, HIGH=16, NEED_INPUT=64, DELAY=8 };
-enum Phase { IDLE, RESULT, TEST, DIMENSIONS, DIRECTION, ADJACENT, OFFSET, VERSION, DUMP, ABSORB, ZERO_PAIR, COORD, GROUPS, PIXELS, PLANES, NEXT_GROUP, CODES, OUTPUTS, REFILL, RESUME, ORIGIN, RINGS, SEND_CELL, TERRAIN, COST, SEARCH_DONE, PATHS, SEND_PATH, SEND_WEIGHT };
+enum Phase { IDLE, RESULT, TEST, DIMENSIONS, DIRECTION, ADJACENT, OFFSET, VERSION, DUMP, ABSORB, ZERO_PAIR, COORD, GROUPS, PIXELS, PLANES, NEXT_GROUP, CODES, OUTPUTS, REFILL, RESUME, ORIGIN, RINGS, SEND_CELL, TERRAIN, COST, SEARCH_DONE, PATHS, SEND_PATH, SEND_WEIGHT, ANGLE, FACTOR, PRODUCT, ROTATE, SECOND };
 typedef struct {
     uint16_t data, status, phase, opcode;
 #if DSP3_STAGE >= 117
@@ -71,6 +71,10 @@ static void advance(Dsp3 *d) {
 #if DSP3_STAGE >= 121
                 case 0x3e: d->phase=ORIGIN; break;
                 case 0x1e: d->phase=RINGS; break;
+#endif
+#if DSP3_STAGE >= 122
+                case 0x00: d->phase=FACTOR; break;
+                case 0x01: d->phase=ANGLE; break;
 #endif
                 case 0x0f: d->phase=TEST; break;
                 default:
@@ -140,6 +144,37 @@ static void advance(Dsp3 *d) {
         case ORIGIN: case RINGS: case SEND_CELL: case TERRAIN: case COST:
         case SEARCH_DONE: case PATHS: case SEND_PATH: case SEND_WEIGHT:
             path_step(d);
+            break;
+#endif
+#if DSP3_STAGE >= 122
+        // Inferred from transfer lengths, use of the middle product
+        // bytes and the host's 128-step coordinate basis in combat.
+        case ANGLE:
+            d->index=d->data&127;
+            d->phase=FACTOR;
+            break;
+        case FACTOR:
+            d->x=d->data;
+            d->phase=d->opcode ? ROTATE : PRODUCT;
+            break;
+        case PRODUCT: {
+            uint32_t v=(uint32_t)d->x*d->data;
+            d->data=v;
+            d->y=v>>16;
+            d->phase=SECOND;
+            break;
+        }
+        case ROTATE: {
+            int x=(int16_t)d->x, y=(int16_t)d->data;
+            int s=wave(d->index&127), c=wave((d->index+32)&127);
+            d->data=(y*c+x*s)>>8;
+            d->y=(x*c-y*s)>>8;
+            d->phase=SECOND;
+            break;
+        }
+        case SECOND:
+            d->data=d->y;
+            d->phase=RESULT;
             break;
 #endif
         case TEST:

@@ -1,6 +1,7 @@
 #ifndef RIPPLE_DSP3_SEARCH_H
 #define RIPPLE_DSP3_SEARCH_H
 
+#if DSP3_STAGE == 121
 // During propagation the reference adds unsigned bytes to the low
 // bytes of the previous position. Keep carries for the bounds check.
 typedef struct { unsigned x,y; } Point;
@@ -13,6 +14,19 @@ static Point step(Point p, unsigned dir) {
 static unsigned at(const Dsp3 *d, Point p) {
     return p.x<d->width && p.y<d->height ? p.y*d->width+p.x : 8192;
 }
+#else
+// Signed, unwrapped neighbours for propagation. Enumeration uses
+// the wrapped coordinates in neighbour() separately.
+typedef struct { int x,y; } Point;
+static Point step(Point p, unsigned dir) {
+    int dx=diagnostic(945+2*dir);
+    int dy=diagnostic(944+2*dir);
+    return (Point){p.x+dx,p.y+dy+(p.x&dx&1)};
+}
+static unsigned at(const Dsp3 *d, Point p) {
+    return (unsigned)p.x<d->width && (unsigned)p.y<d->height ? p.y*d->width+p.x : 8192;
+}
+#endif
 static void relax(Dsp3 *d) {
     Point p={d->origin&255,d->origin>>8};
     for (unsigned r=1;r<d->limit;r++) {

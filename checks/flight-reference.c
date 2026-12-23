@@ -2,7 +2,7 @@
 // stdin: a 512 KiB to 5 MiB image followed by one or two little-endian pad masks per frame.
 // fd 3: optional KartTrace, sample count, cropped RGB565 picture and interleaved stereo PCM.
 #include <libretro.h>
-#ifdef GEAR
+#if defined(GEAR) || defined(GX)
 #include "league-trace.h"
 LeagueTrace *observe_gear(void);
 #endif
@@ -71,6 +71,9 @@ static bool environment(unsigned cmd, void *data) {
 }
 
 static void video(const void *src, unsigned w, unsigned h, size_t pitch) {
+#ifdef GX
+    if (!src || h != 224) return;
+#endif
     require(src && (w == 256 || w == 512) && h == 224 && pitch >= 2 * w,
             "unexpected picture format");
     for (unsigned y = 0; y < h; ++y) {
@@ -159,10 +162,15 @@ int main(int argc, char **argv) {
     memset(work,0,131072);
 #endif
     bool dual = argc == 3 && !strcmp(argv[2], "dual");
-#ifdef GEAR
+#if defined(GEAR) || defined(GX)
     LeagueTrace *gear = observe_gear();
     uint8_t *work = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
-    require(gear && work && retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM)>=131072,"DSP-4 board");
+    require(gear && work && retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM)>=131072,"DSP board");
+#ifdef GX
+    uint8_t *battery = retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
+    require(battery && retro_get_memory_size(RETRO_MEMORY_SAVE_RAM)==8192, "DSP-3 SRAM");
+    memset(battery,0,8192);
+#endif
     memset(work,0,131072);
     dual = true;
 #endif
@@ -201,7 +209,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     unsigned expected = RETRO_REGION_NTSC;
-#if defined(RACE) || defined(GEAR)
+#if defined(RACE) || defined(GEAR) || defined(GX)
     if (argc == 3 && !strcmp(argv[2], "race-pal")) expected = RETRO_REGION_PAL;
 #endif
     require(rgb565 && clock_set && retro_get_region() == expected &&
@@ -241,10 +249,13 @@ int main(int argc, char **argv) {
             uint8_t *ram = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
             require(fwrite(ram+16, 1, 560, out)==560, "Scope report");
         }
-#ifdef GEAR
+#if defined(GEAR) || defined(GX)
         gear->reserved[5] = pictures;
         require(!gear->overflow && fwrite(gear,32+gear->size,1,out)==1 &&
-                fwrite(work,131072,1,out)==1,"DSP-4 trace");
+#ifdef GX
+                fwrite(battery,8192,1,out)==1 &&
+#endif
+                fwrite(work,131072,1,out)==1,"DSP trace");
         gear->size = 0;
 #elif !defined(RACE)
         require(pictures == 1, "expected one callback per frame");

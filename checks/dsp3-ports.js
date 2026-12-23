@@ -6,7 +6,7 @@ import { session, files } from './gsu-session.js'
 export function oracle(input) {
   const r = spawnSync('build/g116/dsp3-reference', [], {
     input: Buffer.from(input),
-    maxBuffer: 32 << 20,
+    maxBuffer: 128 << 20,
     timeout: 15000,
   })
   assert.equal(r.status, 0, String(r.stderr))

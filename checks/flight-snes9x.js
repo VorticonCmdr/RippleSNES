@@ -8,7 +8,7 @@ import { compare, timeline } from './flight-metrics.js'
 
 export const revision = 'e466fef5b122825090097eb78370638d554fd492'
 const lib = resolve('build/g31/snes9x/libretro')
-const frontend = (kart) => resolve(kart === 'gear' ? 'build/g112/gear-reference' : kart === 'st010' ? 'build/g103/st010-reference' : kart === 'dungeon' ? 'build/g87/dungeon-reference' : kart ? 'build/g40/kart-reference' : 'build/g31/flight-reference')
+const frontend = (kart) => resolve(kart === 'gx' ? 'build/g122/gx-reference' : kart === 'gear' ? 'build/g112/gear-reference' : kart === 'st010' ? 'build/g103/st010-reference' : kart === 'dungeon' ? 'build/g87/dungeon-reference' : kart ? 'build/g40/kart-reference' : 'build/g31/flight-reference')
 
 export function buildAdapter(kart = false) {
   assert.equal(endianness(), 'LE')
@@ -19,14 +19,16 @@ export function buildAdapter(kart = false) {
   const source = ['-O2', '-I', lib, 'checks/flight-reference.c']
   const link = [resolve(lib, 'snes9x_libretro.' + ext), '-o', frontend(kart)]
   if (kart) {
+    const gx = kart === 'gx'
+    if (gx) mkdirSync('build/g122', { recursive: true })
     const gear = kart === 'gear'
     if (gear) mkdirSync('build/g112', { recursive: true })
     const dungeon = kart === 'dungeon', race = kart === 'st010'
     if (race) mkdirSync('build/g103', { recursive: true })
-    const obj = gear ? 'build/g112/frontend.o' : race ? 'build/g103/frontend.o' : dungeon ? 'build/g87/frontend.o' : 'build/g40/frontend.o'
-    execFileSync(cc, [...source, gear ? '-DGEAR' : race ? '-DRACE' : dungeon ? '-DDUNGEON' : '-DKART', '-c', '-o', obj], { stdio: 'inherit' })
+    const obj = gx ? 'build/g122/frontend.o' : gear ? 'build/g112/frontend.o' : race ? 'build/g103/frontend.o' : dungeon ? 'build/g87/frontend.o' : 'build/g40/frontend.o'
+    execFileSync(cc, [...source, gx ? '-DGX' : gear ? '-DGEAR' : race ? '-DRACE' : dungeon ? '-DDUNGEON' : '-DKART', '-c', '-o', obj], { stdio: 'inherit' })
     execFileSync(process.env.CXX || 'c++', ['-std=c++17', '-O2', '-I', resolve(lib, '..'),
-      gear ? 'checks/gear-observer.cpp' : race ? 'checks/st010-observer.cpp' : dungeon ? 'checks/dungeon-reference.cpp' : 'checks/kart-reference.cpp', obj, ...link], { stdio: 'inherit' })
+      gx ? 'checks/gx-observer.cpp' : gear ? 'checks/gear-observer.cpp' : race ? 'checks/st010-observer.cpp' : dungeon ? 'checks/dungeon-reference.cpp' : 'checks/kart-reference.cpp', obj, ...link], { stdio: 'inherit' })
   } else execFileSync(cc, [...source, ...link], { stdio: 'inherit' })
 }
 
@@ -49,11 +51,12 @@ export async function replay(rom, pads, onFrame, mode = false) {
   const sharp = mode === 'sharp'
   const dungeon = mode === 'dungeon'
   const race = mode === 'st010'
-  const gear = mode === 'gear'
+  const gx = mode === 'gx'
+  const gear = gx || mode === 'gear'
   const variable = gear || race || mode === 'alpha' || league || sharp || dungeon
-  const head = gear ? 32 + 131072 : race ? 32 + 4096 + 131072 : scope ? 560 : sharp || dungeon ? 1072 : spc ? 1040 : variable ? 32 : kart ? 72 * 4 : traceMode ? 16 * 4 : 0
+  const head = gx ? 32 + 8192 + 131072 : gear ? 32 + 131072 : race ? 32 + 4096 + 131072 : scope ? 560 : sharp || dungeon ? 1072 : spc ? 1040 : variable ? 32 : kart ? 72 * 4 : traceMode ? 16 * 4 : 0
   const library = spc || league || sharp ? resolve('build/g74') : mode === 'alpha' ? resolve('build/g65') : traceMode ? resolve(mode === 'kirby' ? 'build/g50' : 'build/g58') : lib
-  const binary = gear ? frontend('gear') : race ? frontend('st010') : dungeon ? frontend('dungeon') : spc || variable || traceMode ? resolve(library, (league || sharp ? 'spc' : mode) + '-reference') : frontend(kart)
+  const binary = gear ? frontend(mode) : race ? frontend('st010') : dungeon ? frontend('dungeon') : spc || variable || traceMode ? resolve(library, (league || sharp ? 'spc' : mode) + '-reference') : frontend(kart)
   const dual = gear || mode === 'alpha' || mode === 'dual'
   if (dual) pads = Uint16Array.from(pads.flat())
   const child = spawn(binary, [String(rom.length), ...((race || gear) && rom[0x7fd9] === 2 ? ['race-pal'] : scope ? ['scope'] : sharp ? ['sharp'] : league ? ['league'] : dual ? ['dual'] : [])], {
