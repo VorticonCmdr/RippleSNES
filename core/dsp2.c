@@ -75,7 +75,7 @@ static void write_board(Cart *c, uint8_t bank, uint16_t a, uint8_t v) {
 
 const CartDevice *dsp2_board(const uint8_t *h, unsigned offset, unsigned length) {
     static const CartDevice device = {
-        .mapper=12, .model=1, .version=DSP2, .bytes=sizeof(Dsp2),
+        .mapper=12, .model=1, .version=DSP2>=87 ? 87 : DSP2, .bytes=sizeof(Dsp2),
         .ramBytes=32768, .battery=true, .reset=reset, .sync=sync_board,
         .read=read_board, .write=write_board, .state=state,
     };

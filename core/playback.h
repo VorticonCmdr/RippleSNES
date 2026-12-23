@@ -1,3 +1,6 @@
+#if DSP2 >= 88
+#include "dsp2.h"
+#endif
 #ifdef SDD1_PLAYER
 #include "sdd1.h"
 #endif
@@ -157,6 +160,9 @@ static bool restore(unsigned length) {
 #endif
 #if SRTC >= 81
     if (console->cart->type == 11 && !srtc_valid_state(input,lake_size,is_pal())) return false;
+#endif
+#if DSP2 >= 88
+    if (console->cart->type == 12 && !dsp2_valid_state(input,lake_size)) return false;
 #endif
     if (!snes_loadState(console, input, lake_size)) return false;
     extra_state(extra, true);

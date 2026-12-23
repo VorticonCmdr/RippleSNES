@@ -178,3 +178,38 @@ static void put(Cart *c, uint8_t v) {
             break;
     }
 }
+
+#if DSP2 >= 88
+#include <string.h>
+
+// The serialized index is independent of host padding. Validate the
+// detached record before loading anything into the running machine.
+bool dsp2_valid_state(const uint8_t *data, unsigned length) {
+    enum { CYCLES=74, RECORD=8+MAX_INPUT+MAX_OUTPUT };
+    if (length<CYCLES+8+9+RECORD) return false;
+    const uint8_t *r=data+length-RECORD;
+    uint64_t now, event;
+    memcpy(&now,data+CYCLES,8);
+    memcpy(&event,r-9,8);
+    if (r[-1] || (now&1) || now>UINT64_MAX-TURNAROUND) return false;
+    if (event!=UINT64_MAX && ((event&1) || event<=now || event-now>TURNAROUND)) return false;
+    Dsp2 d={.phase=r[0],.op=r[1],.color=r[2],.latch=r[3],.first=r[4],.second=r[5],
+            .index=r[6]+256u*r[7]};
+    unsigned n=lengths(d.op);
+    if (d.color>15 || (!n && d.first) || (n<2 && d.second)) return false;
+    switch (d.phase) {
+        case COMMAND:
+            return !d.op && !d.index && d.latch==0x80;
+        case LENGTH:
+            if (d.index>=n || d.second) return false;
+            return d.index ? d.latch==d.first : !d.first && d.latch==d.op;
+        case INPUT:
+            if (d.index>=inputs(&d) || (n==2 && !d.second)) return false;
+            return d.latch==(d.index ? r[7+d.index] : n==2 ? d.second : n ? d.first : d.op);
+        case OUTPUT:
+            if (!inputs(&d) || d.index>=outputs(&d)) return false;
+            return d.latch==r[7+(d.index ? MAX_INPUT+d.index : inputs(&d))];
+        default: return false;
+    }
+}
+#endif

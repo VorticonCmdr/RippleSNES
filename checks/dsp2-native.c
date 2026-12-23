@@ -22,6 +22,14 @@ static void check(bool pal, bool batch) {
     assert(s->cartEvent==start+8);
     snes_runCycles(s,6);
     assert(snes_read(s,0x20c000)==4 && snes_read(s,0xa08000)==3);
+#if DSP2 >= 88
+    unsigned n=snes_saveState(s,NULL);
+    uint8_t *save=malloc(n);
+    assert(snes_saveState(s,save)==n && dsp2_valid_state(save,n));
+    snes_runCycles(s,12);
+    assert(snes_loadState(s,save,n) && s->cartEvent==start+8 && s->cycles==start+6);
+    free(save);
+#endif
     snes_write(s,0xbfbfff,0x55);
     assert(s->cartEvent==start+8);
     snes_runCycles(s,2);
