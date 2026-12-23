@@ -1,3 +1,6 @@
+#ifdef ST010
+#include "st010.h"
+#endif
 #ifdef OBC1
 #include "obc1.h"
 #endif
@@ -31,6 +34,10 @@
 // Only a winning expansion header reaches this registry. Keep unsupported
 // boards rejected until a device has its own admission checks and tests.
 const CartDevice *cart_device(const uint8_t *header, unsigned offset, unsigned length) {
+#ifdef ST010
+    if (header[0x16] == 0xf6)
+        return st010_board(header, offset, length);
+#endif
 #ifdef OBC1
     if (header[0x16] == 0x25)
         return obc1_board(header, offset, length);

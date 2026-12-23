@@ -44,8 +44,11 @@ with TemporaryDirectory() as tmp:
     if version >= 90:
         flags.append(f'-DOBC1={version}')
         sources.append('obc1')
-    test = 'obc1' if version >= 90 else 'dsp2' if version >= 84 else 'srtc' if sharp else 'spc7110'
-    if version >= 92:
+    if version >= 99:
+        flags.append(f'-DST010={version}')
+        sources.append('st010')
+    test = 'st010' if version >= 99 else 'obc1' if version >= 90 else 'dsp2' if version >= 84 else 'srtc' if sharp else 'spc7110'
+    if 92 <= version < 99:
         script = "import {objects} from './checks/obc1-scene.js';process.stdout.write(objects())"
         fixture = subprocess.check_output(['node','--input-type=module','-e',script],cwd=ROOT)
     else:
