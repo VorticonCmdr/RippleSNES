@@ -1006,7 +1006,7 @@ requires a separate decision.
 
 ## ST018 roadmap
 
-**G135–G142 have generated coverage.** Target the Japanese [Hayazashi Nidan
+**G135–G143 have generated coverage.** Target the Japanese [Hayazashi Nidan
 Morita Shougi 2 cartridge](https://snescentral.com/article.php?id=1025)
 on board SHVC-1DE3B-01. The local game folder contains the first
 Morita Shougi, which uses ST011. Use generated programs for this
@@ -1088,7 +1088,7 @@ for timing and interrupt claims.
 | [G140 · Clock synchronization](g140.md) | Account for ARM bus, internal and refill cycles on the [master clock](../core/quiet_clock.h). Carry fractional time and preserve pending operations across host accesses. | Compare stepped and batched NTSC and PAL runs. Schedule CPU and DMA accesses before, on and after readiness, timer expiry and mailbox changes. Check long polling loops and reset during active work. |
 | [G141 · Protocol replay](g141.md) | Replay timestamped host traffic against the isolated ARM reference. Exercise generated board uploads and variable-length replies. | Compare every read, signal transition, payload and final RAM. Treat Fullsnes command `$AA` with 81 squares plus 16 bytes and the `$AF/$B0` length exchange as hypotheses. Record the first divergence. Require firmware traces before assigning retail command meanings. |
 | [G142 · System integration](g142.md) | Combine generated ARM work with SNES input, video, DMA and audio. Keep a separate retail replay for the sequel. | Compare scalar and SIMD WRAM, chip RAM, SRAM, frames, PCM and sample counts. For retail, play several turns from two openings, verify legal position-dependent replies and return of control, and record captures, drops and promotions. |
-| G143 · Persistence and compatibility | Version CPU, pipeline, RAM, mailbox, timer, reset and clock state. Keep raw battery data separate. Test local firmware selection in isolated browser builds. | Restore across scalar and SIMD during startup, partial transfers and active calculation. Exercise rewind, prediction, movies, battery reopen, damaged states, wrong firmware and older cartridges in Chrome, Firefox and WebKit. Require verified retail play before enabling the player. |
+| [G143 · Persistence and compatibility](g143.md) | Version CPU, pipeline, RAM, mailbox, timer, reset and clock state. Keep raw battery data separate. Test local firmware selection in isolated browser builds. | Restore across scalar and SIMD during startup, partial transfers and active calculation. Exercise rewind, prediction, movies, battery reopen, damaged states, wrong firmware and older cartridges in Chrome, Firefox and WebKit. Require verified retail play before enabling the player. |
 | G144 · Profiling and optimization | Profile dispatch, memory, synchronization, mailbox polling and sustained ARM computation separately. Optimize only measured costs. | Compare against G143, G134 for ST011, G124 for supported boards and G25 for ordinary cartridges. Repeat trace and state checks. Report overhead, throughput, latency, memory, raw and Brotli sizes and platform coverage under the [measurement policy](#measurement-policy). Keep generated timings separate from retail turn latency. |
 
 Keep retail files, firmware, saves and traces outside Git and the

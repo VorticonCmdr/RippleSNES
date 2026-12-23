@@ -83,14 +83,12 @@ static void clear_output(void) {
 }
 
 // Return the mapper number on success. A rejected file leaves the old game intact.
-#if ST011_STAGE >= 126
-#include "st011.h"
 #if ST018_STAGE >= 136
 #include "st018.h"
-static int load_image(unsigned length, unsigned firmware) {
-#else
-static int load_image(unsigned length, bool firmware) {
 #endif
+#if ST011_STAGE >= 126
+#include "st011.h"
+static int load_image(unsigned length, unsigned firmwareMapper) {
 #else
 int load_rom(unsigned length) {
 #endif
@@ -106,21 +104,21 @@ int load_rom(unsigned length) {
     board = next->cart->board;
 #endif
 #if ST011_STAGE >= 126
+    unsigned required = next->cart->type == 17 ? 17 : 0;
 #if ST018_STAGE >= 136
-    if (accepted && (next->cart->type == 18) != (firmware == 2)) accepted = false;
-    if (accepted && firmware == 2) {
+    if (next->cart->type == 18) required = 18;
+#endif
+    if (required != firmwareMapper) accepted = false;
+#if ST018_STAGE >= 136
+    if (accepted && required == 18) {
         St018 *d = next->cart->deviceState;
         const uint8_t *parts = input + length;
         memcpy(d->bus.program, parts, ST018_CODE);
         memcpy(d->bus.data, parts + ST018_CODE, ST018_DATA);
         memcpy(d->bus.identity, parts + ST018_CODE + ST018_DATA, 32);
     }
-    if (accepted && (next->cart->type == 17) != (firmware == 1)) accepted = false;
-    if (accepted && firmware == 1) {
-#else
-    if (accepted && (next->cart->type == 17) != firmware) accepted = false;
-    if (accepted && firmware) {
 #endif
+    if (accepted && required == 17) {
         St011 *d = next->cart->deviceState;
         const uint8_t *parts = input + length;
         upd_unpack(&d->rom, parts, parts + 49152);
@@ -152,13 +150,13 @@ int load_rom(unsigned length) {
 }
 
 #if ST011_STAGE >= 126
-int load_rom(unsigned length) { return load_image(length, false); }
+int load_rom(unsigned length) { return load_image(length, 0); }
 
 #if ST018_STAGE >= 136
 int load_st018(unsigned length, unsigned program, unsigned data) {
     enum { STAGED = ST018_CODE + ST018_DATA + 32 };
     if (length > sizeof input - STAGED) return 0;
-    int result = program == ST018_CODE && data == ST018_DATA ? load_image(length, 2) : 0;
+    int result = program == ST018_CODE && data == ST018_DATA ? load_image(length, 18) : 0;
     memset(input + length, 0, STAGED);
     return result;
 }
@@ -168,7 +166,7 @@ int load_st018(unsigned length, unsigned program, unsigned data) {
 // and its SHA-256 identity after the cartridge in the input buffer.
 int load_st011(unsigned length, unsigned program, unsigned data) {
     if (length > sizeof input - 53248 - 32) return 0;
-    int result = program == 49152 && data == 4096 ? load_image(length, true) : 0;
+    int result = program == 49152 && data == 4096 ? load_image(length, 17) : 0;
     memset(input + length, 0, 53248 + 32);
     return result;
 }

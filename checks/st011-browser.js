@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { launch } from '../lab/engine.js'
-import { scene } from './st011-scene.js'
+const arm = process.argv.includes('--st018')
+const { scene } = arm ? await import('./st018-scene.js') : await import('./st011-scene.js')
 
-const root = 'build/g' + (process.env.RIPPLE_ST011 || 133) + '/probe'
+const root =
+  'build/g' + (arm ? process.env.RIPPLE_ST018 || 143 : process.env.RIPPLE_ST011 || 133) + '/probe'
 const encoded = (b) => b.toString('base64')
 const modules = ['player.wasm', 'player-simd.wasm'].map((f) =>
   encoded(readFileSync(root + '/' + f)),
@@ -25,9 +27,15 @@ for (const engine of ['chrome', 'firefox', 'webkit']) {
       const id = createHash('sha256').update(pair[0]).update(pair[1]).digest()
       const staged = encoded(Buffer.concat([rom, ...pair, id]))
       await page.evaluate(
-        async ({ modules, staged, pal, id }) => {
+        async ({ arm, modules, staged, pal, id }) => {
           const { playback, replay } = await import('/playback.js')
-          const { checkSt011Movie, openSt011 } = await import('/st011.js')
+          const model = arm ? '018' : '011'
+          const api = await import('/st' + model + '.js')
+          const open = api['openSt' + model],
+            checkMovie = api['checkSt' + model + 'Movie']
+          const [code, data, mapper, size] = arm
+            ? [131072, 32768, 18, 8192]
+            : [49152, 4096, 17, 4096]
           const bytes = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0))
           const check = (v, msg) => {
             if (!v) throw Error(msg)
@@ -37,7 +45,7 @@ for (const engine of ['chrome', 'firefox', 'webkit']) {
             new Uint8Array(c.memory.buffer, c.rom_buffer(), (staged.length * 3) / 4).set(
               bytes(staged),
             )
-            check(c.load_st011(524288, 49152, 4096) === 17, 'load')
+            check(c['load_st' + model](524288, code, data) === mapper, 'load')
             return { c, t: playback(c) }
           })
           const save = (p) => p.t.action('save')
@@ -58,7 +66,7 @@ for (const engine of ['chrome', 'firefox', 'webkit']) {
           a.t.action('restore', busy)
           const corrupt = structuredClone(busy)
           const end = new DataView(corrupt.bytes.buffer).getUint32(8, true)
-          corrupt.bytes[end - 100] ^= 1
+          corrupt.bytes[end - (arm ? 264 : 100)] ^= 1
           let rejected = false
           try {
             a.t.action('restore', corrupt)
@@ -68,18 +76,13 @@ for (const engine of ['chrome', 'firefox', 'webkit']) {
           check(rejected && equal(save(a), busy), 'atomic restore')
           let error
           try {
-            await openSt011(
-              a.c,
-              new Uint8Array(524288),
-              new Uint8Array(49152),
-              new Uint8Array(4096),
-            )
+            await open(a.c, new Uint8Array(524288), new Uint8Array(code), new Uint8Array(data))
           } catch (e) {
             error = e.message
           }
           check(error?.includes('Unrecognized') && equal(save(a), busy), 'firmware validation')
           const record = {
-            mapper: 17,
+            mapper,
             sha256: 'generated',
             pal,
             firmware: id,
@@ -88,7 +91,7 @@ for (const engine of ['chrome', 'firefox', 'webkit']) {
           const text = JSON.stringify([record])
           rejected = false
           try {
-            checkSt011Movie(text, '0'.repeat(64))
+            checkMovie(text, '0'.repeat(64))
           } catch {
             rejected = true
           }
@@ -96,18 +99,23 @@ for (const engine of ['chrome', 'firefox', 'webkit']) {
           const battery = (p) =>
             new Uint8Array(p.c.memory.buffer, p.c.battery_buffer(), p.c.battery_size())
           const ram = battery(a).slice()
-          check(ram.length === 4096 && ram[0] === 52 && ram[1] === 18, 'export')
+          check(
+            ram.length === size &&
+              ram[0] === (arm ? 92 : 52) &&
+              ram[arm ? 4096 : 1] === (arm ? 163 : 18),
+            'export',
+          )
           b.t.action('battery', ram)
           check(
             battery(b).every((v, i) => ram[i] === v),
             'import',
           )
-          a.t.action('movie', replay(checkSt011Movie(text, id), record))
+          a.t.action('movie', replay(checkMovie(text, id), record))
           a.t.run(0, 0)
           a.t.run(0, 0)
-          check(a.t.ended() && battery(a)[1] === 18, 'movie')
+          check(a.t.ended() && battery(a)[arm ? 4096 : 1] === (arm ? 163 : 18), 'movie')
         },
-        { modules, staged, pal, id: id.toString('hex') },
+        { arm, modules, staged, pal, id: id.toString('hex') },
       )
       console.log(
         engine,

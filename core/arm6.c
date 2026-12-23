@@ -306,7 +306,15 @@ bool arm6_valid(const Arm6 *a) {
     if ((a->cpsr & ~0xf00000dfu) || (!bank(a->cpsr) && (a->cpsr&31)!=USER) ||
         a->fill>2 || (a->r[15]&3) || a->idle>5 || a->pending>BLOCK ||
         (a->pending && (a->idle || a->fill!=2)) || a->mask>65535) return false;
-    if (a->pending==BLOCK) return a->mask && (a->op>>25&7)==4;
+    for (unsigned i=0;i<6;i++) {
+        uint32_t psr=a->spsr[i];
+        if ((psr & ~0xf00000dfu) || !(psr & 16)) return false;
+    }
+    if (a->pending==BLOCK) {
+        unsigned list=a->op&65535;
+        if (!list) list=BIT(15);
+        return a->mask && (a->op>>25&7)==4 && (list & (a->mask | (0u-a->mask))) == a->mask;
+    }
     if (a->mask) return false;
     if (a->pending==SINGLE) return (a->op>>26&3)==1;
     if (a->pending) return (a->op&0x0fb00ff0)==0x01000090;

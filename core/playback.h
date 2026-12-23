@@ -42,6 +42,12 @@ void power_on(void) {
     if (console->cart->type == 11) ((SharpRtc *)console->cart->deviceState)->initialized = 0;
 #endif
 #endif
+#if ST018_STAGE >= 140
+    if (console->cart->type == 18) {
+        St018 *d = console->cart->deviceState;
+        memset(d->bus.ram,0,ST018_RAM);
+    }
+#endif
     if (console->cart->ram) memset(console->cart->ram, 0, console->cart->ramSize);
     reset();
 }
