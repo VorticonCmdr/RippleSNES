@@ -32,6 +32,38 @@ static void check(bool pal, bool batch) {
             assert(snes_read(s,0xe80fff)==i+bank);
             assert(snes_read(s,base+0x800000+4095)==i+bank);
         }
+#if ST010 >= 100
+    const unsigned r=0x680000;
+    snes_write(s,r+32,6);
+    snes_write(s,r+33,128);
+    assert(!snes_read(s,r+33));
+    snes_write(s,0x600000,0);
+    snes_write(s,r,9);
+    snes_write(s,r+2,7);
+    snes_write(s,r+16,77);
+    snes_write(s,r+32,6);
+    snes_write(s,r+33,128);
+    uint64_t deadline=s->cycles+64;
+    assert(s->cartEvent==deadline);
+    snes_runCycles(s,12);
+    snes_write(s,r,3);
+    snes_write(s,r+32,8);
+    snes_write(s,r+33,128);
+    snes_write(s,r+34,9);
+    assert(s->cartEvent==deadline && snes_read(s,r+32)==6);
+    snes_runCycles(s,50);
+    cart_sync(s->cart);
+    assert(snes_read(s,r+33)==128 && snes_read(s,r+16)==77);
+    snes_runCycles(s,2);
+    assert(s->cycles==deadline && !snes_read(s,r+33) && !snes_read(s,r+32));
+    assert(snes_read(s,r+16)==126 && snes_read(s,r)==3 && snes_read(s,r+34)==9);
+    snes_runCycles(s,2);
+    snes_write(s,r+32,6);
+    snes_write(s,r+33,128);
+    cart_reset(s->cart);
+    snes_runCycles(s,80);
+    assert(!snes_read(s,r+33) && snes_read(s,r+16)==126);
+#endif
     assert(s->cartEvent==UINT64_MAX && !s->cart->irq);
     printf("ST010 PAL=%u batch=%u clocks passed\n",pal,batch);
     snes_free(s);

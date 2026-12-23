@@ -686,7 +686,7 @@ decision.
 
 ## ST010 roadmap
 
-**G99 is complete. G100–G105 are planned.** Target **F1 ROC II: Race of Champions**
+**G99–G100 are complete. G101–G105 are planned.** Target **F1 ROC II: Race of Champions**
 (USA) first and **Exhaust Heat II** (Japan) as a separate retail check.
 Implement the host-visible commands in C using the [G26 cartridge
 interface](g26.md). The player should work without an external firmware
@@ -738,7 +738,7 @@ traces.
 | Step | Work | Evidence to advance |
 | --- | --- | --- |
 | [G99 · Board detection and memory mapping](g99.md) | Add an isolated ST010 device. Map FastROM, I/O and shared RAM. Trace startup to the first request. | Confirm G98 rejects the candidate. Exercise both video regions, copier prefixes, malformed headers, ST011 and ST018 rejection, reset vectors, RAM mirrors, WRAM priority, CPU and DMA boundaries and safe cartridge replacement. |
-| G100 · Command protocol and shared RAM | Model initialization, request, busy and completion on the [master clock](../core/quiet_clock.h). Start with a multiply probe. | Compare stepped and batched reads before, at and after completion. Test missing initialization, early reads, operand changes while busy, repeated triggers, unknown commands, reset and overlapping DMA. Separate transient control state from saved RAM. |
+| [G100 · Command protocol and shared RAM](g100.md) | Model initialization, request, busy and completion on the [master clock](../core/quiet_clock.h). Start with a multiply probe. | Compare stepped and batched reads before, at and after completion. Test missing initialization, early reads, operand changes while busy, repeated triggers, unknown commands, reset and overlapping DMA. Separate transient control state from saved RAM. |
 | G101 · Fixed-point arithmetic and vectors | Implement heading `$01`, scaling `$03`, distance `$04`, multiply `$06` and rotation `$08`. Document table provenance, signed widths, rounding and wraparound. | Check zero vectors, axes, quadrant boundaries, extreme operands and randomized cases. Compare all changed bytes and verify unrelated RAM stays intact. Track reference disagreements, especially for `$01` and `$04`. |
 | G102 · Driver sorting, navigation and raster output | Implement placement sorting `$02`, opponent movement `$05` and Mode 7 raster tables `$07`. | Verify paired ranks and driver IDs, ties and count bounds. Trace repeated turns, heading wrap, waypoint changes and flags. Compare all 176 raster rows and input side effects, then feed the tables to the PPU through HDMA. |
 | G103 · System integration | Combine steering, opponents and Mode 7 output in a generated scene. Replay available retail cartridges from reset through race selection, the start, overtaking and a lap. | Compare command traffic, shared RAM, WRAM, positions, standings, pictures, PCM and input response with pinned references. Locate the first divergence. Report observed commands and coverage separately for each region and revision. |

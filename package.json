@@ -210,6 +210,8 @@
     "g43:reference": "node checks/sa1-reference.js",
     "g43:kirby": "node checks/sa1-local.js",
     "g91:reference": "node -e \"import('./checks/flight-snes9x.js').then(m=>m.buildAdapter())\"",
+    "g100:build": "python3 build.py --g100",
+    "g100:check": "RIPPLE_ST010=100 node --test checks/st010.js checks/st010-protocol.js && python3 checks/spc7110-native.py 100",
     "g99:build": "python3 build.py --g99",
     "g99:check": "RIPPLE_ST010=99 node --test checks/st010.js && python3 checks/spc7110-native.py 99",
     "g98:build": "python3 build.py --g98",
