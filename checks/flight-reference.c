@@ -2,6 +2,10 @@
 // stdin: a 512 KiB to 5 MiB image followed by one or two little-endian pad masks per frame.
 // fd 3: optional KartTrace, sample count, cropped RGB565 picture and interleaved stereo PCM.
 #include <libretro.h>
+#ifdef RACE
+#include "league-trace.h"
+LeagueTrace *observe_st010(void);
+#endif
 #ifdef DUNGEON
 #include "league-trace.h"
 LeagueTrace *observe_dungeon(void);
@@ -142,6 +146,14 @@ int main(int argc, char **argv) {
     memset(retro_get_memory_data(RETRO_MEMORY_SAVE_RAM),0,32768);
     memset(retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM),0,131072);
 #endif
+#ifdef RACE
+    LeagueTrace *race = observe_st010();
+    uint8_t *shared = retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
+    uint8_t *work = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+    require(race && shared && work && retro_get_memory_size(RETRO_MEMORY_SAVE_RAM)>=4096,"ST010 board");
+    memset(shared,0,4096);
+    memset(work,0,131072);
+#endif
     bool dual = argc == 3 && !strcmp(argv[2], "dual");
     if (scope) {
         retro_set_controller_port_device(1, (1 << 8) | RETRO_DEVICE_LIGHTGUN);
@@ -177,8 +189,12 @@ int main(int argc, char **argv) {
         retro_deinit();
         return 0;
     }
-    require(rgb565 && clock_set && retro_get_region() == RETRO_REGION_NTSC &&
-            info.timing.sample_rate == 32040, "expected NTSC RGB565, 32040 Hz and stock clock");
+    unsigned expected = RETRO_REGION_NTSC;
+#ifdef RACE
+    if (argc == 3 && !strcmp(argv[2], "race-pal")) expected = RETRO_REGION_PAL;
+#endif
+    require(rgb565 && clock_set && retro_get_region() == expected &&
+            info.timing.sample_rate == 32040, "expected region, RGB565, 32040 Hz and stock clock");
     int lo;
     while ((lo = getchar()) != EOF) {
         int hi = getchar();
@@ -204,6 +220,11 @@ int main(int argc, char **argv) {
 #endif
         samples = pictures = 0;
         retro_run();
+#ifdef RACE
+        require(!race->overflow && fwrite(race,32+race->size,1,out)==1 &&
+                fwrite(shared,4096,1,out)==1 && fwrite(work,131072,1,out)==1,"ST010 trace");
+        race->size = 0;
+#endif
         if (scope) {
             uint8_t *ram = retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
             require(fwrite(ram+16, 1, 560, out)==560, "Scope report");

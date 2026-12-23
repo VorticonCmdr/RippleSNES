@@ -7,7 +7,7 @@ import { compare, timeline } from './flight-metrics.js'
 
 export const revision = 'e466fef5b122825090097eb78370638d554fd492'
 const lib = resolve('build/g31/snes9x/libretro')
-const frontend = (kart) => resolve(kart === 'dungeon' ? 'build/g87/dungeon-reference' : kart ? 'build/g40/kart-reference' : 'build/g31/flight-reference')
+const frontend = (kart) => resolve(kart === 'st010' ? 'build/g103/st010-reference' : kart === 'dungeon' ? 'build/g87/dungeon-reference' : kart ? 'build/g40/kart-reference' : 'build/g31/flight-reference')
 
 export function buildAdapter(kart = false) {
   assert.equal(endianness(), 'LE')
@@ -18,11 +18,11 @@ export function buildAdapter(kart = false) {
   const source = ['-O2', '-I', lib, 'checks/flight-reference.c']
   const link = [resolve(lib, 'snes9x_libretro.' + ext), '-o', frontend(kart)]
   if (kart) {
-    const dungeon = kart === 'dungeon'
-    const obj = dungeon ? 'build/g87/frontend.o' : 'build/g40/frontend.o'
-    execFileSync(cc, [...source, dungeon ? '-DDUNGEON' : '-DKART', '-c', '-o', obj], { stdio: 'inherit' })
+    const dungeon = kart === 'dungeon', race = kart === 'st010'
+    const obj = race ? 'build/g103/frontend.o' : dungeon ? 'build/g87/frontend.o' : 'build/g40/frontend.o'
+    execFileSync(cc, [...source, race ? '-DRACE' : dungeon ? '-DDUNGEON' : '-DKART', '-c', '-o', obj], { stdio: 'inherit' })
     execFileSync(process.env.CXX || 'c++', ['-std=c++17', '-O2', '-I', resolve(lib, '..'),
-      dungeon ? 'checks/dungeon-reference.cpp' : 'checks/kart-reference.cpp', obj, ...link], { stdio: 'inherit' })
+      race ? 'checks/st010-observer.cpp' : dungeon ? 'checks/dungeon-reference.cpp' : 'checks/kart-reference.cpp', obj, ...link], { stdio: 'inherit' })
   } else execFileSync(cc, [...source, ...link], { stdio: 'inherit' })
 }
 
@@ -44,13 +44,14 @@ export async function replay(rom, pads, onFrame, mode = false) {
   const league = mode === 'league'
   const sharp = mode === 'sharp'
   const dungeon = mode === 'dungeon'
-  const variable = mode === 'alpha' || league || sharp || dungeon
-  const head = scope ? 560 : sharp || dungeon ? 1072 : spc ? 1040 : variable ? 32 : kart ? 72 * 4 : traceMode ? 16 * 4 : 0
+  const race = mode === 'st010'
+  const variable = race || mode === 'alpha' || league || sharp || dungeon
+  const head = race ? 32 + 4096 + 131072 : scope ? 560 : sharp || dungeon ? 1072 : spc ? 1040 : variable ? 32 : kart ? 72 * 4 : traceMode ? 16 * 4 : 0
   const library = spc || league || sharp ? resolve('build/g74') : mode === 'alpha' ? resolve('build/g65') : traceMode ? resolve(mode === 'kirby' ? 'build/g50' : 'build/g58') : lib
-  const binary = dungeon ? frontend('dungeon') : spc || variable || traceMode ? resolve(library, (league || sharp ? 'spc' : mode) + '-reference') : frontend(kart)
+  const binary = race ? frontend('st010') : dungeon ? frontend('dungeon') : spc || variable || traceMode ? resolve(library, (league || sharp ? 'spc' : mode) + '-reference') : frontend(kart)
   const dual = mode === 'alpha' || mode === 'dual'
   if (dual) pads = Uint16Array.from(pads.flat())
-  const child = spawn(binary, [String(rom.length), ...(scope ? ['scope'] : sharp ? ['sharp'] : league ? ['league'] : dual ? ['dual'] : [])], {
+  const child = spawn(binary, [String(rom.length), ...(race && rom[0x7fd9] === 2 ? ['race-pal'] : scope ? ['scope'] : sharp ? ['sharp'] : league ? ['league'] : dual ? ['dual'] : [])], {
     stdio: ['pipe', 'ignore', 'inherit', 'pipe'],
     env: { ...process.env, DYLD_LIBRARY_PATH: library, LD_LIBRARY_PATH: library },
   })
