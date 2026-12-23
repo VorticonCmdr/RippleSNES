@@ -121,6 +121,8 @@ also checks the two diagnostic restarts and the first pitches.
 batting throughput rose 51% on Chrome, 42% on WebKit and 40% on the
 Android emulator. Firefox gained 10% and 32% across two runs.
 The local player is on G76. GitHub Pages remains on G25.
+The [S-RTC roadmap](#s-rtc-roadmap) plans G77–G82 for the standalone
+Sharp clock in Daikaijuu Monogatari II.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -483,7 +485,51 @@ G68–G74 used isolated scalar and SIMD probes. G75 enabled the three
 generated layouts in the local player. Other layouts remain disabled.
 The vendor snapshot is unchanged. Publication requires a separate decision.
 
-After SPC7110, revisit the [remaining expansion families](g12.md#expansion-board-decisions).
+## S-RTC roadmap
+
+**G77–G82 are planned.** Target the Japanese release of **Daikaijuu
+Monogatari II** on the [SHVC-LJ3R-01 board](https://snescentral.com/pcbboards.php?chip=SHVC-LJ3R-01).
+The [loader](../web/loader.js) already names S-RTC. The
+[cartridge registry](../core/expansion.c) still rejects it. Keep G76
+as the player while G77–G80 use isolated scalar and SIMD probes.
+
+| Winning header | Mode / type | Original payload | Battery RAM | Sharp clock ports |
+| --- | --- | --- | --- | --- |
+| ExHiROM at `$40FFC0` | `$35 / $55` | 5 MiB | 8 KiB | Read `$2800`, write `$2801` |
+
+Check the [cartridge sizes](https://superfamicom.org/info/daikaijuu-monogatari-ii)
+before padding. Use the [Fullsnes mapping and register notes](https://patrickjohnston.org/ASM/ROM%20data/snestek.htm)
+to design generated tests. Compare fixed-time traces against pinned
+[ares Sharp RTC](https://github.com/ares-emulator/ares/tree/99a40a48677075c4b6b120ef69c656fe48fbed98/ares/sfc/coprocessor/sharprtc)
+and [Snes9x S-RTC](https://github.com/snes9xgit/snes9x/blob/e466fef5b122825090097eb78370638d554fd492/srtcemu.cpp).
+Record assumptions about the upper read bits, unknown commands,
+invalid dates and reads spanning a second boundary. Emulator agreement
+alone cannot settle hardware behavior.
+
+Reuse the [G73 time model](g73.md) and [G75 persistence rules](g75.md).
+The [player clock interface](../core/player.c) currently selects the
+SPC7110 and exposes 16 Epson register nibbles. Share timekeeping and
+battery handling while keeping each device's serial protocol and saved
+representation separate. Initialize from an explicit date, advance by
+emulated cycles during play and apply elapsed wall time once on battery
+reopen. State restore, rewind, prediction and movie playback must use
+the saved timeline. Keep host time outside Wasm.
+
+| Step | Work | Evidence to advance |
+| --- | --- | --- |
+| G77 · Cartridge detection and memory mapping | Probe the winning ExHiROM header, map the 4 MiB and 1 MiB ROM regions and SRAM, and reserve the clock ports. | Check reset vectors, the final MiB's mirrors, bank boundaries, copier headers, SRAM aliases, invalid layouts and cartridge swaps. Verify ordinary ExHiROM still works and G76 rejects S-RTC. |
+| G78 · Sharp register protocol | Model four-bit commands, read framing, 12 timestamp writes and 13 read fields including weekday. Keep side-effecting reads off direct memory paths. | Compare every access at a fixed date. Exercise command entry, clear, interrupted writes, repeated reads, reset, bank mirrors, DMA and adjacent open-bus addresses. |
+| G79 · Calendar and timing | Implement month and century encoding, weekday calculation, calendar rollover and fractional master-clock accumulation. | Check midnight, month ends, leap days, 1999–2000, 2100 and a tick during a serial transfer. Compare stepped and batched clocks on generated NTSC and PAL inputs. |
+| G80 · System integration | Run a generated cartridge that sets the clock, polls it and changes the display at a deadline. Replay startup, time setup, a timed event and gameplay on a local Japanese cartridge when available. | Compare register traces, WRAM, pictures, PCM, event frames and input response with pinned references. Locate first differences and record revision and retail coverage separately. |
+| G81 · Persistence and compatibility | Version and validate Sharp state, including partial transfers and fractional time. Generalize browser clock storage, preserve existing Epson saves and keep `.srm` exports SRAM-only. Enable the verified layout experimentally in the local player. | Restore across scalar and SIMD mid-transaction. Test corrupt saves, backwards host time, reopen, rewind, prediction, movies and swaps among Sharp, Epson and clock-free boards in Chrome, Firefox and WebKit. Confirm SRAM and calendar isolation. |
+| G82 · Profiling and optimization | Measure startup, clock polling, idle time and active play separately. Profile before optimizing and repeat correctness checks after each change. | Compare changes against G81. Use G76 for existing boards including SPC7110 and G25 for ordinary cartridges. Report desktop and mobile coverage, mean, p95, worst frames, presentation, audio, size and memory under the [measurement policy](#measurement-policy). |
+
+Keep cartridge names and digests in the private replay harness. Use
+generated fixtures throughout and mark retail checks pending until a
+local cartridge is available. Publication requires a separate decision.
+
+After S-RTC, prioritize DSP-2, then OBC-1 alongside Super Scope input.
+Track the [remaining expansion families](g12.md#expansion-board-decisions) separately.
 Revisit dynamic compilation only if profiles justify it.
 
 ## Measurement policy
