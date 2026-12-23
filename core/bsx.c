@@ -50,12 +50,9 @@ static void write_board(Cart *c,uint8_t bank,uint16_t a,uint8_t v) {
     case MCC_PSRAM: d->psram[w.offset]=v; break;
     }
 }
-static void state(Cart *c,StateHandler *sh) {
-    Bsx *d=c->deviceState;
-    sh_handleByteArray(sh,d->identity,BSX_ID);
-}
+#include "bsx_state.h"
 static const CartDevice mcc={
-    .mapper=19,.version=1,.bytes=sizeof(Bsx),.ramBytes=BSX_SRAM,.battery=true,
+    .mapper=19,.version=2,.bytes=sizeof(Bsx),.ramBytes=BSX_SRAM,.battery=true,
     .reset=reset_board,.sync=sync_board,.read=read_board,.write=write_board,.state=state,
 };
 

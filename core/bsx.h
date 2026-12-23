@@ -15,5 +15,6 @@ typedef struct {
     uint32_t inserted, receiver, seed;
     uint8_t psram[BSX_PSRAM], flash[BSX_SIZE];
 } Bsx;
+bool bsx_valid_state(const uint8_t *,unsigned,const Cart *);
 bool bsx_mount(Snes *, uint8_t *, unsigned, unsigned, unsigned, unsigned);
 #endif

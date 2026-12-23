@@ -228,6 +228,9 @@ static bool restore(unsigned length) {
 #if ST018_STAGE >= 140
     if (console->cart->type == 18 && !st018_valid_state(input,lake_size,console->cart)) return false;
 #endif
+#ifdef BSX_STAGE
+    if (console->cart->type==19 && !bsx_valid_state(input,lake_size,console->cart)) return false;
+#endif
     if (!snes_loadState(console, input, lake_size)) return false;
     extra_state(extra, true);
 #ifdef SNES_MOUSE

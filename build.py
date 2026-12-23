@@ -252,7 +252,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.append('-DDSP1_SYNC_ROW')
         if bsx:
             sources.extend([f'-DBSX_STAGE={bsx}', ROOT / 'core/bsx.c'])
-            exports += ('load_bsx',)
+            exports += ('load_bsx', 'bsx_flash', 'bsx_info')
         if st018:
             sources.extend([f'-DST018_STAGE={st018}', ROOT / 'core/st018.c'])
             if st018 == 135:

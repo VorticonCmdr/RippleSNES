@@ -33,18 +33,67 @@ export function bsxLoader(expected = firmware) {
 }
 export const prepareBSX = bsxLoader()
 
-export async function mountBSX(c, media) {
-  const { base, flash, receiver, seed } = media
+// Town saves belong to the BIOS. Flash and lock metadata belong to
+// the original pack. Bind replay and state to both starting contents.
+export async function mountBSX(c, media, saved = {}) {
+  const { base, flash, receiver, seed, baseId, packId } = media
+  const ram = new Uint8Array(32768)
+  const info = new Uint8Array(68)
+  info.fill(255, 0, 2)
+  for (let i = 4; i < 68; i += 4) info[i] = 1
+  if (saved.town) {
+    if (
+      saved.town.id !== baseId ||
+      !(saved.town.bytes instanceof Uint8Array) ||
+      saved.town.bytes.length !== ram.length
+    )
+      throw Error('Wrong BS-X town save.')
+    ram.set(saved.town.bytes)
+  }
   const body = new Uint8Array(base.length + flash.length + 5)
   body.set(base)
   body.set(flash, base.length)
+  if (saved.pack) {
+    const p = saved.pack
+    if (
+      p.id !== packId ||
+      !flash.length ||
+      !(p.bytes instanceof Uint8Array) ||
+      p.bytes.length !== size ||
+      !(p.info instanceof Uint8Array) ||
+      p.info.length !== 68 ||
+      p.info[2] ||
+      p.info[3]
+    )
+      throw Error('Wrong BS-X pack save.')
+    body.set(p.bytes, base.length)
+    info.set(p.info)
+  }
   body[body.length - 5] = receiver
   new DataView(body.buffer).setUint32(body.length - 4, seed, true)
-  const identity = await digest(body)
+  const original = new TextEncoder().encode(baseId + packId)
+  const material = new Uint8Array(body.length + ram.length + info.length + original.length)
+  let at = 0
+  for (const part of [body, ram, info, original]) {
+    material.set(part, at)
+    at += part.length
+  }
+  const identity = await digest(material)
   const input = new Uint8Array(c.memory.buffer, c.rom_buffer(), c.rom_capacity())
   input.set(body)
   input.set(identity, body.length)
   if (c.load_bsx(base.length, flash.length, receiver, seed) !== 19)
     throw Error('Invalid BS-X selection.')
+  new Uint8Array(c.memory.buffer, c.battery_buffer(), ram.length).set(ram)
+  if (flash.length) new Uint8Array(c.memory.buffer, c.bsx_info(), info.length).set(info)
   return hex(identity)
+}
+
+export function exportBSX(c, { baseId, packId }) {
+  const copy = (ptr, n) => new Uint8Array(c.memory.buffer, ptr, n).slice()
+  const town = { id: baseId, bytes: copy(c.battery_buffer(), 32768) }
+  const pack = c.bsx_flash()
+    ? { id: packId, bytes: copy(c.bsx_flash(), size), info: copy(c.bsx_info(), 68) }
+    : null
+  return { town, pack }
 }
