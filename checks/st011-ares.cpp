@@ -92,5 +92,26 @@ int main() {
     ref.power();
     cpu={};
     compare(++steps);
+    run(load(1,0x7fff));
+    run(0x090013); // increment A while copying the previous A to TR
+    assert(cpu.acc[0]==0x8000 && cpu.tr==0x7fff && cpu.flags[0]==51);
+    run(load(10,0x8000));
+    run(load(13,0x8000));
+    assert(cpu.m==0x8000 && !cpu.n);
+    run(load(4,2047));
+    run(load(15,0x4321));
+    run(load(5,0));
+    run(0x21f3);
+    assert(cpu.tr==0x4321 && cpu.rp==2047 && cpu.dp==0xf0);
+    run(0x21f4);
+    assert(!cpu.dp);
+    // Exhaust the arithmetic, source, destination and accumulator fields.
+    for (unsigned i=0; i<32768; i++)
+        run(((i>>13)<<20) | (((i>>8)&31)<<15) | (i&255));
+    unsigned seed = 115;
+    for (unsigned i=0;i<50000;i++) {
+        seed=1664525u*seed+1013904223u;
+        run(seed>>8);
+    }
     printf("ST011 %u processor comparisons passed\n",steps);
 }
