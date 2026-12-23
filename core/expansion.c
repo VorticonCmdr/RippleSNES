@@ -1,3 +1,6 @@
+#ifdef DSP3_STAGE
+#include "dsp3.h"
+#endif
 #ifdef DSP4_STAGE
 #include "dsp4.h"
 #endif
@@ -68,6 +71,10 @@ const CartDevice *cart_device(const uint8_t *header, unsigned offset, unsigned l
 #ifdef DSP2
     if (header[0x15] == 0x20 && header[0x16] == 5)
         return dsp2_board(header, offset, length);
+#endif
+#ifdef DSP3_STAGE
+    if (header[0x15]==0x30 && header[0x16]==5 && header[0x1a]==0xb2)
+        return dsp3_board(header, offset, length);
 #endif
 #ifdef DSP4_STAGE
     if (header[0x15] == 0x30 && header[0x16] == 3)
