@@ -21,6 +21,7 @@
       <section id="player" aria-label="Game player">
         <div id="viewport">
           <canvas id="screen" width="512" height="480" aria-label="SNES display"></canvas>
+          <span id="sight" hidden aria-hidden="true"></span>
           <div id="welcome">
             <canvas id="scene" width="320" height="240" aria-hidden="true"></canvas>
             <div class="prompt">
@@ -64,6 +65,12 @@
           >
             <i data-icon="tools"></i>
           </button>
+          <div id="scopeKeys" role="group" aria-label="Super Scope" hidden>
+            <button data-action="64">Cursor</button>
+            <button data-action="16" title="Scope Pause">Pause</button>
+            <button data-action="32">Turbo</button>
+            <button data-action="130" title="Fire offscreen">Miss</button>
+          </div>
           <span id="status">Ready</span>
           <button class="square" id="fullscreen" title="Fullscreen" aria-label="Fullscreen">
             <i data-icon="expand"></i>
@@ -134,7 +141,13 @@
                   <option value="1">Port 2</option>
                 </select></label>
               </div>
-              <p>Move the mouse or slide a finger. Tap for a left click.
+              <div id="scopeHelp" hidden>
+                <label><input id="crosshair" type="checkbox" checked /> Show crosshair</label>
+                <p>Tap or hold the picture to fire. Right-click for Cursor.
+                  On touch, aim with a tap, then press Cursor. Miss fires offscreen.
+                  Turbo repeats while held. Pause sends the Scope button to the game.</p>
+              </div>
+              <p id="mouseHelp">Move the mouse or slide a finger. Tap for a left click.
                 A and B hold the left and right buttons.</p>
               <p id="portHint">Ports are saved per ROM. Restart if needed. Direct pointing requires two gamepads.</p>
               <p id="deviceWarning" role="status" hidden>Changes apply for this session only.</p>

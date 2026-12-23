@@ -213,6 +213,9 @@ static unsigned finish_frame(void) {
 }
 
 #ifdef SNES_MOUSE
+#if OBC1 >= 95
+unsigned scope_supported(void) { return 1; }
+#endif
 unsigned mouse_ports(void) {
     if (!console) return 0;
     return (console->input1->type == MOUSE_DEVICE) |

@@ -1,3 +1,5 @@
+import { scopeControls } from './scope.js'
+
 // One unsigned word per port and emulated frame, shared by Wasm and movies.
 // Bit 31 marks a mouse. Two signed 14-bit deltas leave bits 0/1 for L/R.
 export function mouseWord(x, y, buttons) {
@@ -6,7 +8,10 @@ export function mouseWord(x, y, buttons) {
 
 export function mouseInput() {
   const ports = [{}, {}]
+  let gun, shot
   function clear() {
+    gun = 0x40000002
+    shot = 0
     for (const p of ports) p.x = p.y = p.held = p.pressed = 0
   }
   clear()
@@ -15,6 +20,12 @@ export function mouseInput() {
     clear,
     input(event) {
       if (!event) return clear()
+      if (event.port === 2) {
+        const word = 0x40000000 | (event.y << 16) | (event.x << 8) | event.buttons
+        if (word & ~gun & 0xd0) shot = word | (shot & 0xd0)
+        gun = word
+        return
+      }
       const p = ports[event.port]
       p.x += event.x
       p.y += event.y
@@ -23,6 +34,11 @@ export function mouseInput() {
       p.held = event.buttons
     },
     frame(port, pad) {
+      if (port === 2) {
+        const word = shot || gun
+        shot = 0
+        return word
+      }
       const p = ports[port]
       const x = limit(p.x),
         y = limit(p.y)
@@ -41,7 +57,11 @@ export function mouseInput() {
 export function mousePreferences(digest) {
   try {
     const value = JSON.parse(localStorage.getItem('ripple:mouse:v1:' + digest))
-    if (Number.isInteger(value?.ports) && value.ports >= 0 && value.ports <= 3)
+    if (
+      Number.isInteger(value?.ports) &&
+      value.ports >= 0 &&
+      value.ports <= (document.documentElement.hasAttribute('data-scope') ? 5 : 3)
+    )
       return { ports: value.ports, target: value.target === 1 ? 1 : 0 }
   } catch {
     // Local storage is optional.
@@ -60,9 +80,14 @@ export function mouseControls(screen, live, send, error) {
     finger,
     last,
     held = 0
-  const active = () => ports && live()
+  const scoped = () => ports === 4 || (ports === 5 && target === 1)
+  const active = () => ports && !scoped() && live()
+  if (document.documentElement.hasAttribute('data-scope'))
+    selectors[1].add(new Option('Super Scope', 'scope'))
+  const scope = scopeControls(screen, () => scoped() && live(), send)
   const locked = () => document.pointerLockElement === screen
   function reset() {
+    scope.reset()
     const id = finger?.id
     finger = last = null
     held = 0
@@ -138,17 +163,29 @@ export function mouseControls(screen, live, send, error) {
   function sync(mask, preferred = target) {
     reset()
     ports = mask
-    target = mask === 3 ? preferred : mask === 2 ? 1 : 0
+    target = mask === 3 || mask === 5 ? preferred : mask === 2 || mask === 4 ? 1 : 0
     for (let i = 0; i < 2; i++) selectors[i].value = mask & (1 << i) ? 'mouse' : 'pad'
+    if (mask & 4) selectors[1].value = 'scope'
+    $('scopeHelp').hidden = !(mask & 4)
+    $('mouseHelp').hidden = mask === 4
     $('mouseTarget').value = String(target)
-    $('targetRow').hidden = mask !== 3
-    $('deviceStatus').textContent = ['Two pads', 'Mouse 1', 'Mouse 2', 'Two mice'][mask]
-    $('controllerSetup').textContent = ports
-      ? 'Mouse on port ' + (target + 1)
-      : suggested
-        ? 'Controller ports · Try mouse on P' + suggested
-        : 'Controller ports'
-    screen.classList.toggle('nativeMouse', !!ports)
+    $('targetRow').hidden = mask !== 3 && mask !== 5
+    $('deviceStatus').textContent = [
+      'Two pads',
+      'Mouse 1',
+      'Mouse 2',
+      'Two mice',
+      'Scope 2',
+      'Mouse 1 + Scope 2',
+    ][mask]
+    $('controllerSetup').textContent = scoped()
+      ? 'Super Scope on port 2'
+      : ports
+        ? 'Mouse on port ' + (target + 1)
+        : suggested
+          ? 'Controller ports · Try mouse on P' + suggested
+          : 'Controller ports'
+    screen.classList.toggle('nativeMouse', !!ports && !scoped())
   }
   return {
     reset,
@@ -174,7 +211,10 @@ export function mouseControls(screen, live, send, error) {
     },
     sync,
     get selected() {
-      return +(selectors[0].value === 'mouse') | ((selectors[1].value === 'mouse') << 1)
+      return (
+        +(selectors[0].value === 'mouse') |
+        (selectors[1].value === 'scope' ? 4 : (selectors[1].value === 'mouse') << 1)
+      )
     },
     save(mask) {
       sync(mask, +$('mouseTarget').value)
@@ -188,7 +228,8 @@ export function mouseControls(screen, live, send, error) {
     show(loaded, movie) {
       const available = loaded && !movie
       $('devices').hidden = $('controllerSetup').hidden = !available
-      $('lockMouse').hidden = !available || !ports || !screen.requestPointerLock
+      scope.show(available && scoped())
+      $('lockMouse').hidden = scoped() || !available || !ports || !screen.requestPointerLock
       $('lockMouse').disabled = !live()
       if (available) {
         $('toolsHeading').textContent = $('tools').title = 'Player settings'

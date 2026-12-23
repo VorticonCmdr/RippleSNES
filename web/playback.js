@@ -6,7 +6,7 @@ export function playback(core, recording = false, profile = null, ports = 0) {
   const mouse = core.connect_mice ? mouseInput() : null
   const lastInputs = [0, 0]
   function connect(mask) {
-    if (!mouse || !Number.isInteger(mask) || mask < 0 || mask > 3)
+    if (!mouse || !Number.isInteger(mask) || mask < 0 || mask > (core.scope_supported ? 5 : 3))
       throw Error('Invalid mouse ports.')
     pointer?.clear()
     mouse.clear()
@@ -85,6 +85,7 @@ export function playback(core, recording = false, profile = null, ports = 0) {
       p2 = movie[2 * position + 1]
     } else {
       if (ports & 1) p1 = mouse.frame(0, p1)
+      if (ports & 4) p2 = mouse.frame(2, p2)
       if (ports & 2) p2 = mouse.frame(1, p2)
     }
     lastInputs[0] = p1
@@ -128,9 +129,16 @@ export function playback(core, recording = false, profile = null, ports = 0) {
         connect(value)
         break
       case 'calendar':
-        if (!clock || position || !(value?.digits instanceof Uint8Array) ||
-            value.digits.length !== clock || value.digits.some((v) => v > 15) ||
-            !Number.isInteger(value.elapsed) || value.elapsed < 0 || value.elapsed > 0xffffffff)
+        if (
+          !clock ||
+          position ||
+          !(value?.digits instanceof Uint8Array) ||
+          value.digits.length !== clock ||
+          value.digits.some((v) => v > 15) ||
+          !Number.isInteger(value.elapsed) ||
+          value.elapsed < 0 ||
+          value.elapsed > 0xffffffff
+        )
           throw Error('Invalid battery clock.')
         calendar().set(value.digits)
         if (!core.rtc_load(value.elapsed)) throw Error('Could not set battery clock.')
