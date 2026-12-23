@@ -1,0 +1,14 @@
+--- a/snes/snes_other.c
++++ b/snes/snes_other.c
+@@ -68,6 +68,11 @@
+       candidate.cartType = 4;
+     }
++    // A second copy of an S-DD1 boot header can carry a stale checksum.
++    // Resolve only identical metadata and vectors at the two low slots.
++    if(pos == 0xffc0 && selectedPos == 0x7fc0 && candidate.score == selected.score &&
++       sdd1_duplicate(data, length)) continue;
++
+     if(candidate.score > 0 && candidate.score >= selected.score) {
+       ambiguous = candidate.score == selected.score &&
+                   (candidate.cartType == 4 || selected.cartType == 4 ||
+                    candidate.coprocessor || selected.coprocessor ||

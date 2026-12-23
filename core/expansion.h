@@ -16,6 +16,9 @@ typedef struct {
     void (*state)(Cart *, StateHandler *);
 } CartDevice;
 
+#ifdef SDD1_BOARD
+bool sdd1_duplicate(const uint8_t *rom, unsigned length);
+#endif
 const CartDevice *cart_device(const uint8_t *header, unsigned offset, unsigned length);
 void cart_schedule(Cart *cart, uint64_t deadline);
 void cart_irq(Cart *cart, bool asserted);

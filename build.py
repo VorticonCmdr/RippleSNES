@@ -43,7 +43,7 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
           dsp1_sync_row=False, dsp1_trace=False, dsp1_rom_pages=False, sa1=False, sa1_cpu=False, sa1_step=False,
           sa1_timing=False, sa1_irq=False, sa1_math=False, sa1_dma=False, sa1_chars=False,
           sa1_trace=False, sa1_player=False, sa1_fast=False, cx4=False, cx4_cpu=False, cx4_step=False,
-          cx4_cache=False, cx4_timing=False, cx4_dma=False, cx4_trace=False, cx4_player=False, cx4_fast=False,
+          cx4_cache=False, cx4_timing=False, cx4_dma=False, cx4_trace=False, cx4_player=False, cx4_fast=False, sdd1=0,
           line_probe=None, symbols=None, trials=(), prepare_sources=None):
     events = events or 'events' in timing
     compiler, sysroot = wasi_tools()
@@ -149,6 +149,8 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
         raise ValueError('SA-1 DMA requires the G47 peripheral configuration')
     if sa1_math and not sa1_irq:
         raise ValueError('SA-1 arithmetic requires the peripheral scheduler')
+    if sdd1:
+        patches.append('g61-header')
     if set(trials) - {'blank'}:
         patches.append('profile-trials')
     if 'blank' in trials:
@@ -236,6 +238,11 @@ def build(site, mode1=False, events=False, lab=False, *, variant='stock', matrix
             sources.extend(['-DDSP1_ROM_PAGES', '-DGSU_DIRECT_SYNC'])
         if dsp1_sync_row:
             sources.append('-DDSP1_SYNC_ROW')
+        if sdd1:
+            sources.extend(['-DSDD1_BOARD', ROOT / 'core/sdd1.c'])
+        if sdd1 == 61:
+            sources.extend([ROOT / 'checks/sdd1-first.c', '-Wl,--wrap=dma_startDma'])
+            exports += ('sdd1_first',)
         if cx4:
             sources.extend(['-DCX4_BOARD', ROOT / 'core/cx4.c'])
         if cx4_cpu:
@@ -360,7 +367,7 @@ def simd_site(site, simd, timing=(), interpreter=None, *, version=0, profile=Fal
                   sa1_fast=version >= 52, cx4=version >= 53,
                   cx4_cpu=version >= 54, cx4_step=version in (54, 55), cx4_cache=version >= 55,
                   cx4_timing=version >= 56, cx4_dma=version >= 57, cx4_trace=version == 58, cx4_player=version >= 59,
-                  cx4_fast=version >= 60,
+                  cx4_fast=version >= 60, sdd1=version if version >= 61 else 0,
                   options=bus.ALL, ppu=bus.COMPOSITION['compose'], video='compact',
                   scanlines='hybrid', timing=timing, interpreter=interpreter)
     with TemporaryDirectory() as tmp:
@@ -471,6 +478,7 @@ if __name__ == '__main__':
     parser.add_argument('--profile', action='store_true', help='build G12 with matching Wasm symbols and isolated timing trials')
     parser.add_argument('--overall-g18', action='store_true', help='build stock, G18 and matching profiling modules')
     parser.add_argument('--overall', action='store_true', help='build stock and G12 for direct comparison')
+    parser.add_argument('--g61', action='store_true', help='build the S-DD1 board probe')
     parser.add_argument('--g60', action='store_true', help='build the player with CX4 ROM pages and wait batching')
     parser.add_argument('--g60-pair', action='store_true', help='build G25, G52, G59 and G60 benchmarks')
     parser.add_argument('--g59', action='store_true', help='build the player with experimental CX4 support')
@@ -552,7 +560,7 @@ if __name__ == '__main__':
     stages = [f'g{n}' for n in range(2, 10) if getattr(args, f'g{n}')]
     players = [n for n in (*range(10, 23), 26, 27, 28, 29, 30, 31, 32, 33, 34, 41, 42, 51, 52, 59, 60) if getattr(args, f'g{n}')]
     pairs = [n for n in (*range(13, 20), 26, 27, 28, 29, 30, 32, 34, 42, 52, 60) if getattr(args, f'g{n}_pair')]
-    probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59)) if getattr(args, f'g{n}')]
+    probes = [n for n in (*range(35, 41), *range(43, 51), *range(53, 59), 61) if getattr(args, f'g{n}')]
     selections = len(stages + players + pairs + probes) + args.lab + args.overall + args.overall_g18 + args.profile
     if selections > 1:
         parser.error('choose one matrix')
@@ -564,7 +572,7 @@ if __name__ == '__main__':
     if probes:
         # No playable site or browser save storage for an incomplete device.
         milestone = probes[0]
-        baseline = 52 if milestone >= 53 else 42 if milestone >= 43 else 34
+        baseline = 60 if milestone >= 61 else 52 if milestone >= 53 else 42 if milestone >= 43 else 34
         for version, name in [(baseline, f'g{baseline}'), (milestone, 'probe')]:
             out = ROOT / f'build/g{milestone}' / name
             out.mkdir(parents=True, exist_ok=True)

@@ -90,8 +90,9 @@ player with cross-build saves, prediction and rewind.
 [G60](g60.md) maps idle CX4 ROM pages and batches waits and cached
 instructions. X2 throughput rose 58–88% over G59 across three desktop
 engines. The local player is on G60. GitHub Pages remains on G25.
-The [S-DD1 roadmap](#s-dd1-roadmap) is next. G61 starts with an
-isolated board probe and the first Street Fighter Alpha 2 DMA request.
+[G61](g61.md) starts the [S-DD1 roadmap](#s-dd1-roadmap) with an
+isolated mapper probe. Street Fighter Alpha 2 requests 2,048 bytes
+for VRAM on frame 9.
 
 The [G1 measurements](g1-results.md) cover rendering and timing.
 [G2](g2-results.md) favored direct CPU and SPC700 bindings.
@@ -379,7 +380,7 @@ behavior. Document any assumptions that remain.
 
 | Step | Work | Evidence to advance |
 | --- | --- | --- |
-| G61 · Board and host memory map | Probe mode `$32`, types `$43` and `$45`. Map the boot ROM, SRAM aliases, channel masks at `$4800–01` and four 1 MiB ROM windows at `$C0–FF` selected by `$4804–07`. Trace the first armed transfer without decoding it. | Check both layouts and regions, reset, register masks and mirrors, unmapped reads, invalid headers, swaps and ordinary DMA. Record the local channel, source, bank selection, destination and count. Confirm G60 still rejects S-DD1. |
+| [G61 · Board and host memory map](g61.md) | Probe mode `$32`, types `$43` and `$45`. Map the boot ROM, SRAM aliases, channel masks at `$4800–01` and four 1 MiB ROM windows at `$C0–FF` selected by `$4804–07`. Trace the first armed transfer without decoding it. | Check both layouts and regions, reset, register masks and mirrors, unmapped reads, invalid headers, swaps and ordinary DMA. Record the local channel, source, bank selection, destination and count. Confirm G60 still rejects S-DD1. |
 | G62 · Streaming decompressor | Build a standalone decoder with a bounded input reader, eight Golomb bit generators, adaptive probability states, context histories and planar or packed byte output. | Compare all 16 header combinations against independent vectors. Cover codeword boundaries, long runs, odd lengths, pending byte pairs, restart and chunked reads. Decode the first local stream in isolation. |
 | G63 · DMA channel selection | Observe writes to `$43x2–6` for all eight channels and trace launches at `$420B`. Match the programmed source and count with both enable masks. Separate the cartridge latches from live DMA counters. | Trace fixed, incrementing, decrementing and reverse transfers, CPU reads, HDMA, overlapping sources and multiple armed channels. Check rearming, completion flags and a zero count of 65,536 bytes. |
 | G64 · Bus integration and timing | Feed decoded bytes into the existing DMA byte path. Resolve compressed input through the current ROM map. Guard direct page reads and DMA spans against bypassing active streams. | Compare destination bytes in WRAM and VRAM, CPU stalls and event order with and without shortcuts. Exercise bank and window crossings, refresh, HDMA interruption, cancellation and reset. Verify unaffected transfers against G60. |
